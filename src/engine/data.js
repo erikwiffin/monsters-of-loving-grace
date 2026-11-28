@@ -2,8 +2,8 @@
 // Everything here is copied into the game state's `config` at creation, so
 // experiments can override any value via createGame(configOverrides, seed).
 
-export const ENGINE_VERSION = '0.16.0';
-export const SCHEMA_VERSION = 11;
+export const ENGINE_VERSION = '0.17.0';
+export const SCHEMA_VERSION = 12;
 
 export const SLOT_ORDER = ['arm1', 'arm2', 'leg1', 'leg2', 'chest', 'head'];
 export const ATTRIBUTES = ['vitality', 'humanity'];
@@ -81,7 +81,8 @@ export const DEFAULT_CONFIG = {
     sell: { phase: 'night', name: 'Sell parts', location: 'Back alley', capacity: { 3: 2, 5: 3 }, igor: true, gain: 7, parts: 2, suspicion: 1 },
     experiment: { phase: 'night', name: 'Conduct experiments', location: 'Private laboratory', capacity: { 3: 2, 5: 3 }, igor: true, parts: 2, cards: 2, suspicion: 1 },
     graves: { phase: 'night', name: 'Rob graves', location: 'Graveyard', capacity: { 3: 2, 5: 3 }, igor: true, parts: 2, suspicion: 1 },
-    vespers: { phase: 'night', name: 'Attend vespers', location: 'Chapel', capacity: { 3: 2, 5: 3 }, igor: true, reduction: 1 },
+    // No suspicion: a quiet night's work that neither rouses nor calms the village.
+    transmute: { phase: 'night', name: 'Transmutation', location: 'Alchemist\'s cellar', capacity: { 3: 2, 5: 3 }, igor: true, parts: 1, draw: 1 },
     rest: { phase: 'night', name: 'Rest', location: 'Home', capacity: 1, igor: true },
   },
   partTypes: {

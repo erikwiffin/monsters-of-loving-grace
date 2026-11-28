@@ -56,7 +56,7 @@ Only these things raise suspicion:
 - subduing a monster (+1 per subdue);
 - declining to subdue a monster when able to (+2 per player who declines).
 
-Only these things lower it: donating to charity, attending vespers and conducting research with Public Lectures (specs 022 and 023).
+Only these things lower it: donating to charity and conducting research with Public Lectures (specs 022 and 023). **Ruling:** there is no free night action that lowers suspicion; transmutation leaves it unchanged.
 
 **Ruling:** a stable Creature adds no suspicion. A subdue destroys the monster before its +1 is added, so a mob formed by a subdue is an ordinary mob, won by the Inquisitor (spec 025).
 

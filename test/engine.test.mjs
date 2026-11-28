@@ -162,7 +162,7 @@ test('capacity tiers follow the player count; medicine is unlimited', () => {
     const v = getPublicView(s);
     assert.equal(v.capacities.research, cap);
     assert.equal(v.capacities.medicine, null);
-    assert.equal(v.capacities.vespers, cap);
+    assert.equal(v.capacities.transmute, cap);
     assert.equal(v.capacities.rest, 1);
     for (let i = 0; i < cap; i++) {
       const pid = s.activePlayerId;
@@ -326,19 +326,37 @@ test('experiment: discard 2 parts, draw 2 science cards from the deck and keep b
   assert.ok(!getLegalCommands(u, u.activePlayerId).some((c) => c.actionId === 'experiment'));
 });
 
-test('vespers: free, any worker, suspicion −1; only while suspicion is above 0', () => {
-  let s = createGame({ playerCount: 3 }, 'vespers');
+test('transmutation: free, any worker, discard 1 chosen part then draw 1; no suspicion', () => {
+  let s = createGame({ playerCount: 3 }, 'transmute');
   s = passAllUntil(s, (x) => x.phase === 'night');
   const pid = s.activePlayerId;
-  assert.equal(dispatch(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'vespers' }).error.code, 'NO_SUSPICION');
+  assert.ok(!getLegalCommands(s, pid).some((c) => c.actionId === 'transmute'), 'needs a part in hand');
+  const ids = give(s, pid, ['gangrenous_arm', 'ordinary_head']);
   s.suspicion = 3;
-  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'vespers' });
-  assert.equal(s.suspicion, 2);
+  const top = s.partsDeck[0].id;
+  assert.equal(dispatch(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'transmute', choices: { partIds: ids } }).error.code, 'INVALID_CHOICE');
+  assert.equal(dispatch(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'transmute', choices: {} }).error.code, 'MISSING_CHOICE');
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'transmute', choices: { partIds: [ids[0]] } });
+  assert.deepEqual(player(s, pid).hand.map((x) => x.id), [ids[1], top], 'the chosen part goes, the top of the deck arrives');
+  assert.deepEqual(s.partsDiscard.map((x) => x.id), [ids[0]]);
+  assert.equal(s.suspicion, 3, 'no suspicion either way');
   assert.equal(player(s, pid).money, 3, 'free');
   s = passAllUntil(s, (x) => x.activePlayerId === pid);
-  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: `igor-${pid}-1`, actionId: 'vespers' });
-  assert.equal(s.suspicion, 1);
-  assert.equal(s.events.filter((e) => e.type === 'WORKER_PLACED' && e.actionId === 'vespers').length, 2, 'two slots with three players');
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: `igor-${pid}-1`, actionId: 'transmute', choices: { partIds: [ids[1]] } });
+  assert.equal(s.events.filter((e) => e.type === 'WORKER_PLACED' && e.actionId === 'transmute').length, 2, 'Igors too; two slots with three players');
+  assert.equal(s.config.actions.vespers, undefined, 'vespers is gone');
+});
+
+test('transmutation discards before drawing: with the deck empty, the discard is reshuffled and drawn', () => {
+  let s = createGame({ playerCount: 3 }, 'transmute-empty');
+  s = passAllUntil(s, (x) => x.phase === 'night');
+  const pid = s.activePlayerId;
+  const [id] = give(s, pid, ['withered_arm']);
+  s.partsDeck = [];
+  s.partsDiscard = [];
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'transmute', choices: { partIds: [id] } });
+  assert.deepEqual(player(s, pid).hand.map((x) => x.id), [id]);
+  assert.ok(s.events.some((e) => e.type === 'PARTS_DECK_RESHUFFLED'));
 });
 
 test('conduct research: pay 2, take any market card (even a duplicate), refill; Public Lectures calms', () => {
@@ -911,7 +929,7 @@ test('every enumerated legal command is accepted', () => {
 test('batch simulations terminate without invalid commands', () => {
   for (const policies of ['random', 'heuristic', ['heuristic', 'random']]) {
     // There is no forced ending (spec 020). Random play, which rarely builds
-    // a body and often attends vespers, may run to the round budget. A bot
+    // a body, may run to the round budget. A bot
     // that hoards (an Inquisitor starving the finite parts deck, say) is
     // stopped and flagged by the runner (spec 014). Either is reported as
     // truncated, never as a result; nothing else may stall.

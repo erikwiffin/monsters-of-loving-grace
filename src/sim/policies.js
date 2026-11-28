@@ -48,8 +48,8 @@ const STYLES = {
  * (spec 016).
  */
 export const DEFAULT_WEIGHTS = {
-  // Low: every role did better shying from suspicion far less (it spent its
-  // night on vespers); the mob stake still keeps it off the last step.
+  // Low: every role did better shying from suspicion far less, and still does
+  // without vespers (0.25 beat 0.5–4); the mob stake keeps it off the last step.
   suspicionCost: 0.25, // multiplies the price of a point of suspicion
   dangerScale: 1, // multiplies the price of suspicion when paying it down near the mob
   suspicionCurve: 8, // how steeply that price rises as the mob nears
@@ -62,6 +62,7 @@ export const DEFAULT_WEIGHTS = {
   vitalityPoint: 1.2, // a point of Vitality still short of the threshold
   stablePoint: 14, // a body's stable chance, from 0 to 1, in money
   spareFloor: 0.4, // least a part is worth: it can be sold or experimented
+  transmuteScale: 1, // multiplies what swapping parts by transmutation is worth
   scienceScale: 1, // multiplies science wants
   dynamicScience: 0, // 1: value Vitality and Humanity cards by what they do for my own body
   projectShare: 0, // share of a body's stable chance counted before it is a full set
@@ -72,13 +73,17 @@ export const DEFAULT_WEIGHTS = {
   hireValue: 0.35, // a new Igor, per round of medicine it can work
   expectedRounds: EXPECTED_ROUNDS,
   igorReserve: 0.8, // share of tonight's job a day Igor gives up
-  charityScale: 1.5, // multiplies the value of suspicion paid down
+  // Without vespers, charity is the only real relief, so the table pays
+  // suspicion down earlier and harder (field search, experiments/README.md).
+  charityScale: 3, // multiplies the value of suspicion paid down
+  dangerMargin: 4, // steps of suspicion, beyond a round's rise, at which paying it down begins
   // What an Igor in the watch is worth when a rival (or I) may prepare
   // tonight (whole-role best responses, experiments/README.md).
   garrisonValue: 4.5,
   // The Unleasher filling a garrison slot so rivals can't: a best response
   // found its Igor worth more elsewhere (experiments/README.md).
   blockGarrison: -1,
+  blockCharity: 1.2, // the Inquisitor taking the last charity slot, per point of suspicion it keeps rivals from paying down
   prepareValue: 12,
   attemptMinStable: 0.2, // least stable chance for an attempt...
   attemptLate: 0.1, // ...from round 12
@@ -100,9 +105,11 @@ export const DEFAULT_WEIGHTS = {
 export const OBJECTIVE_WEIGHTS = {
   // With every seat of the role playing it, paying suspicion down less
   // eagerly won 5 points more for Prometheus and 13 for the Unleasher
-  // (control threshold 14, vespers capped).
+  // (control threshold 14, vespers capped). After transmutation replaced
+  // vespers, the Unleasher gained most by leaving charity to the others: it
+  // waits for the mob's last steps and pays down only what it must.
   prometheus: { dangerScale: 0.5 },
-  unleasher: { dangerScale: 0.5 },
+  unleasher: { dangerScale: 0.5, dangerMargin: 0, charityScale: 1 },
 };
 
 /**
@@ -191,6 +198,24 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       let partValues = null;
       const variantValues = () => (partValues ??= pmix.map(({ variantId, weight }) => ({ value: gainValue([{ id: `probe-${variantId}`, variantId, type: cfg.partVariants[variantId].type }]), weight })));
       const randomPartValue = () => (wantsSuspicion ? spare : variantValues().reduce((a, x) => a + x.value * x.weight, 0));
+      // Transmutation: the chosen parts go, as many random ones arrive. Worth
+      // what the draws add, less what the discarded parts were worth to the
+      // hand. The Inquisitor builds nothing.
+      const transmuteCache = new Map();
+      const transmuteValue = (ids) => {
+        const key = ids.map((id) => me.hand.find((x) => x.id === id).variantId).sort().join();
+        if (!transmuteCache.has(key)) transmuteCache.set(key, wantsSuspicion ? 0 : W.transmuteScale * (cfg.actions.transmute.draw * randomPartValue() - lossValue(ids)));
+        return transmuteCache.get(key);
+      };
+      // The best single transmutation this hand allows, for planning the night.
+      const bestTransmute = () => {
+        const def = cfg.actions.transmute;
+        if (!def || me.hand.length < def.parts || def.parts !== 1) return 0;
+        const seen = new Set();
+        let best = -Infinity;
+        for (const x of me.hand) if (!seen.has(x.variantId)) { seen.add(x.variantId); best = Math.max(best, transmuteValue([x.id])); }
+        return best;
+      };
 
       if (view.pendingPublish) {
         const typeOf = (id) => me.science.find((c) => c.id === id).type;
@@ -236,7 +261,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const dangerPrice = st.suspicionCost * W.dangerScale * (1 + W.suspicionCurve * susp * susp + W.suspicionPace * pace);
       // Suspicion is shared: paying it down helps every rival as much as the
       // payer, so non-Inquisitors only buy it back when the mob is close.
-      const dangerLine = view.suspicionMax - Math.max(2, recentRise) - 1 - (st.suspicionCost > 1 ? 1 : 0);
+      const dangerLine = view.suspicionMax - Math.max(2, recentRise) - W.dangerMargin - (st.suspicionCost > 1 ? 1 : 0);
       const excess = Math.max(0, view.suspicion - dangerLine);
       // An action's suspicion cost: its flat rise at the current price, plus the mob if it brings it.
       const riskCost = (def) => {
@@ -325,6 +350,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         if (sl && me.hand.length >= sl.parts) jobs.push(sl.gain * moneyValue - sl.parts * spare - riskCost(sl));
         const ex = cfg.actions.experiment;
         if (ex && me.hand.length >= ex.parts && view.deckCount > 0) jobs.push(ex.cards * randomCardValue - ex.parts * spare - riskCost(ex));
+        const tm = cfg.actions.transmute;
+        if (tm) for (let i = 0; i < slots('transmute'); i++) jobs.push(bestTransmute() - riskCost(tm));
         if (myBestOdds && shouldAttempt(myBestOdds)) jobs.push(W.prepareValue);
         jobs.push(0.8); // rest, if nobody else takes it
         return jobs.filter((v) => v > 0).sort((x, y) => y - x);
@@ -383,16 +410,13 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
               const cap = (view.capacities || {}).charity;
               const left = cap == null ? Infinity : cap - ((view.occupancy.day || {}).charity || []).length;
               const othersCould = (def.maxUnits || 1) * def.reduction;
-              const block = left <= 1 && susp >= 0.4 ? othersCould * 1.2 : 0;
+              const block = left <= 1 && susp >= 0.4 ? othersCould * W.blockCharity : 0;
               return block - cut * 2 - pay - sciTax;
             }
             return Math.min(cut, excess) * dangerPrice * W.charityScale + (moneyIdle ? cut * 0.4 : 0) - pay - sciTax;
           }
-          case 'vespers': {
-            const cut = Math.min(def.reduction, view.suspicion);
-            if (wantsSuspicion) return -1;
-            return Math.min(cut, excess) * dangerPrice * W.charityScale + cut * 0.3 - sciTax;
-          }
+          case 'transmute':
+            return transmuteValue(c.choices.partIds) + feed(c.choices.partIds) - susCost - sciTax;
           case 'garrison': {
             // A garrisoned Igor lets its owner subdue monsters, its own included;
             // for the Unleasher, filling the space keeps others from doing so.

@@ -110,10 +110,16 @@ for (const policy of BUILDERS) {
     assert.ok(after.suspicion < after.config.suspicionMax, JSON.stringify(cmds));
   });
 
-  test(`${policy}: with the mob close, a Prometheus attends vespers at night`, () => {
-    const { s, pid } = scenario({ phase: 'night', suspicion: 8 });
+  test(`${policy}: with the mob one step away, a Prometheus still improves its hand by transmutation`, () => {
+    // No head yet, Vitality 12 from the limbs and chest, and a gangrenous arm
+    // it will never use. Every risky action would bring the mob.
+    const { s, pid, p } = scenario({ phase: 'night', suspicion: 9, hand: ['ordinary_arm', 'ordinary_arm', 'gangrenous_arm', 'athlete_leg', 'athlete_leg', 'robust_chest'] });
+    const junk = p.hand[2].id;
     const { cmds } = playPhase(s, pid, policy);
-    assert.ok(placed(cmds, 'vespers').length >= 1, JSON.stringify(cmds));
+    for (const a of ['graves', 'sell', 'experiment']) assert.equal(placed(cmds, a).length, 0, JSON.stringify(cmds));
+    const t = placed(cmds, 'transmute');
+    assert.ok(t.length >= 1, JSON.stringify(cmds));
+    assert.deepEqual(t[0].choices.partIds, [junk], JSON.stringify(t[0]));
   });
 
   test(`${policy}: with the mob one step away and money in hand, a Prometheus pays for charity`, () => {
@@ -178,9 +184,8 @@ for (const policy of BUILDERS) {
 // An Unleasher never garrisons, so it never decides in a control chain in
 // play; test/engine.test.mjs checks its decision on a constructed monster.
 
-test('heuristic: an Inquisitor near the mob robs graves at night and never attends vespers', () => {
+test('heuristic: an Inquisitor near the mob robs graves at night', () => {
   const { s, pid } = scenario({ phase: 'night', objective: 'inquisitor', suspicion: 8 });
   const { cmds } = playPhase(s, pid, 'heuristic');
   assert.ok(placed(cmds, 'graves').length >= 1, JSON.stringify(cmds));
-  assert.equal(placed(cmds, 'vespers').length, 0, JSON.stringify(cmds));
 });

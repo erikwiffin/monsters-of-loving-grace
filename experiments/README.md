@@ -269,3 +269,76 @@ what a player should do. Use whole-role deviations to check that a change
 to a default holds up when every seat of the role adopts it. Neither alone
 is enough: single-seat tests reward free-riding on the field, and
 whole-role tests reward a role's seats for helping each other.
+
+# Transmutation replaces vespers
+
+Rule changed by the designer (specs 020, 022, 024): Attend vespers (night,
+suspicion −1) is gone. In its place, Transmutation (night, 2/3, any worker):
+discard 1 chosen part, then draw 1. It neither raises nor lowers suspicion.
+The aim is to help the Inquisitor, which the table could hold back for free.
+
+**Before.** `node bin/balance.mjs 300 base` under the old rules (identical to
+the last table above):
+
+| Players | Fair | Prometheus | Visionary | Inquisitor | Unleasher | No winner |
+|---:|---:|---:|---:|---:|---:|---:|
+| 3 | .25 | .46 | – | .16 | .07 | .07 |
+| 4 | .20 | .45 | .12 | .03 | .12 | .04 |
+| 5 | .17 | .29 | .13 | .03 | .10 | .02 |
+| 6 | .14 | .29 | .11 | .02 | .10 | .03 |
+
+RMS .137, 103 truncated games of 2,400. The Inquisitor was the weakest role at
+every count. Vespers was why: 150 heuristic games at 5 players removed 21.4
+suspicion per game by vespers, 9.8 by charity and 2.7 by Public Lectures,
+against 38.4 added in all.
+
+**The new rule with the old AI.** The table had learned to take risks freely
+and pay suspicion back at vespers, and with the old weights it kept doing the
+first without the second: the Inquisitor won .87/.73/.80/.78 and games ended
+in round 4. Pricing a builder's own risks higher (`suspicionCost` 0.6 to 4 for
+every non-Inquisitor) barely helped: the Inquisitor's own three or four
+workers raise suspicion fast enough on their own. What matters is paying it
+down by charity, earlier and harder.
+
+**AI changes.** Whole-field and whole-role searches, heuristic only, 120–300
+games per count (scratch harness):
+
+| Change | Result | Adopted |
+|---|---|---|
+| Value transmutation as a random part's worth to the hand, less the discarded part's worth | Used about 5 times a game at 5 players; `transmuteScale` 0 costs a lone Unleasher about 5 points, 2 helps no one | Yes |
+| `dangerMargin` (new weight, was a fixed 1) and `charityScale` for every non-Inquisitor, grid 3–5 × 2–4 | Best at 4 and 3: Inquisitor .27/.10/.13/.16 | Yes, as defaults |
+| `suspicionCost` 0.5 with those | Worse at every point of the grid | No, stays 0.25 |
+| Unleasher defends less (`dangerMargin` 0, `charityScale` 1), whole role | .08/.14/.08/.10 → .13/.28/.24/.33 | Yes |
+| Prometheus defends less or more, against that field, single seat and whole role | Less: .24 → .14 at 3p, within noise at 4–6; more: within noise | No |
+| Visionary defends less or more, single seat | Within noise | No |
+| Inquisitor denies calm cards (`denyScale` 1 / 3) | Within noise / −11 points at 3p | No |
+| Inquisitor blocks the last charity slot harder (`blockCharity` 3, new weight, was a fixed 1.2) | −19 points at 3p | No |
+
+Paying suspicion down is a public good, as before: the Unleasher gains most
+by leaving it to others, and a lone Prometheus at 4–6 players gains a little
+too, but every Prometheus doing so loses.
+
+**After.** `node bin/balance.mjs 300 base`:
+
+| Players | Fair | Prometheus | Visionary | Inquisitor | Unleasher | No winner | Median rounds |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | .25 | .22 | – | .65 | .12 | .06 | 5 |
+| 4 | .20 | .32 | .08 | .23 | .22 | .05 | 8 |
+| 5 | .17 | .22 | .09 | .19 | .22 | .03 | 8 |
+| 6 | .14 | .17 | .08 | .19 | .29 | .06 | 7 |
+
+RMS .132 (from .137), 40 truncated games (from 103), all of them an
+Inquisitor hoarding money in a long stalemate. At 4–6 players the roles are
+much closer than before (spread .26/.19/.23 against .41/.26/.27), with the
+Inquisitor slightly above its fair share. At 3 players it overshoots: with
+two defenders and two charity slots, one of them (often the Unleasher)
+leaving the defence to the other is enough for the mob. A 3-player
+Prometheus that defends much harder (`dangerScale` 2, `dangerMargin` 6,
+`charityScale` 5) cuts the Inquisitor to .40, but gains nothing itself (the
+Unleasher does), so it is not a best response. That is a matter for the
+rules, not the AI.
+
+The behaviour-tree Prometheus, which pays suspicion down only in an
+emergency, now beats the heuristic as a lone seat against a heuristic field
+(`node experiments/bt-prometheus.mjs --games 300`: .30/.52/.37/.29 against
+.26/.41/.23/.16): it free-rides on the heuristics' charity.

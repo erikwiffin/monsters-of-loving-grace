@@ -37,7 +37,7 @@ The page switches between a light "day" palette and a dark "night" palette. It w
 Choosing a space opens a confirmation dialog for the action's choices:
 
 - market cards for research;
-- parts in hand for sell and experiment;
+- parts in hand for sell, experiment and transmutation;
 - a body picker for prepare, choosing two arms, two legs, a chest and a head, with the live Vitality total against the threshold and the exact Humanity odds;
 - a summary for simple actions.
 

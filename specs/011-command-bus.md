@@ -20,15 +20,14 @@ Every command has a `type` and the acting `playerId`. It may also carry an optio
 
 | Action | Choices |
 |---|---|
-| medicine, hire, garrison, graves, vespers, rest | none (`{}`) |
+| medicine, hire, garrison, graves, rest | none (`{}`) |
 | charity | `units`: optional when at most one unit may be bought; otherwise the number of units to buy (spec 022) |
 | research | `researchCardId`: a market card |
 | specimens | none (`{}`); the part is chosen afterwards with `PICK_PART` |
 | prepare | `partIds`: six unique part instance IDs from the hand, a full set (two arms, two legs, a chest, a head) whose Vitality meets the threshold |
-| sell | `partIds`: exactly the configured number of unique part instance IDs from the hand |
-| experiment | `partIds`: exactly the configured number of unique part instance IDs from the hand |
+| sell, experiment, transmute | `partIds`: exactly the configured number of unique part instance IDs from the hand |
 
-Preparing, selling and experiments select specific part *instances*. Unknown choice keys and missing required choice keys are both rejected.
+Preparing, selling, experiments and transmutation select specific part *instances*. Unknown choice keys and missing required choice keys are both rejected.
 
 ## Validation
 

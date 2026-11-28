@@ -593,12 +593,20 @@ export const HANDLERS = {
       offerPublication(s, p, cards, 'experiment');
     },
   },
-  vespers: {
-    choiceKeys: [],
-    numbers: ['reduction'],
-    prereq: (s) => (s.suspicion > 0 ? null : err('NO_SUSPICION', 'Suspicion is already 0.')),
-    apply(s, p, w, def) {
-      changeSuspicion(s, -def.reduction, 'vespers', p.id);
+  transmute: {
+    // Discard chosen parts, then draw as many new ones at random (spec 022).
+    // The discard comes first, so a draw is always possible.
+    choiceKeys: ['partIds'],
+    positive: ['parts', 'draw'],
+    prereq: (s, p, w, def) => (p.hand.length < def.parts ? err('INSUFFICIENT_PARTS', `Requires ${def.parts} part${def.parts === 1 ? '' : 's'} in hand.`) : null),
+    checkChoices: (s, p, w, def, c) => checkHandParts(p, c.partIds, def.parts, def.parts),
+    constraints: (s, p, w, def) => ({ partIds: { type: 'subset', min: def.parts, max: def.parts, values: p.hand.map((x) => x.id) } }),
+    apply(s, p, w, def, c) {
+      discardParts(s, p, takeFromHand(p, c.partIds), 'transmute');
+      const parts = drawParts(s, def.draw);
+      p.hand.push(...parts);
+      emit(s, 'PARTS_GAINED', { playerId: p.id, source: 'transmute', parts: clone(parts) });
+      actionSuspicion(s, p, def, 'transmute');
     },
   },
   prepare: {
@@ -1444,7 +1452,7 @@ function expandChoices(s, p, actionId, c, dedupe) {
     for (const id of c.researchCardId.values) out.push({ researchCardId: id });
   } else if (actionId === 'charity') {
     for (const units of c.units.values) out.push({ units });
-  } else if (actionId === 'sell' || actionId === 'experiment') {
+  } else if (actionId === 'sell' || actionId === 'experiment' || actionId === 'transmute') {
     for (const ids of partSelections(p, c.partIds.values, c.partIds.min, dedupe)) out.push({ partIds: ids });
   } else if (actionId === 'prepare') {
     const k = c.partIds;

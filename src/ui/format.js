@@ -39,7 +39,7 @@ export function actionText(id, def, cfg) {
     case 'sell': return `Discard ${def.parts} parts: gain ${def.gain} money.${plusSuspicion(def)}`;
     case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night. Public and binding.`;
     case 'experiment': return `Discard ${def.parts} parts: draw ${def.cards} science cards and keep them.${plusSuspicion(def)}`;
-    case 'vespers': return `Suspicion −${def.reduction}.`;
+    case 'transmute': return `Discard ${def.parts} part${def.parts === 1 ? '' : 's'}: draw ${def.draw} new one${def.draw === 1 ? '' : 's'} at random.${plusSuspicion(def)}`;
     case 'rest': return 'Go first next round.';
     default: return '';
   }
@@ -53,7 +53,7 @@ export function workerLabel(w) {
 
 const REASONS = {
   medicine: 'medicine', research: 'research', specimens: 'specimens', hire: 'hiring', charity: 'charity',
-  graves: 'grave robbing', sell: 'selling parts', experiment: 'experiments', vespers: 'vespers', public_lecture: 'public lecture',
+  graves: 'grave robbing', sell: 'selling parts', experiment: 'experiments', public_lecture: 'public lecture',
   monster_not_subdued: 'monster not subdued', monster_subdued: 'monster subdued',
 };
 
@@ -73,7 +73,7 @@ export function describeEvent(e, ctx) {
     case 'RESURRECTION_PREPARED': return `${n(e.playerId)} lays out a body (Vitality ${e.vitality}) and prepares a resurrection.`;
     case 'PLAYER_RESTED': return `${n(e.playerId)} rests and will go first next round.`;
     case 'PARTS_GAINED': return `${n(e.playerId)} obtains ${e.parts.map((p) => esc(variantName(cfg, p.variantId))).join(', ')}.`;
-    case 'PARTS_DISCARDED': return e.reason === 'resurrection' ? null : `${e.reason === 'specimens' ? 'Discarded' : `${n(e.playerId)} ${e.reason === 'sell' ? 'sells' : 'experiments on'}`} ${e.parts.map((p) => esc(variantName(cfg, p.variantId))).join(', ')}.`;
+    case 'PARTS_DISCARDED': return e.reason === 'resurrection' ? null : `${e.reason === 'specimens' ? 'Discarded' : `${n(e.playerId)} ${{ sell: 'sells', experiment: 'experiments on', transmute: 'transmutes' }[e.reason] || 'discards'}`} ${e.parts.map((p) => esc(variantName(cfg, p.variantId))).join(', ')}.`;
     case 'PARTS_DECK_RESHUFFLED': return `The discard pile is shuffled into a new body-part deck (${e.deckSize} cards).`;
     case 'SCIENCE_ACQUIRED': return `${n(e.playerId)} gains <b>${esc(scienceName(cfg, e.scienceType))}</b>.`;
     case 'SCIENCE_PUBLISHED': return `${n(e.playerId)} publishes <b>${e.cards.map((k) => esc(scienceName(cfg, k.type))).join(', ')}</b>: it now applies to every player.`;
