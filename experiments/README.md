@@ -219,3 +219,53 @@ cards was the most even variant measured (`node bin/balance.mjs 300`):
 
 RMS .105, the lowest of the three. It truncated more games, though: 428 of
 4,800, against 56 with everything publishable and 301 without publishing.
+
+## Free-riding: single-seat checks of Prometheus publishing
+
+The whole-role deviations above score a role by all of its seats together.
+With two or three Prometheus seats, that rewards a Prometheus for helping
+*another* Prometheus win, which is exactly what publishing Humanity does.
+A single-seat deviation counts only the deviating player's own wins: the
+first seat dealt Prometheus plays the variant, against the same seat
+playing the standard AI on the same seeds, about 800 games per count
+(scratch harness; seat win rates, so above the per-player rates in the
+balance tables).
+
+Against the field above (every Prometheus publishing Humanity):
+
+| Lone Prometheus | 3p | 4p | 5p | 6p | All |
+|---|---:|---:|---:|---:|---:|
+| Publishes Humanity (standard) | .48 | .54 | .33 | .31 | .41 |
+| Keeps Humanity | .35 | .64 | .42 | .39 | .45 (+3.7 ± 2.4) |
+| Keeps everything | .35 | .62 | .42 | .40 | .45 (+3.3 ± 2.4) |
+
+So publishing Humanity was a team play at 4–6 players: each Prometheus
+does better keeping its own Humanity while the others publish theirs.
+Control and Other cards make no difference to the individual. At 3
+players, publishing Humanity pays for the individual too.
+
+**Adopted:** `PUBLISH_PRICE_BY_PLAYERS` in `src/sim/effect-values.js`
+prices Humanity at −0.3 for Prometheus from 4 players (it keeps Humanity),
+and leaves 3 players as before. Against that new field, a lone
+Prometheus at 4–6 players that goes back to publishing Humanity loses:
+.54 → .49, .33 → .21, .32 → .21 (−9.4 ± 2.7 points). Keeping is now each
+Prometheus's own best response.
+
+`node bin/balance.mjs 300 base` after the change:
+
+| Players | Fair | Prometheus | Visionary | Inquisitor | Unleasher | No winner |
+|---:|---:|---:|---:|---:|---:|---:|
+| 3 | .25 | .46 | – | .16 | .07 | .07 |
+| 4 | .20 | .45 | .12 | .03 | .12 | .04 |
+| 5 | .17 | .29 | .13 | .03 | .10 | .02 |
+| 6 | .14 | .29 | .11 | .02 | .10 | .03 |
+
+RMS .137 (from .155). The Unleasher recovers to .10–.12 at 4–6 players,
+still below fair; the 3-player game is unchanged.
+
+**Method.** For a decision that helps other players, such as publishing,
+garrisoning or paying suspicion down, test single-seat deviations to find
+what a player should do. Use whole-role deviations to check that a change
+to a default holds up when every seat of the role adopts it. Neither alone
+is enough: single-seat tests reward free-riding on the field, and
+whole-role tests reward a role's seats for helping each other.

@@ -97,6 +97,28 @@ export const PUBLISH_PRICE = {
   unleasher: { vitality: 0.3, humanity: -0.6, control: -0.6, calm: 0.2, hunting: -1 },
 };
 
+/**
+ * Per-player-count overrides of PUBLISH_PRICE, as tiers keyed by the smallest
+ * player count they apply to (like action capacities). Found with single-seat
+ * deviations, where only the deviating player's own wins count: whole-role
+ * tests reward a role's players for helping each other win, which publishing
+ * Humanity does (experiments/README.md, "Free-riding").
+ */
+export const PUBLISH_PRICE_BY_PLAYERS = {
+  // With three or more rival Creatures possible, a Prometheus that publishes
+  // Humanity mostly helps another Prometheus win; with fewer, it gains more
+  // from fewer monsters than it loses to rivals.
+  prometheus: { 4: { humanity: -0.3 } },
+};
+
+/** A role's publishing prices at a player count. */
+export function publishPrices(objective, playerCount) {
+  const tiers = PUBLISH_PRICE_BY_PLAYERS[objective] || {};
+  let over = {};
+  for (const k of Object.keys(tiers).map(Number).sort((a, b) => a - b)) if (playerCount >= k) over = { ...over, ...tiers[k] };
+  return { ...(PUBLISH_PRICE[objective] || {}), ...over };
+}
+
 const priceOf = (objective, q) => {
   const own = QUANTITY_PRICE[objective] || {};
   return own[q] ?? QUANTITY_PRICE.default[q] ?? 0;
@@ -134,7 +156,7 @@ export function scienceWorth(cfg, type, objective) {
 
 /** What publishing one card of a science type is worth to an objective, in money: every rival gains it. */
 export function publishWorth(cfg, type, objective, prices = null) {
-  const price = { ...(PUBLISH_PRICE[objective] || {}), ...(prices || {}) };
+  const price = { ...publishPrices(objective, cfg.playerCount), ...(prices || {}) };
   let v = 0;
   for (const e of cfg.science[type].effects) {
     for (const [q, x] of Object.entries(effectQuantities(e))) v += x * (price[q] || 0);
