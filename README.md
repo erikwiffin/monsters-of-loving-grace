@@ -51,7 +51,7 @@ The in-game **Rules** button shows the same summary.
   | Phase | Actions |
   |---|---|
   | Day | medicine (unlimited), research (any market card), specimens (draw 3 parts, keep 1), charity, hire, garrison (Igor only) |
-  | Night | prepare resurrection (Scientist only, unlimited), sell 2 parts (+1 suspicion), experiments (discard 2 parts, draw and keep 2 science cards, +1 suspicion), graves (draw 2 parts, +1 suspicion), vespers (suspicion −1, unlimited), rest (1: go first next round) |
+  | Night | prepare resurrection (Scientist only, unlimited), sell 2 parts (+1 suspicion), experiments (discard 2 parts, draw and keep 2 science cards, +1 suspicion), graves (draw 2 parts, +1 suspicion), vespers (suspicion −1), rest (1: go first next round) |
 
   Spec 022 has the details; every number is a configuration value meant for tuning (spec 016).
 - **Body parts:** one shuffled 60-card deck with a public discard pile that is reshuffled when the deck runs out. Each part may carry a fixed Vitality number and a Humanity die; the deck is biased towards negative values.
@@ -59,7 +59,7 @@ The in-game **Rules** button shows the same summary.
 - **Resurrection:**
   - *Prepare* (Scientist, night): lay out a full set from your hand (two arms, two legs, a chest, a head) whose Vitality, with Vitality science, is at least 10. The parts are committed at once.
   - At resolution, roll d20 plus every Humanity die from the parts and science: 20+ is a stable Creature, anything less a monster. The parts are discarded either way.
-  - A monster's control chain runs from its creator clockwise. Only players with an Igor in the garrison may try, the creator included (Neural Conditioning waives this for one's own monster). A try rolls d20 + control science and needs 20+: success destroys the monster and adds 1 suspicion; failure adds nothing and passes it on. Each player who could try but declines adds 2 suspicion. If nobody subdues it, it is unleashed.
+  - A monster's control chain runs from its creator clockwise. Only players with an Igor in the garrison may try, the creator included (Neural Conditioning waives this for one's own monster). A try rolls d20 + control science and needs 14+: success destroys the monster and adds 1 suspicion; failure adds nothing and passes it on. Each player who could try but declines adds 2 suspicion. If nobody subdues it, it is unleashed.
 - **Suspicion** comes only from graves, sell and experiments (+1 each), subdued monsters (+1) and monsters let pass (+2 per decline). Charity (−2, plus 1 with Parish Benefactor), vespers (−1) and research with Public Lectures (−1) lower it.
 
 ### Designer rulings (clarifications to spec v0.3)

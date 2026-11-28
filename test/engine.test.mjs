@@ -156,13 +156,13 @@ test('medicine income; every Medical Expertise card held adds 1', () => {
   assert.equal(player(s, a).money, 3 + 3 + 2);
 });
 
-test('capacity tiers follow the player count; medicine and vespers are unlimited', () => {
+test('capacity tiers follow the player count; medicine is unlimited', () => {
   for (const [n, cap] of [[3, 2], [4, 2], [5, 3], [6, 3]]) {
     let s = createGame({ playerCount: n }, `capacity-${n}`);
     const v = getPublicView(s);
     assert.equal(v.capacities.research, cap);
     assert.equal(v.capacities.medicine, null);
-    assert.equal(v.capacities.vespers, null);
+    assert.equal(v.capacities.vespers, cap);
     assert.equal(v.capacities.rest, 1);
     for (let i = 0; i < cap; i++) {
       const pid = s.activePlayerId;
@@ -325,7 +325,7 @@ test('experiment: discard 2 parts, draw 2 science cards from the deck and keep b
   assert.ok(!getLegalCommands(u, u.activePlayerId).some((c) => c.actionId === 'experiment'));
 });
 
-test('vespers: free, unlimited, any worker, suspicion −1; only while suspicion is above 0', () => {
+test('vespers: free, any worker, suspicion −1; only while suspicion is above 0', () => {
   let s = createGame({ playerCount: 3 }, 'vespers');
   s = passAllUntil(s, (x) => x.phase === 'night');
   const pid = s.activePlayerId;
@@ -337,7 +337,7 @@ test('vespers: free, unlimited, any worker, suspicion −1; only while suspicion
   s = passAllUntil(s, (x) => x.activePlayerId === pid);
   s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: `igor-${pid}-1`, actionId: 'vespers' });
   assert.equal(s.suspicion, 1);
-  assert.equal(s.events.filter((e) => e.type === 'WORKER_PLACED' && e.actionId === 'vespers').length, 2, 'unlimited');
+  assert.equal(s.events.filter((e) => e.type === 'WORKER_PLACED' && e.actionId === 'vespers').length, 2, 'two slots with three players');
 });
 
 test('conduct research: pay 2, take any market card (even a duplicate), refill; Public Lectures calms', () => {
@@ -629,7 +629,7 @@ test('the chain runs clockwise from the creator over garrisoned players; each de
   assert.equal(s.round, 2, 'the game goes on');
 });
 
-test('a control roll is d20 + control science against 20; a failure adds nothing and passes the monster on', () => {
+test('a control roll is d20 + control science against 14; a failure adds nothing and passes the monster on', () => {
   let s = resurrectionGame({ ...MONSTERS, control: { threshold: 100 } }, (st) => {
     st.objectives = { p1: 'prometheus', p2: 'unleasher', p3: 'inquisitor' };
     garrison(st, 'p1', 'p3');
@@ -648,12 +648,12 @@ test('a control roll is d20 + control science against 20; a failure adds nothing
   assert.deepEqual(r3.fixed.map((f) => f.amount), [3]);
   assert.equal(r3.score, r3.dice[0].result + r3.dice[1].result + 3);
   assert.equal(s.result.reason, 'unleashed');
-  // Exact odds: d20 alone 5%; d20 + 3 + d6 >= 20 is 45/120.
+  // Exact odds: d20 alone 35%; d20 + 3 + d6 >= 14 is 81/120.
   const t = createGame({ playerCount: 3 }, 'control-odds');
-  assert.ok(Math.abs(estimateControl(t, 'p1') - 0.05) < 1e-9);
+  assert.ok(Math.abs(estimateControl(t, 'p1') - 0.35) < 1e-9);
   giveScience(t, 'p1', 'restraint', 'mesmerism');
-  assert.ok(Math.abs(estimateControl(t, 'p1') - 45 / 120) < 1e-9);
-  assert.ok(Math.abs(getPublicView(t).players[0].controlChance - 45 / 120) < 1e-9);
+  assert.ok(Math.abs(estimateControl(t, 'p1') - 81 / 120) < 1e-9);
+  assert.ok(Math.abs(getPublicView(t).players[0].controlChance - 81 / 120) < 1e-9);
 });
 
 test('if a decline brings the mob, the monster is unleashed: the Unleasher wins, not the Inquisitor', () => {

@@ -56,8 +56,10 @@ export const QUANTITY_PRICE = {
   // A Vitality point is worth more than a Humanity point: Vitality is a hard
   // gate on preparing at all.
   default: { vitality: 1.4, humanity: 0.9, control: 0.8, money: 1, calm: 1, hunting: 2 },
-  prometheus: {},
-  visionary: { humanity: 1 },
+  // Simulation best responses (experiments/README.md): a builder that prices
+  // Vitality and Humanity cards this high wins about three times as often.
+  prometheus: { vitality: 3.5, humanity: 3.2 },
+  visionary: { vitality: 3.5, humanity: 3.2 },
   // A monster needs Vitality and must lack Humanity; it wants monsters loose.
   unleasher: { vitality: 1.4, humanity: -0.3, control: 0.05, hunting: 0 },
   // It builds nothing and wants suspicion: calm works against it.

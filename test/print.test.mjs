@@ -71,7 +71,7 @@ test('action tiles show a slot per capacity, marking slots used only at higher p
   assert.equal((tile('graves').match(/pp-slot-more/g) || []).length, big - small);
   assert.match(tile('graves'), /Suspicion \+1/);
   assert.doesNotMatch(tile('graves'), /d6/, 'no dice before resolution');
-  assert.match(tile('vespers'), /No limit/);
+  assert.doesNotMatch(tile('vespers'), /No limit/);
   assert.match(tile('medicine'), /No limit/);
   assert.match(tile('garrison'), /No Scientist/);
   assert.match(tile('prepare'), /No Igor/);

@@ -6,7 +6,7 @@
 
 import { seedState, randInt, nextUint32 } from '../engine/rng.js';
 import { scienceWorth, deckMix } from './effect-values.js';
-import { planBody, bodyOdds, scienceStats, partMix, expectedMax } from './body-plan.js';
+import { planBody, bodyOdds, scienceStats, partMix, expectedMax, chanceAtLeast } from './body-plan.js';
 
 function makeRandom(seed) {
   const st = seedState(seed);
@@ -49,7 +49,10 @@ const STYLES = {
  * (spec 016).
  */
 export const DEFAULT_WEIGHTS = {
-  suspicionCost: 1, // multiplies the price of a point of suspicion
+  // Low: every role did better shying from suspicion far less (it spent its
+  // night on vespers); the mob stake still keeps it off the last step.
+  suspicionCost: 0.25, // multiplies the price of a point of suspicion
+  dangerScale: 1, // multiplies the price of suspicion when paying it down near the mob
   suspicionCurve: 8, // how steeply that price rises as the mob nears
   suspicionPace: 4, // how much fast-rising suspicion adds to it
   mobStake: 40, // what the mob forming is worth
@@ -61,23 +64,43 @@ export const DEFAULT_WEIGHTS = {
   stablePoint: 14, // a body's stable chance, from 0 to 1, in money
   spareFloor: 0.4, // least a part is worth: it can be sold or experimented
   scienceScale: 1, // multiplies science wants
+  dynamicScience: 0, // 1: value Vitality and Humanity cards by what they do for my own body
+  projectShare: 0, // share of a body's stable chance counted before it is a full set
+  controlScale: 1, // multiplies what control science is worth to non-Unleashers
+  vitalityScience: 1, // multiplies what Vitality cards are worth
+  humanityScience: 1, // multiplies what Humanity cards are worth
+  denyScale: 0, // what keeping a market card from rivals is worth, per unit of its harm
   hireValue: 0.35, // a new Igor, per round of medicine it can work
   expectedRounds: EXPECTED_ROUNDS,
   igorReserve: 0.8, // share of tonight's job a day Igor gives up
   charityScale: 1.5, // multiplies the value of suspicion paid down
+  // What an Igor in the watch is worth when a rival (or I) may prepare
+  // tonight (whole-role best responses, experiments/README.md).
   garrisonValue: 4.5,
+  // The Unleasher filling a garrison slot so rivals can't: a best response
+  // found its Igor worth more elsewhere (experiments/README.md).
+  blockGarrison: -1,
   prepareValue: 12,
   attemptMinStable: 0.2, // least stable chance for an attempt...
   attemptLate: 0.1, // ...from round 12
   unleashFactor: 1.5, // stable odds must beat this many times the unleash odds
+  visionaryJoin: 0.05, // the Visionary joins tonight when a rival this likely to stabilize has prepared
+  visionaryRisk: 0.02, // how much the Visionary weighs an unleashing against a joint win
+  visionaryHold: 1, // 1: a Visionary waiting to join never passes the night
 };
 
 /**
  * Per-objective defaults over DEFAULT_WEIGHTS, for roles whose best weights
  * measurably beat the defaults when every seat of that role plays them
- * (bin/tune.mjs --deviators all). None are set for the current rules.
+ * (experiments/README.md).
  */
-export const OBJECTIVE_WEIGHTS = {};
+export const OBJECTIVE_WEIGHTS = {
+  // With every seat of the role playing it, paying suspicion down less
+  // eagerly won 5 points more for Prometheus and 13 for the Unleasher
+  // (control threshold 14, vespers capped).
+  prometheus: { dangerScale: 0.5 },
+  unleasher: { dangerScale: 0.5 },
+};
 
 /**
  * A greedy strategy that prices every option in money, using only its view,
@@ -106,10 +129,6 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const T = cfg.resurrection.thresholds.vitality;
 
       // Science: what each type is worth to this objective.
-      const want = {};
-      for (const t of Object.keys(cfg.science)) want[t] = scienceWorth(cfg, t, objective).want * W.scienceScale;
-      const mix = deckMix(view);
-      const randomCardValue = mix.reduce((a, x) => a + x.weight * (want[x.type] || 0), 0);
       const mySci = scienceStats(cfg, me.science);
       const bonus = (kind) => mySci.kinds[kind] || 0;
 
@@ -117,15 +136,41 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // is worth most; its stable chance (or, for the Unleasher, its monster
       // chance) adds to that. The Inquisitor builds nothing.
       const sign = wantsMonster ? -1 : 1;
+      const H = cfg.resurrection.thresholds.humanity;
       const handValue = (hand, sci = mySci) => {
         if (wantsSuspicion) return 0;
         const plan = planBody(cfg, hand, sci, { sign });
         const short = Math.max(0, T - plan.vitality);
         let v = -W.missingPart * plan.missing - W.vitalityPoint * short;
-        if (!plan.missing) v += wantsMonster ? W.stablePoint * (1 - plan.pStable) * 0.6 : W.stablePoint * plan.pStable;
+        // The stable chance of the planned body; without a full set yet, of
+        // the base die and science alone, discounted.
+        const p = plan.missing ? W.projectShare * chanceAtLeast([{ op: 'die', die: cfg.resurrection.baseDie, sign: 1 }, ...sci.humanity], H) : plan.pStable;
+        v += wantsMonster ? W.stablePoint * (1 - p) * 0.6 : W.stablePoint * p;
         return v * W.bodyScale;
       };
       const baseHand = handValue(me.hand);
+
+      // Science: what each type is worth to this objective. Vitality and
+      // Humanity cards are worth what they do for this player's own body;
+      // the rest come from the shared effect table.
+      const want = {};
+      for (const t of Object.keys(cfg.science)) {
+        const def = cfg.science[t];
+        const own = def.effects.every((e) => e.kind === 'resurrection');
+        if (own && W.dynamicScience && !wantsSuspicion) {
+          want[t] = (handValue(me.hand, scienceStats(cfg, [...me.science, { type: t }])) - baseHand) * W.scienceScale;
+        } else {
+          const ctl = def.effects.some((e) => e.kind === 'control') && !wantsMonster ? W.controlScale : 1;
+          const kindScale = { vitality: W.vitalityScience, humanity: W.humanityScience }[def.kind] ?? 1;
+          want[t] = scienceWorth(cfg, t, objective).want * W.scienceScale * ctl * kindScale;
+        }
+      }
+      // Taking a card from the market also keeps it from rivals: worth what
+      // that card would cost this player in a rival's hands.
+      const deny = {};
+      for (const t of Object.keys(cfg.science)) deny[t] = Math.max(0, scienceWorth(cfg, t, objective).harm) * W.denyScale;
+      const mix = deckMix(view);
+      const randomCardValue = mix.reduce((a, x) => a + x.weight * (want[x.type] || 0), 0);
       const spare = W.spareFloor;
       // What adding parts to the hand is worth (at least what they sell for).
       const gainValue = (parts) => Math.max(spare * parts.length, handValue([...me.hand, ...parts]) - baseHand);
@@ -169,6 +214,9 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // The price of one point of suspicion: rises steeply as the mob nears.
       // Suspicion is the Inquisitor's only route to victory, so it buys it eagerly.
       const suspicionPrice = wantsSuspicion ? -4 : st.suspicionCost * W.suspicionCost * (1 + W.suspicionCurve * susp * susp + W.suspicionPace * pace);
+      // Paying suspicion down near the mob is priced apart from taking risks:
+      // a player may take risks freely and still defend against the mob.
+      const dangerPrice = st.suspicionCost * W.dangerScale * (1 + W.suspicionCurve * susp * susp + W.suspicionPace * pace);
       // Suspicion is shared: paying it down helps every rival as much as the
       // payer, so non-Inquisitors only buy it back when the mob is close.
       const dangerLine = view.suspicionMax - Math.max(2, recentRise) - 1 - (st.suspicionCost > 1 ? 1 : 0);
@@ -229,7 +277,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         if (objective === 'visionary') {
           // If a rival stabilizes alone, the Visionary loses anyway, so join any
           // promising attempt even with poor odds.
-          if (pRivalStable >= 0.1) return odds.pStable >= 0.03 && odds.pStable * pRivalStable >= 0.5 * pUnleash * (1 - pRivalStable);
+          if (pRivalStable >= W.visionaryJoin) return odds.pStable >= 0.03 && odds.pStable * pRivalStable >= W.visionaryRisk * pUnleash * (1 - pRivalStable);
           return false;
         }
         if (wantsMonster) {
@@ -282,7 +330,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
             return (def.gain + bonus('medicineBonus')) * moneyValue * 0.8 - sciTax;
           case 'research': {
             const card = view.market.find((k) => k.id === c.choices.researchCardId);
-            const w = want[card.type] ?? 0;
+            const w = (want[card.type] ?? 0) + (deny[card.type] || 0);
             if (w <= 0) return -1;
             return w - def.cost * moneyValue * W.spendFactor - sciTax;
           }
@@ -321,18 +369,18 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
               const block = left <= 1 && susp >= 0.4 ? othersCould * 1.2 : 0;
               return block - cut * 2 - pay - sciTax;
             }
-            return Math.min(cut, excess) * suspicionPrice * W.charityScale + (moneyIdle ? cut * 0.4 : 0) - pay - sciTax;
+            return Math.min(cut, excess) * dangerPrice * W.charityScale + (moneyIdle ? cut * 0.4 : 0) - pay - sciTax;
           }
           case 'vespers': {
             const cut = Math.min(def.reduction, view.suspicion);
             if (wantsSuspicion) return -1;
-            return Math.min(cut, excess) * suspicionPrice * W.charityScale + cut * 0.3 - sciTax;
+            return Math.min(cut, excess) * dangerPrice * W.charityScale + cut * 0.3 - sciTax;
           }
           case 'garrison': {
             // A garrisoned Igor lets its owner subdue monsters, its own included;
             // for the Unleasher, filling the space keeps others from doing so.
             if (!rivalsNearlyReady && !iMayAttempt) return -0.2;
-            if (wantsMonster) return 3.5;
+            if (wantsMonster) return W.blockGarrison;
             if (me.garrisoned) return -0.2;
             const gLeft = capOf('garrison') - ((view.occupancy.day || {}).garrison || []).length;
             return W.garrisonValue + (gLeft <= 1 ? 1 : 0);
@@ -357,7 +405,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         }
       };
       const score = (c) => {
-        if (c.type === 'PASS_TURN') return 0.2;
+        // Passing is final: a Visionary waiting to join a rival's attempt keeps its turn.
+        if (c.type === 'PASS_TURN') return visionaryWaiting && W.visionaryHold ? -2 : 0.2;
         const a = c.actionId;
         const def = cfg.actions[a];
         const isSci = c.workerId.startsWith('scientist');

@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 34b3df2b -->
+<!-- rules-fingerprint: c969461a -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -93,7 +93,7 @@ At the start of night, everyone who passed is back in, and the turn returns to t
 
 ### Capacity
 
-Each action space shows a worker slot per capacity. Most spaces hold **2 workers with 3–4 players** and **3 with 5–6 players**; the dashed slot is used only with 5–6 players. *Garrison the watch* holds 3 at every player count. *Practice medicine*, *Prepare resurrection* and *Attend vespers* have no limit. *Rest* holds one worker. Workers stay on their spaces until dawn, and which workers are where is public.
+Each action space shows a worker slot per capacity. Most spaces hold **2 workers with 3–4 players** and **3 with 5–6 players**; the dashed slot is used only with 5–6 players. *Garrison the watch* holds 3 at every player count. *Practice medicine* and *Prepare resurrection* have no limit. *Rest* holds one worker. Workers stay on their spaces until dawn, and which workers are where is public.
 
 An action needs its full cost and every prerequisite. Money never goes below 0.
 
@@ -133,7 +133,7 @@ Night actions mirror day actions: robbing graves for buying specimens, selling f
 
 **Buy specimens.** You may look at all three before choosing; everyone sees them too.
 
-**Attend vespers.** Any number of workers may attend, Scientists and Igors alike. Parish Benefactor does not affect it.
+**Attend vespers.** Scientists and Igors alike may attend. Parish Benefactor does not affect it.
 
 **Prepare resurrection.** See *Preparing* below. Preparing is public and binding.
 
@@ -231,7 +231,7 @@ When a monster is created, a **control chain** begins with its creator and goes 
 
 - Only players with an **Igor on Garrison the watch** this round may try, **the creator included**. (Neural Conditioning lets its holder try to subdue their own monster without one.) Anyone else is skipped, and being skipped adds no suspicion.
 - Every player who may try chooses, openly:
-  - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **20 or more** succeeds: the monster is destroyed and its parts stay discarded. Then suspicion +1. The chain ends and resolution continues. A failed roll adds nothing, and the chain moves on.
+  - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. Then suspicion +1. The chain ends and resolution continues. A failed roll adds nothing, and the chain moves on.
   - **Let it pass.** Suspicion +2, and the chain moves on. This applies to the creator too.
 
 You may try to subdue any number of monsters over a game. Body parts never affect control rolls. If the chain gets back to the creator without anyone subduing the monster, it is **unleashed** and the game ends at once.
