@@ -8,7 +8,7 @@ import { verdicts, parsePolicySet } from '../src/sim/compare.js';
 import { runGame, aggregate } from '../src/sim/runner.js';
 import { heuristicPolicy, DEFAULT_WEIGHTS, OBJECTIVE_WEIGHTS } from '../src/sim/policies.js';
 import { renameScience, mergeOverrides } from '../src/sim/metamorphic.js';
-import { scienceWorth } from '../src/sim/effect-values.js';
+import { scienceWorth, publishWorth } from '../src/sim/effect-values.js';
 import { planBody, scienceStats, expectedMax } from '../src/sim/body-plan.js';
 import { resolveConfig } from '../src/engine/index.js';
 import { summarizeView, describeMove } from '../src/sim/llm-policy.js';
@@ -90,6 +90,18 @@ test('the LLM playtester describes the view and every legal move', () => {
   const view = getPlayerView(state, pid, { includeEvents: false });
   assert.match(summarizeView(view), /your secret objective is/);
   for (const c of enumerateLegalCommands(state, pid)) assert.ok(describeMove(view, c).length > 3);
+});
+
+test('publishing prices: a Prometheus publishes Humanity only at 3 players; control at every count', () => {
+  const at = (n, t, o) => publishWorth(resolveConfig({ playerCount: n }), t, o);
+  assert.ok(at(3, 'philosophy', 'prometheus') > 0, 'few rivals: fewer monsters is worth more');
+  for (const n of [4, 5, 6]) {
+    assert.ok(at(n, 'philosophy', 'prometheus') < 0, `${n} players: it would mostly help another Prometheus`);
+    assert.ok(at(n, 'restraint', 'prometheus') > 0);
+    assert.ok(at(n, 'philosophy', 'visionary') > 0, 'the Visionary wants every Creature');
+    assert.ok(at(n, 'philosophy', 'unleasher') < 0);
+  }
+  assert.ok(publishWorth(resolveConfig({ playerCount: 5 }), 'philosophy', 'prometheus', { humanity: 0.2 }) > 0, 'weights still override');
 });
 
 test('effect values: science is valued from its effects, per objective', () => {
