@@ -115,7 +115,8 @@ for (const policy of BUILDERS) {
   });
 
   test(`${policy}: with the mob close and money in hand, a Prometheus pays for charity`, () => {
-    const { s, pid } = scenario({ phase: 'day', suspicion: 8, money: 6 });
+    // With nothing in the market to compete for the money.
+    const { s, pid } = scenario({ phase: 'day', suspicion: 8, money: 6, edit: (st) => { st.market = []; } });
     const { cmds } = playPhase(s, pid, policy);
     assert.equal(placed(cmds, 'charity').length, 1, JSON.stringify(cmds));
   });
@@ -172,10 +173,8 @@ for (const policy of BUILDERS) {
   });
 }
 
-test('heuristic: an Unleasher never subdues a monster', () => {
-  const at = controlDecision({ objective: 'unleasher', own: false });
-  assert.equal(decideAt(at, 'heuristic').subdue, false);
-});
+// An Unleasher never garrisons, so it never decides in a control chain in
+// play; test/engine.test.mjs checks its decision on a constructed monster.
 
 test('heuristic: an Inquisitor near the mob robs graves at night and never attends vespers', () => {
   const { s, pid } = scenario({ phase: 'night', objective: 'inquisitor', suspicion: 8 });

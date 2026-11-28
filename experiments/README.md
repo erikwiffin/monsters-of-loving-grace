@@ -73,3 +73,41 @@ node experiments/bt-prometheus.mjs --games 500 --policy heuristic   # baseline
 node experiments/bt-prometheus.mjs --games 100 --params '{"attemptMinStable":0.2}'
 node experiments/bt-trace.mjs 5 12
 ```
+
+# AI tuning under the current rules
+
+One deviating seat against the standard heuristic, same seeds, no hoarding
+stop, 200–250 games per player count. Gains are that seat's win rate.
+
+| Change | Role | Seat gain | Holds with every seat of the role? |
+|---|---|---|---|
+| Vitality and Humanity science priced about 2.5–3.5× higher | Prometheus | 6% → 22% | Yes |
+| No garrisoning just to block rivals | Unleasher | 53% → 66% | Not tested; raises Unleasher wins for the whole field |
+| Garrisoning rarely (control rolls at 20 seldom succeed) | Prometheus | 13% → 21% | Yes, +4 points |
+| Suspicion priced at a quarter | Prometheus | 13% → 34% | Yes, +9 points; also helps Visionary and Unleasher |
+| Visionary keeps its Scientist and joins rivals' attempts | Visionary | 1.8% → 3.4% | (p = 0.07) |
+
+Not adopted: overvaluing control science (worse for every role tried), the
+behaviour-tree Prometheus (now weaker than the heuristic), denial buying and
+eager hiring for the Inquisitor (no effect).
+
+**Circularity.** Garrisoning and paying suspicion down are public goods:
+each role gains by leaving them to others, and the field shifts when all
+do. Paying suspicion down near the mob is priced apart (`dangerScale`) from
+taking risks (`suspicionCost`); a lone Prometheus still gains by defending
+less at 3 players, and the 3-player Inquisitor swings between about 6% and
+70% as that weight moves. Whole-field win rates, all seats on the same AI,
+400 games per count:
+
+| Players | Prometheus (before → after) | Visionary | Inquisitor | Unleasher |
+|---:|---|---|---|---|
+| 3 | .11 → .23 | – | .34 → .07 | .63 → .74 |
+| 4 | .11 → .16 | .04 → .05 | .06 → .00 | .76 → .75 |
+| 5 | .07 → .08 | .01 → .03 | .04 → .00 | .73 → .83 |
+| 6 | .02 → .04 | .01 → .03 | .01 → .00 | .85 → .86 |
+
+The rules limit what the AI can do: with control at 20 subduing almost never
+works, so defending doesn't pay, and free unlimited vespers cancels the
+Inquisitor. Tune the garrison and suspicion weights again after the control
+threshold and vespers are settled, testing each change with every seat of
+the role adopting it.
