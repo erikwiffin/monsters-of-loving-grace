@@ -58,6 +58,10 @@ function validateConfig(cfg) {
   if (!Number.isInteger(cfg.suspicionMax) || cfg.suspicionMax < 1) throw new Error('suspicionMax must be a positive integer');
   if (!Number.isInteger(cfg.startingIgors) || cfg.startingIgors < 0 || cfg.startingIgors > cfg.maxIgors) throw new Error('startingIgors must be an integer from 0 to maxIgors');
   if (!isNonNegInt(cfg.marketSize)) throw new Error('marketSize must be a non-negative integer');
+  const pub = cfg.publishScience;
+  if (typeof pub !== 'boolean' && !(Array.isArray(pub) && pub.every((k) => ['vitality', 'humanity', 'control', 'other'].includes(k)))) {
+    throw new Error('publishScience must be true, false or a list of science kinds');
+  }
   const rc = cfg.resurrection;
   if (!ALLOWED_DICE.includes(rc.baseDie)) throw new Error('resurrection.baseDie must be a supported die');
   for (const attr of ['vitality', 'humanity']) {
@@ -206,24 +210,32 @@ export function initiativeOrder(s) {
   return out;
 }
 
-/** Cards of a science type a player holds. Every card applies (spec 023). */
+/** Cards of a science type that apply to a player: those they hold and those published (spec 023). */
 export function scienceCount(s, pid, type) {
   const p = getPlayer(s, pid);
-  return p ? p.science.filter((c) => c.type === type).length : 0;
+  return p ? p.science.filter((c) => c.type === type).length + (s.published || []).filter((c) => c.type === type).length : 0;
 }
 
-/** Each science effect a player holds, one entry per card, in type order. */
+/**
+ * Each science effect that applies to a player, one entry per card, in type
+ * order: the cards they hold, then published cards, which apply to everyone.
+ */
 function scienceEffects(s, pid, pred) {
   const p = getPlayer(s, pid);
   const out = [];
   if (!p) return out;
-  const counts = {};
-  for (const c of p.science) counts[c.type] = (counts[c.type] || 0) + 1;
-  for (const type of Object.keys(counts).sort()) {
+  const own = {};
+  const pub = {};
+  for (const c of p.science) own[c.type] = (own[c.type] || 0) + 1;
+  for (const c of s.published || []) pub[c.type] = (pub[c.type] || 0) + 1;
+  for (const type of Object.keys({ ...own, ...pub }).sort()) {
     const def = s.config.science[type];
     if (!def) continue;
-    for (let i = 0; i < counts[type]; i++) {
-      for (const e of def.effects) if (pred(e)) out.push({ e, source: { kind: 'science', scienceType: type, copy: i + 1 } });
+    const held = own[type] || 0;
+    for (let i = 0; i < held + (pub[type] || 0); i++) {
+      const source = { kind: 'science', scienceType: type, copy: i + 1 };
+      if (i >= held) source.published = true;
+      for (const e of def.effects) if (pred(e)) out.push({ e, source });
     }
   }
   return out;
@@ -364,6 +376,28 @@ function takeMarketScience(s, p, cardId) {
   }
 }
 
+/**
+ * After research or experiments, the player may publish any of the cards they
+ * just gained (spec 023), unless the action ended the game.
+ */
+function offerPublication(s, p, cards, via) {
+  const pub = s.config.publishScience;
+  if (s.result || !pub) return;
+  const open = pub === true ? cards : cards.filter((c) => pub.includes(s.config.science[c.type].kind));
+  if (open.length) s.pendingPublish = { playerId: p.id, via, cardIds: open.map((c) => c.id) };
+}
+
+function publishScience(s, p, cardIds) {
+  const cards = cardIds.map((id) => p.science.splice(p.science.findIndex((c) => c.id === id), 1)[0]);
+  if (cards.length) {
+    s.published.push(...cards);
+    s.published.sort((a, b) => (a.type < b.type ? -1 : a.type > b.type ? 1 : 0));
+    emit(s, 'SCIENCE_PUBLISHED', { playerId: p.id, cards: clone(cards) });
+  } else {
+    emit(s, 'SCIENCE_KEPT', { playerId: p.id, cardIds: [...s.pendingPublish.cardIds] });
+  }
+}
+
 function addWorker(s, w) {
   s.workers[w.id] = { usedDay: false, usedNight: false, usedThisRound: false, ...w };
   s.workerOrder.push(w.id);
@@ -446,9 +480,11 @@ export const HANDLERS = {
     constraints: (s) => ({ researchCardId: { type: 'enum', values: s.market.map((c) => c.id) } }),
     apply(s, p, w, def, c) {
       changeMoney(s, p, -def.cost, 'research');
+      const card = s.market.find((k) => k.id === c.researchCardId);
       takeMarketScience(s, p, c.researchCardId);
       const calm = scienceBonus(s, p.id, 'researchCalm');
       if (calm > 0 && s.suspicion > 0) changeSuspicion(s, -calm, 'public_lecture', p.id);
+      offerPublication(s, p, [card], 'research');
     },
   },
   specimens: {
@@ -554,6 +590,7 @@ export const HANDLERS = {
       emit(s, 'SCIENCE_DRAWN', { playerId: p.id, cards: clone(cards), deckRemaining: s.deck.length });
       gainScience(s, p, cards, 'experiment');
       actionSuspicion(s, p, def, 'experiment');
+      offerPublication(s, p, cards, 'experiment');
     },
   },
   vespers: {
@@ -679,6 +716,7 @@ export function createGame(config = {}, seed) {
     suspicionHistory: [],
     deck: [],
     market: [],
+    published: [],
     partsDeck: [],
     partsDiscard: [],
     occupancy: { day: {}, night: {} },
@@ -686,6 +724,7 @@ export function createGame(config = {}, seed) {
     restedBy: null,
     control: null,
     pendingPick: null,
+    pendingPublish: null,
     stableTransitions: [],
     creatures: {},
     creatureOrder: [],
@@ -841,6 +880,7 @@ function advance(s) {
     if (++guard > 100000) throw new Error('advance(): no decision point reached');
     if (s.phase === 'day' || s.phase === 'night') {
       if (s.pendingPick) { s.activePlayerId = s.pendingPick.playerId; return; }
+      if (s.pendingPublish) { s.activePlayerId = s.pendingPublish.playerId; return; }
       const p = nextPlacementPlayer(s);
       if (p) { s.activePlayerId = p.id; return; }
       endPhase(s);
@@ -1133,6 +1173,7 @@ const COMMAND_FIELDS = {
   PASS_TURN: { required: ['type', 'playerId'], optional: ['seq'] },
   SUBDUE_MONSTER: { required: ['type', 'playerId', 'subdue'], optional: ['seq'] },
   PICK_PART: { required: ['type', 'playerId', 'partId'], optional: ['seq'] },
+  PUBLISH_SCIENCE: { required: ['type', 'playerId', 'cardIds'], optional: ['seq'] },
 };
 
 export const COMMAND_TYPES = Object.keys(COMMAND_FIELDS);
@@ -1165,7 +1206,16 @@ export function validateCommand(s, cmd) {
     if (typeof cmd.partId !== 'string' || !k.parts.some((x) => x.id === cmd.partId)) return err('INVALID_TARGET', `Part ${cmd.partId} was not drawn.`);
     return null;
   }
+  if (cmd.type === 'PUBLISH_SCIENCE') {
+    const k = s.pendingPublish;
+    if (!k) return err('WRONG_PHASE', 'There is no new science to publish.');
+    if (!Array.isArray(cmd.cardIds)) return err('INVALID_CHOICE', 'cardIds must be an array.');
+    if (new Set(cmd.cardIds).size !== cmd.cardIds.length) return err('INVALID_CHOICE', 'cardIds must be unique.');
+    for (const id of cmd.cardIds) if (!k.cardIds.includes(id)) return err('INVALID_TARGET', `Card ${id} is not one you just gained.`);
+    return null;
+  }
   if (s.pendingPick) return err('PICK_PENDING', 'Pick one of the drawn parts first.');
+  if (s.pendingPublish) return err('PUBLISH_PENDING', 'Choose which new science to publish first.');
   if (s.phase !== 'day' && s.phase !== 'night') return err('WRONG_PHASE', 'Workers can only be placed by day or night.');
   if (cmd.type === 'PASS_TURN') return null;
 
@@ -1209,6 +1259,10 @@ function applyCommand(s, cmd) {
     emit(s, 'PARTS_GAINED', { playerId: p.id, source: 'specimens', parts: [clone(kept)] });
     const rest = k.parts.filter((x) => x.id !== cmd.partId);
     if (rest.length) discardParts(s, p, rest, 'specimens');
+  } else if (cmd.type === 'PUBLISH_SCIENCE') {
+    // Published cards leave the hand for the commons, where they apply to every player.
+    publishScience(s, p, cmd.cardIds);
+    s.pendingPublish = null;
   } else if (cmd.type === 'SUBDUE_MONSTER') {
     if (cmd.subdue) attemptControl(s, p.id);
     else declineSubdue(s, p.id);
@@ -1267,6 +1321,9 @@ export function getLegalCommands(s, pid) {
   if (s.pendingPick) {
     return s.pendingPick.parts.map((x) => ({ type: 'PICK_PART', playerId: pid, partId: x.id }));
   }
+  if (s.pendingPublish) {
+    return [{ type: 'PUBLISH_SCIENCE', playerId: pid, choiceConstraints: { cardIds: { type: 'subset', min: 0, max: s.pendingPublish.cardIds.length, values: [...s.pendingPublish.cardIds] } } }];
+  }
   const out = [{ type: 'PASS_TURN', playerId: pid }];
   for (const w of playerWorkers(s, pid)) {
     if (!workerAvailable(s, w)) continue;
@@ -1309,6 +1366,20 @@ export function enumerateLegalCommands(s, pid, { dedupe = true } = {}) {
       // Drawn parts of the same variant are interchangeable.
       const v = s.pendingPick.parts.find((x) => x.id === t.partId).variantId;
       if (out.some((o) => o.type === 'PICK_PART' && s.pendingPick.parts.find((x) => x.id === o.partId).variantId === v)) continue;
+    }
+    if (t.type === 'PUBLISH_SCIENCE') {
+      // Every subset of the new cards; cards of the same type are interchangeable.
+      const typeOf = (id) => p.science.find((c) => c.id === id).type;
+      const seen = new Set();
+      const ids = t.choiceConstraints.cardIds.values;
+      for (let mask = 0; mask < 1 << ids.length; mask++) {
+        const pick = ids.filter((_, i) => mask & (1 << i));
+        const key = pick.map(typeOf).sort().join(',');
+        if (dedupe && seen.has(key)) continue;
+        seen.add(key);
+        out.push({ type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: pick });
+      }
+      continue;
     }
     if (t.type !== 'PLACE_MEEPLE') { out.push(t); continue; }
     if (dedupe) {
@@ -1431,6 +1502,7 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     // Log entries are frozen when recorded, so views share them.
     suspicionHistory: s.suspicionHistory.slice(),
     market: clone(s.market),
+    published: clone(s.published),
     deckCount: s.deck.length,
     partsDeckCount: s.partsDeck.length,
     partsDiscard: clone(s.partsDiscard),
@@ -1443,6 +1515,7 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     restedBy: s.restedBy,
     resolution: s.resolution ? { order: [...s.resolution.order], resolved: s.resolution.resolved } : null,
     pendingPick: s.pendingPick ? clone(s.pendingPick) : null,
+    pendingPublish: s.pendingPublish ? clone(s.pendingPublish) : null,
     control: s.control ? {
       creatorId: s.control.creatorId, creatureId: s.control.creatureId, chain: [...s.control.chain], position: s.control.position,
       deciderId: s.control.chain[s.control.position] || null, decisions: clone(s.control.record.controlDecisions),

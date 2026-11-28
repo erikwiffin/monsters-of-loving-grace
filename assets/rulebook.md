@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: c969461a -->
+<!-- rules-fingerprint: 6a4c08d3 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -16,7 +16,7 @@ Everything builds to one moment: a single roll of a handful of dice to see wheth
 The print view prints everything except the dice and money.
 
 - **Rulebook** (this document).
-- **Village board**: the suspicion track (0–10), spaces for the science deck and the four-card market, and spaces for the body-part deck and its discard pile.
+- **Village board**: the suspicion track (0–10), spaces for the science deck, the four-card market and published science, and spaces for the body-part deck and its discard pile.
 - **Action board**: one page with the 6 day spaces on the left and the 6 night spaces on the right. If a single space changes, reprint it and glue it over the old one.
 - **6 player sheets**, one per colour, each with six body slots and a summary of the rules.
 - **7 objective cards**: 3 Prometheus, 1 Visionary, 1 Inquisitor, 2 Unleashers.
@@ -102,7 +102,7 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 | Space | Location | Effect |
 |---|---|---|
 | **Practice medicine** | Hospital | Gain 3 money, plus 1 if you hold Medical Expertise. |
-| **Conduct research** | University | Pay 2. Take any science card from the market. Refill the market from the deck at once. With Public Lectures, suspicion −1. |
+| **Conduct research** | University | Pay 2. Take any science card from the market. Refill the market from the deck at once. With Public Lectures, suspicion −1. You may publish the card. |
 | **Buy specimens** | Anatomical supplier | Pay 2. Draw 3 body parts, show them, and keep one. Discard the other two. |
 | **Donate to charity** | Town hall | Pay 3. Suspicion −2, and 1 more with Parish Benefactor, to a minimum of 0. Only allowed while suspicion is above 0. |
 | **Hire an Igor** | Tavern | Pay 4. Take one of your reserve Igors; it can act at once. At most 3 Igors each. |
@@ -114,7 +114,7 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 |---|---|---|
 | **Prepare resurrection** | Private laboratory | Scientists only. Lay out a full set of body parts whose Vitality is at least 10. You will attempt a resurrection in this round's resolution. |
 | **Sell parts** | Back alley | Discard exactly 2 parts from your hand and gain 7 money. Suspicion +1. |
-| **Conduct experiments** | Private laboratory | Discard exactly 2 parts from your hand. Draw 2 science cards from the top of the deck and keep both. Suspicion +1. |
+| **Conduct experiments** | Private laboratory | Discard exactly 2 parts from your hand. Draw 2 science cards from the top of the deck and keep both. Suspicion +1. You may publish either or both. |
 | **Rob graves** | Graveyard | Draw 2 body parts into your hand. Suspicion +1. |
 | **Attend vespers** | Chapel | Free. Suspicion −1, to a minimum of 0. Only allowed while suspicion is above 0. |
 | **Rest** | Home | You will go first next round. |
@@ -129,7 +129,7 @@ Night actions mirror day actions: robbing graves for buying specimens, selling f
 
 **Sell parts.** Discard the parts and take the money first, then raise suspicion.
 
-**Conduct experiments.** You need 2 parts in your hand and at least one card in the science deck. Discard the parts, then draw 2 science cards, or as many as remain, show them to everyone, and keep them all. Then raise suspicion.
+**Conduct experiments.** You need 2 parts in your hand and at least one card in the science deck. Discard the parts, then draw 2 science cards, or as many as remain, show them to everyone, and keep them all. Then raise suspicion. Then you may publish any of them (see *Science*).
 
 **Buy specimens.** You may look at all three before choosing; everyone sees them too.
 
@@ -181,7 +181,7 @@ Each part may have a **Vitality** number (does the body live?) and a **Humanity*
 
 ## Science
 
-Science cards are permanent: once you hold one, it applies for the rest of the game. All science is yours alone: nothing you do gives other players a copy. You may hold several cards of the same type, and **every card you hold applies**. Keep them face up beside your sheet.
+Science cards are permanent: once you hold one, it applies for the rest of the game. A card you hold helps only you, unless you publish it. You may hold several cards of the same type, and **every card you hold applies**. Keep them face up beside your sheet.
 
 There are four kinds of science card:
 
@@ -201,6 +201,16 @@ There are four kinds of science card:
 | Other | **Neural Conditioning** | 1 | You may try to subdue your own monster without an Igor in the garrison |
 
 Every science effect is positive. For example, two Galvanic Mastery and a Comparative Anatomy add +5 Vitality to every body you prepare, and two Moral Philosophy add two d6 to every Humanity roll.
+
+### Publishing
+
+Whenever you gain science by **conducting research** or **conducting experiments**, you may **publish** any of the cards you just gained: none, some or all. Decide at once, before the next player's turn. Place published cards face up on the *published science* space of the village board.
+
+A published card belongs to no one and **applies to every player**, you included, for the rest of the game, exactly as if each player held it. Published cards add to the cards you hold: holding one Moral Philosophy with two more published, you add three d6 to your Humanity roll. A published Neural Conditioning lets everyone subdue their own monster without an Igor in the garrison.
+
+You can't publish a card later, and a published card is never taken back. If your experiment brings the mob, the game is over and there is nothing to decide.
+
+Publishing is how the table can hold back the Unleasher: published Humanity makes every Creature more humane, and published control lets every garrisoned player subdue monsters more easily. But it helps your rivals as much as you, and you don't know who they are.
 
 **The market.** The market holds 4 face-up cards. Refill it from the top of the deck as soon as a card is taken. There is no reshuffle. When the deck is empty, the market shrinks.
 
@@ -277,7 +287,7 @@ When the game ends, everyone reveals their objective, and the unseen card is tur
 The browser game handles some things automatically. At the table:
 
 - **Shuffling** is the only randomness before resolution: the science deck, the body-part deck, and the body-part discard pile when the deck runs out.
-- **Specimens and experiment cards** are shown to everyone.
+- **Specimens and experiment cards** are shown to everyone, and so is every choice to publish.
 - **Vitality** is a sum you count yourself; check each other's when a body is laid out.
 - **Odds** are not printed.
 - **Order of dice** doesn't matter at the table. Roll all the Humanity dice at once, add them up, and compare.
@@ -288,7 +298,7 @@ These rulings clarify the original v0.3 design and are part of the rules above:
 
 1. **Resurrection is prepared, not secretly committed.** Preparing is public and binding, and the six parts are committed when you prepare.
 2. **Vitality is a known total**, checked when you prepare; only Humanity is rolled.
-3. **Science is personal, and every card you hold applies**, including several copies of one type.
+3. **Every science card you hold applies**, including several copies of one type, **and so does every published card**, for every player.
 4. **A stable Creature ends the game** at that round's dawn, whether or not anyone wins. Creatures never act.
 5. **Hired Igors act at once**, and an Igor may hire another Igor.
 6. **Subduing any monster needs an Igor in the garrison**, the creator's own included, unless the creator holds Neural Conditioning. A subduer gains nothing.

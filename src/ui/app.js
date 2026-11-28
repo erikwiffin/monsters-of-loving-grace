@@ -225,7 +225,10 @@ function playerPanel(view, p) {
 function marketPanel(view) {
   const cfg = view.config;
   const cards = view.market.map((c) => `<div class="rcard r-${c.type} k-${esc(cfg.science[c.type].kind)}"><b>${esc(cfg.science[c.type].name)}</b><span>${esc(cfg.science[c.type].text)}</span></div>`).join('');
+  const published = Object.entries((view.published || []).reduce((a, c) => ({ ...a, [c.type]: (a[c.type] || 0) + 1 }), {})).sort()
+    .map(([t, n]) => `<span class="rchip k-${esc(cfg.science[t].kind)}" title="${esc(cfg.science[t].text)}">${esc(cfg.science[t].name)}${n > 1 ? ` ×${n}` : ''}</span>`).join('');
   return `<section class="panel market"><h2>Science market <small>${view.deckCount} in deck</small></h2><div class="rcards">${cards || '<span class="muted">Market empty.</span>'}</div>
+    <h3>Published science <small>applies to every player</small></h3><div class="row">${published || '<span class="muted">Nothing published yet.</span>'}</div>
     <h3>Body parts <small>${view.partsDeckCount} in deck · ${view.partsDiscard.length} discarded</small></h3><div class="row">${view.partsDiscard.length ? partChips(cfg, view.partsDiscard) : '<span class="muted">Discard pile empty.</span>'}</div></section>`;
 }
 
@@ -386,6 +389,19 @@ function pickFlow() {
   return modal(`${esc(cfg.actions[k.actionId].name)}: keep one`,
     `<p>You draw ${k.parts.map((x) => esc(variantName(cfg, x.variantId))).join(', ')}. Keep one; the others go to the discard pile.</p><div class="opts">${opts.map((c, i) => `<button class="opt" data-act="pick" data-i="${i}"><b>${esc(variantName(cfg, partOf(c.partId).variantId))}</b> <small class="muted">— ${esc(variantText(cfg, partOf(c.partId).variantId))}</small></button>`).join('')}</div>`,
     '');
+}
+
+// After research or experiments the player may publish any of the new cards (public).
+function publishFlow() {
+  const s = ui.state;
+  const cfg = s.config;
+  const k = s.pendingPublish;
+  const me = E.getPlayer(s, k.playerId);
+  const card = (id) => me.science.find((c) => c.id === id);
+  const boxes = k.cardIds.map((id) => `<label class="opt"><input type="checkbox" name="publish" value="${id}"> <b>${esc(cfg.science[card(id).type].name)}</b> <span class="muted">${esc(cfg.science[card(id).type].text)}</span></label>`).join('');
+  return modal('Publish your science?',
+    `<p>A published card goes to the village board and applies to <b>every player</b>, you included. Cards you keep help only you. You decide now; you can't publish later.</p><div class="opts">${boxes}</div>`,
+    '<button class="big" data-act="publish">Confirm</button>');
 }
 
 // Subduing is a public decision, so there is no pass-the-device screen.
@@ -627,6 +643,7 @@ function render() {
       else if (s.result && !ui.hideGameOver && !ui.modal) forced = gameOverOverlay();
       else if (s.phase === 'resolution' && s.control && !aiKind(s.activePlayerId) && !ui.modal) forced = subdueFlow();
       else if (s.pendingPick && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = pickFlow();
+      else if (s.pendingPublish && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = publishFlow();
     }
     ui.blocked = !!forced || !!ui.modal;
     if (forced) html += forced;
@@ -744,6 +761,12 @@ const handlers = {
     const s = ui.state;
     const c = E.getLegalCommands(s, s.activePlayerId)[Number(el.dataset.i)];
     if (c) act(c);
+    render();
+  },
+  publish() {
+    const s = ui.state;
+    const cardIds = [...root.querySelectorAll('input[name=publish]:checked')].map((x) => x.value);
+    act({ type: 'PUBLISH_SCIENCE', playerId: s.activePlayerId, cardIds });
     render();
   },
   subdue(el) {

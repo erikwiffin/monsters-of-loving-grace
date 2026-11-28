@@ -2,7 +2,7 @@
 
 Science cards are persistent technology for building an engine. A card is never spent or consumed: once a player holds it, it applies for the rest of the game. Money and body parts are the consumable resources. Money, body parts and science are the game's only three primary resources.
 
-All science is personal. A card helps only the player holding it, and nothing a player does gives other players a copy. Every science effect is positive.
+A card a player holds helps only that player, unless it is published: a published card helps every player (below). Every science effect is positive.
 
 ## Kinds of card
 
@@ -42,12 +42,22 @@ Experiments draw from the top of the deck instead of the market, and the player 
 
 The research action may take any card in the market, and is unavailable only when the market is empty.
 
+## Publishing
+
+Whenever a player gains science cards by conducting research or conducting experiments, they may publish any of the cards just gained, from none to all of them, with `PUBLISH_SCIENCE` (spec 011), before play moves on. The decision is public and is made at once: a card kept is never published later, and a published card is never taken back. If the action ends the game, for example when an experiment's suspicion forms the mob, there is no decision.
+
+A published card leaves its owner's cards for the published science space on the village board. It belongs to no one, and applies in full to every player, its publisher included, for the rest of the game. Wherever other specs speak of the science a player holds, published cards count as held by every player. In roll order (spec 025), a type's published cards follow the cards of that type the player holds.
+
+**Ruling:** publishing lets the table coordinate against the Unleasher, by publishing Humanity and control science. It is configuration: `publishScience` is `true` (the default), `false`, or a list of the kinds of card that may be published; cards of other kinds are kept without a decision.
+
 ## Holding cards and stacking
 
-A player may hold any number of cards, including several copies of the same type. **Every card held applies its effect in full.** For example:
+A player may hold any number of cards, including several copies of the same type. **Every card held, and every published card, applies its effect in full.** For example:
 
 - With two Galvanic Mastery and one Comparative Anatomy, the player adds +5 to Vitality.
 - With two Moral Philosophy, the player adds two separate d6 to the Humanity roll.
 - With Restraining Apparatus and Mesmerism, each control roll is d20 + 3 + d6.
+- Holding one Moral Philosophy, with two more published, the player adds three d6 to the Humanity roll.
+- With Neural Conditioning published, every player may subdue their own monster without a garrison.
 
-Cards of the Other kind are singletons, so no player holds two of them. Every card a player holds is public, kept face up beside their player sheet, and shown for every player.
+Cards of the Other kind are singletons, so no player holds two of them. Every card a player holds is public, kept face up beside their player sheet, and shown for every player. Published cards are public too, face up on the village board.

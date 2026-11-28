@@ -2,8 +2,8 @@
 // Everything here is copied into the game state's `config` at creation, so
 // experiments can override any value via createGame(configOverrides, seed).
 
-export const ENGINE_VERSION = '0.15.0';
-export const SCHEMA_VERSION = 10;
+export const ENGINE_VERSION = '0.16.0';
+export const SCHEMA_VERSION = 11;
 
 export const SLOT_ORDER = ['arm1', 'arm2', 'leg1', 'leg2', 'chest', 'head'];
 export const ATTRIBUTES = ['vitality', 'humanity'];
@@ -47,6 +47,10 @@ export const DEFAULT_CONFIG = {
   maxIgors: 3, // including the starting Igor(s)
   startingIgors: 1,
   marketSize: 4,
+  // Whoever gains science by research or experiments may publish any of the
+  // new cards; published cards apply to every player (spec 023). true, false,
+  // or a list of the science kinds that may be published.
+  publishScience: true,
   // Vitality is a known total, checked when preparing; Humanity is one roll
   // of baseDie plus every Humanity die, checked at resolution (spec 025).
   resurrection: {

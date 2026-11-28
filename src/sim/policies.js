@@ -5,7 +5,7 @@
 // Policies may be async (return a Promise) — the async runner awaits them.
 
 import { seedState, randInt, nextUint32 } from '../engine/rng.js';
-import { scienceWorth, deckMix } from './effect-values.js';
+import { scienceWorth, publishWorth, deckMix } from './effect-values.js';
 import { planBody, bodyOdds, scienceStats, partMix, expectedMax, chanceAtLeast } from './body-plan.js';
 
 function makeRandom(seed) {
@@ -31,7 +31,6 @@ export function randomPolicy(seed = 'random') {
   };
 }
 
-const UNLEASHER_MAX_STABLE = 0.05;
 const EXPECTED_ROUNDS = 9; // rough game length, for valuing a new worker
 
 // Styles shift how much risk a heuristic player accepts (spec 016): suspicion
@@ -87,6 +86,10 @@ export const DEFAULT_WEIGHTS = {
   visionaryJoin: 0.05, // the Visionary joins tonight when a rival this likely to stabilize has prepared
   visionaryRisk: 0.02, // how much the Visionary weighs an unleashing against a joint win
   visionaryHold: 1, // 1: a Visionary waiting to join never passes the night
+  unleasherMaxStable: 0.05, // most stable chance the Unleasher accepts when its monster would likely be subdued
+  publishScale: 1, // multiplies what publishing a card is worth (effect-values.js PUBLISH_PRICE)
+  publishWant: 0, // share of that worth added to gaining the card
+  publishPrice: null, // per-quantity overrides of this role's PUBLISH_PRICE
 };
 
 /**
@@ -129,7 +132,9 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const T = cfg.resurrection.thresholds.vitality;
 
       // Science: what each type is worth to this objective.
-      const mySci = scienceStats(cfg, me.science);
+      // Published science applies to every player, this one included (spec 023).
+      const myCards = [...me.science, ...(view.published || [])];
+      const mySci = scienceStats(cfg, myCards);
       const bonus = (kind) => mySci.kinds[kind] || 0;
 
       // The body: what a hand is worth, in money. A full set at the threshold
@@ -158,7 +163,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         const def = cfg.science[t];
         const own = def.effects.every((e) => e.kind === 'resurrection');
         if (own && W.dynamicScience && !wantsSuspicion) {
-          want[t] = (handValue(me.hand, scienceStats(cfg, [...me.science, { type: t }])) - baseHand) * W.scienceScale;
+          want[t] = (handValue(me.hand, scienceStats(cfg, [...myCards, { type: t }])) - baseHand) * W.scienceScale;
         } else {
           const ctl = def.effects.some((e) => e.kind === 'control') && !wantsMonster ? W.controlScale : 1;
           const kindScale = { vitality: W.vitalityScience, humanity: W.humanityScience }[def.kind] ?? 1;
@@ -169,8 +174,13 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // that card would cost this player in a rival's hands.
       const deny = {};
       for (const t of Object.keys(cfg.science)) deny[t] = Math.max(0, scienceWorth(cfg, t, objective).harm) * W.denyScale;
+      // Publishing: what every rival gaining each card is worth to this role.
+      const pubValue = (t) => publishWorth(cfg, t, objective, W.publishPrice) * W.publishScale;
+      // A card worth publishing is also worth gaining, to give it to the table.
+      const publishable = (t) => cfg.publishScience === true || (Array.isArray(cfg.publishScience) && cfg.publishScience.includes(cfg.science[t].kind));
+      const publishBonus = (t) => (publishable(t) ? Math.max(0, pubValue(t)) * W.publishWant : 0);
       const mix = deckMix(view);
-      const randomCardValue = mix.reduce((a, x) => a + x.weight * (want[x.type] || 0), 0);
+      const randomCardValue = mix.reduce((a, x) => a + x.weight * ((want[x.type] || 0) + publishBonus(x.type)), 0);
       const spare = W.spareFloor;
       // What adding parts to the hand is worth (at least what they sell for).
       const gainValue = (parts) => Math.max(spare * parts.length, handValue([...me.hand, ...parts]) - baseHand);
@@ -182,6 +192,13 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const variantValues = () => (partValues ??= pmix.map(({ variantId, weight }) => ({ value: gainValue([{ id: `probe-${variantId}`, variantId, type: cfg.partVariants[variantId].type }]), weight })));
       const randomPartValue = () => (wantsSuspicion ? spare : variantValues().reduce((a, x) => a + x.value * x.weight, 0));
 
+      if (view.pendingPublish) {
+        const typeOf = (id) => me.science.find((c) => c.id === id).type;
+        const value = (c) => c.cardIds.reduce((a, id) => a + pubValue(typeOf(id)), 0);
+        let best = legal[0];
+        for (const c of legal) if (value(c) > value(best)) best = c;
+        return report('publish', legal.map((c) => ({ command: c, score: value(c), parts: { publish: value(c) } })), best);
+      }
       if (view.pendingPick) {
         // Keep the drawn part worth most to this hand.
         const value = (c) => gainValue([view.pendingPick.parts.find((x) => x.id === c.partId)]);
@@ -282,7 +299,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         }
         if (wantsMonster) {
           const pEscape = pUnleashed();
-          return pEscape >= 0.5 ? pMonster * pEscape > odds.pStable : pMonster > odds.pStable * 4 && odds.pStable <= UNLEASHER_MAX_STABLE;
+          return pEscape >= 0.5 ? pMonster * pEscape > odds.pStable : pMonster > odds.pStable * 4 && odds.pStable <= W.unleasherMaxStable;
         }
         return false; // the Inquisitor never resurrects
       };
@@ -330,7 +347,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
             return (def.gain + bonus('medicineBonus')) * moneyValue * 0.8 - sciTax;
           case 'research': {
             const card = view.market.find((k) => k.id === c.choices.researchCardId);
-            const w = (want[card.type] ?? 0) + (deny[card.type] || 0);
+            const w = (want[card.type] ?? 0) + (deny[card.type] || 0) + publishBonus(card.type);
             if (w <= 0) return -1;
             return w - def.cost * moneyValue * W.spendFactor - sciTax;
           }

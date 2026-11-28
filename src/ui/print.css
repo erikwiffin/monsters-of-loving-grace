@@ -60,7 +60,8 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-board h2, .pp-player h2 { display: flex; justify-content: space-between; font-size: 16pt; border-bottom: .6mm solid var(--seat, #1e1e1e); padding-bottom: 2mm; }
 .pp-board h3 small, .pp-player h3 small { font: 8pt Georgia, serif; color: #555; margin-left: 2mm; }
 .pp-market { display: grid; grid-template-columns: repeat(3, 56mm); grid-auto-rows: 80mm; gap: 3mm; justify-content: center; }
-.pp-market .pp-deck { grid-row: span 2; align-self: center; height: 80mm; box-sizing: border-box; }
+/* The parts row holds small cards (30 × 42 mm), so it is short enough to fit under the market. */
+.pp-market.pp-parts { grid-auto-rows: 46mm; }
 .pp-cardslot { border: .5mm dashed #555; border-radius: 3mm; padding: 3mm; display: flex; flex-direction: column; gap: 2mm; text-align: center; justify-content: center; }
 .pp-cardslot b { font: 700 12pt var(--hand); }
 .pp-deck { background: #f1f3f5; }

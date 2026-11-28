@@ -65,7 +65,8 @@ function buildBlackboard(view, legal, P) {
   bb.adds = (id) => (cfg.actions[id] && cfg.actions[id].suspicion) || 0;
 
   // Body.
-  bb.sci = scienceStats(cfg, me.science);
+  // Published science applies to every player, this one included.
+  bb.sci = scienceStats(cfg, [...me.science, ...(view.published || [])]);
   bb.plan = planBody(cfg, me.hand, bb.sci, { sign: 1 });
   bb.T = cfg.resurrection.thresholds.vitality;
   bb.planReady = bb.plan.ok;
@@ -260,7 +261,8 @@ export function btPrometheusPolicy(seed = 'bt-prometheus', { trace = null, param
     log, // the odds of every attempt this policy committed to, for experiments
     decide(input) {
       const { view, legal } = input;
-      if (view.private.objective !== 'prometheus') return fallback.decide(input);
+      // Publishing new science is priced the same way as the heuristic does it.
+      if (view.private.objective !== 'prometheus' || view.pendingPublish) return fallback.decide(input);
       const bb = buildBlackboard(view, legal, P);
       if (trace) bb.trace = [];
       prometheusTree.tick(bb);
