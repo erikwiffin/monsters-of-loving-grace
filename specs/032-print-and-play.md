@@ -13,7 +13,7 @@ Components are generated from the default configuration and sized for the larges
 | Section | Components | Size |
 |---|---|---|
 | Rulebook | The rulebook (below) | Flowing pages |
-| Village board | Suspicion track from 0 to the mob threshold on one line, a space for the science deck, the market slots in a 2 × 2 grid, and spaces for the body-part deck and its discard pile. There is no round track: no rule depends on the round number | One page |
+| Village board | Suspicion track from 0 to the mob threshold on one line, a space for the science deck and one for published science, the market slots in a 2 × 2 grid, and spaces for the body-part deck and its discard pile. There is no round track: no rule depends on the round number | One page |
 | Action spaces | One tile per action space: location, phase, name, cost and effect, any suspicion change, any worker restriction, and a worker slot per capacity, marking slots used only at higher player counts. Unlimited spaces say so | One page: day spaces in the left column, night spaces in the right |
 | Player sheets | One per seat, in its colour: the six body slots, sized for body-part cards, and a player aid covering the round, resurrection and control rolls | One page |
 | Objective cards | One component per objective, with as many copies as any player count needs | Card, nine per page |
@@ -38,7 +38,7 @@ At a table, people do by hand what the browser game does automatically. The rule
 
 - **Shuffling.** The engine's shuffles (spec 010) are ordinary shuffles of the science deck, the body-part deck and, when the body-part deck runs out, its discard pile.
 - **Secret objectives.** The objective deck for the player count is dealt face down; the remaining card is set aside face down.
-- **Science and hands.** Science cards and parts in hand are kept face up beside the owner's sheet, so everyone can see them (specs 023 and 024).
+- **Science and hands.** Science cards and parts in hand are kept face up beside the owner's sheet, so everyone can see them (specs 023 and 024). Published science lies face up on the village board.
 - **Odds.** Exact odds are not printed. Vitality is a sum players count themselves.
 - **Dice and money.** Neither is printed. The rulebook lists the dice needed, and players use any coins, chips or paper for money.
 

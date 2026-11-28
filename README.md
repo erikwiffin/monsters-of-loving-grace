@@ -55,7 +55,7 @@ The in-game **Rules** button shows the same summary.
 
   Spec 022 has the details; every number is a configuration value meant for tuning (spec 016).
 - **Body parts:** one shuffled 60-card deck with a public discard pile that is reshuffled when the deck runs out. Each part may carry a fixed Vitality number and a Humanity die; the deck is biased towards negative values.
-- **Science:** personal and permanent. Vitality cards (fixed +), Humanity cards (+dice) and control cards (fixed + or +dice) come in several copies; other cards (Medical Expertise, Public Lectures, Parish Benefactor, Neural Conditioning) are singletons. Every card held applies, duplicates included.
+- **Science:** permanent, and personal unless published: after research or experiments, the player may publish any of the new cards, which then apply to every player (`publishScience`, spec 023). Vitality cards (fixed +), Humanity cards (+dice) and control cards (fixed + or +dice) come in several copies; other cards (Medical Expertise, Public Lectures, Parish Benefactor, Neural Conditioning) are singletons. Every card held applies, duplicates included.
 - **Resurrection:**
   - *Prepare* (Scientist, night): lay out a full set from your hand (two arms, two legs, a chest, a head) whose Vitality, with Vitality science, is at least 10. The parts are committed at once.
   - At resolution, roll d20 plus every Humanity die from the parts and science: 20+ is a stable Creature, anything less a monster. The parts are discarded either way.
@@ -68,7 +68,7 @@ These rulings resolve ambiguities in the spec and are implemented in the engine:
 
 1. **Resurrection is prepared, not secretly committed.** Placing your Scientist on *Prepare resurrection* is public and binding, and commits the six chosen parts.
 2. **Vitality is a known total**, checked when preparing; only Humanity is rolled.
-3. **Science is personal, and every card held applies**, duplicates included.
+3. **Every card held applies**, duplicates included, and so does every published card, for every player.
 4. **A stable Creature ends the game.** At the dawn of any round in which a Creature becomes stable, the game ends. If exactly one became stable and its owner is a Prometheus, that player wins. If two or more became stable, the Visionary wins if dealt. Otherwise everyone loses. Two Prometheus players stabilizing in the same round both lose. There are no Creature workers.
 5. **Subduing needs a garrison**, the creator's own monster included, unless the creator holds Neural Conditioning; a subduer gains nothing.
 
@@ -159,6 +159,7 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 |---|---|
 | `PASS_TURN` | — (gives up all remaining placements this day/night) |
 | `PICK_PART` | `partId` — after buying specimens, the drawn part to keep; the only legal command until made |
+| `PUBLISH_SCIENCE` | `cardIds` — after research or experiments, the new cards to publish (none to all); the only legal command until made |
 | `SUBDUE_MONSTER` | `subdue: boolean` — only for the player currently deciding in a monster's control chain |
 | `PLACE_MEEPLE` | `workerId`, `actionId`, `choices` (below) |
 

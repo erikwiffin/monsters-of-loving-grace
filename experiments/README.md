@@ -143,3 +143,79 @@ does better leaving it to others (Prometheus and the Unleasher both gained
 from defending less, which raised the 3-player Inquisitor from .32 to .39).
 The Visionary and the 4–6 player Inquisitor stay far below their fair share
 whatever the AI does.
+
+# Publishing science
+
+Rule added by the designer (spec 023): whoever gains science by research or
+experiments may publish any of the new cards, which then apply to every
+player. The aim is to let the table hold the Unleasher back.
+
+**Before.** `node bin/balance.mjs 300 base` with publishing off
+(`publishScience: false`), which reproduces the previous rules exactly:
+
+| Players | Fair | Prometheus | Visionary | Inquisitor | Unleasher | No winner |
+|---:|---:|---:|---:|---:|---:|---:|
+| 3 | .25 | .24 | – | .29 | .35 | .02 |
+| 4 | .20 | .30 | .07 | .04 | .32 | .06 |
+| 5 | .17 | .20 | .02 | .04 | .33 | .03 |
+| 6 | .14 | .16 | .04 | .02 | .40 | .04 |
+
+RMS from fair .134. The Unleasher wins about twice its fair share at 4–6
+players.
+
+**AI.** Each role prices publishing a card by what every rival gaining it is
+worth to that role (`PUBLISH_PRICE` in `src/sim/effect-values.js`, in the
+heuristic's money), and publishes each new card whose price is positive. The
+behaviour-tree Prometheus defers to the heuristic for this decision. The
+starting prices: Prometheus and the Visionary publish Humanity, control and
+the helpful Other cards; Prometheus keeps Vitality (it lets rivals race it to
+a Creature); the Inquisitor publishes control and Vitality but keeps Humanity
+and calm; the Unleasher publishes Vitality only.
+
+Whole-role deviations (every seat of the role plays the variant against the
+standard heuristic), 240 games per player count:
+
+| Variant | Role | Result | Adopted |
+|---|---|---|---|
+| Keep Humanity | Prometheus | .40 → .22 at 3p, .32 → .27 at 5p | No: publishing Humanity is its best response |
+| Keep control, or keep Other, or also publish Vitality | Prometheus | within noise | — |
+| Keep Vitality, or publish everything | Unleasher | within noise (0–9%) | — |
+| Deny Humanity and control cards from the market (`denyScale` 1 or 3) | Unleasher | within noise | No |
+| Attempt with up to 15% or 30% stable chance (`unleasherMaxStable`) | Unleasher | within noise | No |
+| Keep Vitality, or keep control; deny (`denyScale` 1) | Inquisitor | within noise | No |
+| Keep Vitality, or keep Humanity | Visionary | within noise | — |
+| Research cards to publish them (`publishWant` 0.5 or 1) | Prometheus, Visionary | within noise | No |
+
+So the starting prices stand: no role found a better publishing policy, and
+the Unleasher has no counter. The new weights default to the old behaviour
+(`publishWant` 0, `unleasherMaxStable` 0.05).
+
+**After.** `node bin/balance.mjs 300 base`, publishing every kind (the
+default):
+
+| Players | Fair | Prometheus | Visionary | Inquisitor | Unleasher | No winner | Median rounds |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | .25 | .46 | – | .16 | .07 | .07 | 8 |
+| 4 | .20 | .47 | .23 | .01 | .01 | .03 | 9 |
+| 5 | .17 | .29 | .24 | .00 | .02 | .04 | 7 |
+| 6 | .14 | .30 | .20 | .00 | .01 | .02 | 8 |
+
+RMS .155. Publishing overshoots: the Unleasher falls to 1–7% and
+Prometheus dominates instead. Nearly every game at 4–6 players ends with a
+stable Creature, so the Inquisitor almost never wins either.
+
+**Which kinds matter.** With `publishScience` limited to some kinds of card
+(heuristic only, 240 games per count), publishing Humanity alone gives the
+same picture as publishing everything; publishing only control gives
+Unleasher .27/.15/.08/.08 at 3–6 players. Publishing only control and Other
+cards was the most even variant measured (`node bin/balance.mjs 300`):
+
+| Players | Fair | Prometheus | Visionary | Inquisitor | Unleasher | No winner |
+|---:|---:|---:|---:|---:|---:|---:|
+| 3 | .25 | .28 | – | .28 | .29 | .03 |
+| 4 | .20 | .34 | .07 | .09 | .16 | .04 |
+| 5 | .17 | .23 | .04 | .06 | .11 | .03 |
+| 6 | .14 | .21 | .06 | .04 | .11 | .06 |
+
+RMS .105, the lowest of the three. It truncated more games, though: 428 of
+4,800, against 56 with everything publishable and 301 without publishing.

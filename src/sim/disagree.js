@@ -22,6 +22,7 @@ export function describe(cmd) {
   if (cmd.type === 'PASS_TURN') return 'pass';
   if (cmd.type === 'SUBDUE_MONSTER') return cmd.subdue ? 'subdue' : 'decline';
   if (cmd.type === 'PICK_PART') return `keep ${cmd.partId}`;
+  if (cmd.type === 'PUBLISH_SCIENCE') return cmd.cardIds.length ? `publish ${cmd.cardIds.join(',')}` : 'publish none';
   const who = cmd.workerId.startsWith('scientist') ? 'S' : 'I';
   const c = cmd.choices || {};
   const extra = c.partIds ? ` ×${c.partIds.length}` : c.researchCardId ? ` ${c.researchCardId}` : '';
@@ -29,7 +30,7 @@ export function describe(cmd) {
 }
 
 /** What kind of choice a command is, ignoring part and card details. */
-const kindOf = (cmd) => (cmd.type === 'PLACE_MEEPLE' ? cmd.actionId : cmd.type === 'SUBDUE_MONSTER' ? (cmd.subdue ? 'subdue' : 'decline') : cmd.type === 'PASS_TURN' ? 'pass' : 'pick');
+const kindOf = (cmd) => (cmd.type === 'PLACE_MEEPLE' ? cmd.actionId : cmd.type === 'SUBDUE_MONSTER' ? (cmd.subdue ? 'subdue' : 'decline') : cmd.type === 'PASS_TURN' ? 'pass' : cmd.type === 'PUBLISH_SCIENCE' ? 'publish' : 'pick');
 
 /**
  * Replays a game (seed, config, seating as for runGame) to its command number

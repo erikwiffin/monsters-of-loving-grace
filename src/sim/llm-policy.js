@@ -57,6 +57,7 @@ export function summarizeView(view, recent = []) {
   lines.push(`Round ${view.round}, ${view.phase}. You are ${me.id}; your secret objective is ${view.private.objective}.`);
   lines.push(`Suspicion ${view.suspicion}/${view.suspicionMax}. Initiative: ${(view.initiative || []).join(', ')}. Science deck: ${view.deckCount} cards. Body-part deck: ${view.partsDeckCount} cards; discard pile: ${view.partsDiscard.length}.`);
   lines.push(`Market: ${view.market.map((k) => `${k.id} ${cfg.science[k.type] ? cfg.science[k.type].name : k.type}`).join('; ') || 'empty'}.`);
+  lines.push(`Published science (applies to every player): ${(view.published || []).map((k) => cfg.science[k.type].name).join(', ') || 'none'}.`);
   const player = (p, self) => {
     const body = p.bodyComplete ? ` Prepared body: ${Object.entries(p.body).map(([sl, x]) => `${sl}=${variantName(cfg, x.variantId)}`).join(', ')}.` : '';
     const science = Object.entries(p.scienceCounts).map(([t, n]) => `${cfg.science[t].name}${n > 1 ? `×${n}` : ''}`).join(', ') || 'none';
@@ -71,6 +72,7 @@ export function summarizeView(view, recent = []) {
   for (const p of view.players) if (p.id !== me.id) lines.push(player(p, false));
   if ((view.prepared || []).length) lines.push(`Prepared to resurrect tonight: ${view.prepared.join(', ')}.`);
   if (view.control) lines.push(`A monster made by ${view.control.creatorId} is loose; you decide now whether to try to subdue it. Players after you who could still subdue it: ${view.control.upcoming.join(', ') || 'none'}.`);
+  if (view.pendingPublish) lines.push(`You just gained ${view.pendingPublish.cardIds.map((id) => cfg.science[me.science.find((k) => k.id === id).type].name).join(' and ')}. Choose which, if any, to publish: a published card applies to every player, you included.`);
   if (view.pendingPick) lines.push(`Your specimens: ${view.pendingPick.parts.map((x) => `${x.id} ${variantName(cfg, x.variantId)}`).join('; ')}. Keep one.`);
   if (recent.length) lines.push(`Your recent moves: ${recent.map((r) => `${r.move} (${r.reason})`).join(' | ')}`);
   return lines.join('\n');
@@ -85,8 +87,12 @@ export function describeMove(view, cmd) {
     const x = view.pendingPick.parts.find((y) => y.id === cmd.partId);
     return `Keep ${variantName(cfg, x.variantId)}.`;
   }
-  const def = cfg.actions[cmd.actionId];
   const me = view.players.find((p) => p.id === view.viewerId);
+  if (cmd.type === 'PUBLISH_SCIENCE') {
+    const names = cmd.cardIds.map((id) => cfg.science[me.science.find((k) => k.id === id).type].name);
+    return names.length ? `Publish ${names.join(' and ')}; keep the rest.` : 'Publish nothing; keep the new science to yourself.';
+  }
+  const def = cfg.actions[cmd.actionId];
   const partName = (id) => {
     const x = me.hand.find((y) => y.id === id);
     return x ? variantName(cfg, x.variantId) : id;

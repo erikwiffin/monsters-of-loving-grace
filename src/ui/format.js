@@ -76,6 +76,8 @@ export function describeEvent(e, ctx) {
     case 'PARTS_DISCARDED': return e.reason === 'resurrection' ? null : `${e.reason === 'specimens' ? 'Discarded' : `${n(e.playerId)} ${e.reason === 'sell' ? 'sells' : 'experiments on'}`} ${e.parts.map((p) => esc(variantName(cfg, p.variantId))).join(', ')}.`;
     case 'PARTS_DECK_RESHUFFLED': return `The discard pile is shuffled into a new body-part deck (${e.deckSize} cards).`;
     case 'SCIENCE_ACQUIRED': return `${n(e.playerId)} gains <b>${esc(scienceName(cfg, e.scienceType))}</b>.`;
+    case 'SCIENCE_PUBLISHED': return `${n(e.playerId)} publishes <b>${e.cards.map((k) => esc(scienceName(cfg, k.type))).join(', ')}</b>: it now applies to every player.`;
+    case 'SCIENCE_KEPT': return `${n(e.playerId)} keeps their new science to themselves.`;
     case 'MARKET_REFILLED': return `New science in the market: ${esc(scienceName(cfg, e.scienceType))} (${e.deckRemaining} left in deck).`;
     case 'MARKET_DECK_EMPTY': return 'The science deck is exhausted.';
     case 'IGOR_HIRED': return `${n(e.playerId)} hires an Igor for ${e.cost}.`;
@@ -103,7 +105,7 @@ export function describeEvent(e, ctx) {
 export function sourceLabel(cfg, src) {
   if (src.kind === 'base') return 'Base die';
   if (src.kind === 'part') return `${variantName(cfg, src.variantId)} (${src.slot})`;
-  if (src.kind === 'science') return `${scienceName(cfg, src.scienceType)}${src.copy > 1 ? ` ×${src.copy}` : ''}`;
+  if (src.kind === 'science') return `${scienceName(cfg, src.scienceType)}${src.copy > 1 ? ` ×${src.copy}` : ''}${src.published ? ' (published)' : ''}`;
   return src.kind;
 }
 

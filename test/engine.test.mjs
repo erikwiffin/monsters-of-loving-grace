@@ -167,6 +167,7 @@ test('capacity tiers follow the player count; medicine is unlimited', () => {
     for (let i = 0; i < cap; i++) {
       const pid = s.activePlayerId;
       s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'research', choices: { researchCardId: s.market[0].id } });
+      s = ok(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: [] });
     }
     const next = s.activePlayerId;
     const r = dispatch(s, { type: 'PLACE_MEEPLE', playerId: next, workerId: sci(next), actionId: 'research', choices: { researchCardId: s.market[0].id } });
@@ -353,12 +354,105 @@ test('conduct research: pay 2, take any market card (even a duplicate), refill; 
   assert.equal(s.market.length, 4);
   assert.equal(s.market[3].id, next.id, 'the market refills from the deck');
   assert.equal(s.suspicion, 2, 'Public Lectures: −1');
-  assert.ok(!s.events.some((e) => e.type === 'RESEARCH_PUBLISHED'), 'there is no publishing');
-  for (const p of s.players) if (p.id !== pid) assert.deepEqual(p.science, [], 'nobody else gains anything');
+  assert.equal(s.activePlayerId, pid, 'the researcher decides whether to publish');
+  s = ok(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: [] });
+  assert.deepEqual(s.published, [], 'kept private');
+  for (const p of s.players) if (p.id !== pid) assert.equal(scienceCount(s, p.id, card.type), 0, 'nobody else gains anything');
   // An empty market closes the space.
   const t = createGame({ playerCount: 3 }, 'research-empty');
   t.market = [];
   assert.equal(dispatch(t, { type: 'PLACE_MEEPLE', playerId: t.activePlayerId, workerId: sci(t.activePlayerId), actionId: 'research', choices: { researchCardId: 'card-1' } }).error.code, 'MARKET_EMPTY');
+});
+
+test('publishing: new science from research or experiments may be published, and then applies to every player', () => {
+  // Research: one new card; the decision is the researcher's only legal command.
+  let s = createGame({ playerCount: 4, startingMoney: 10 }, 'publish');
+  const pid = s.activePlayerId;
+  const other = s.players.find((p) => p.id !== pid).id;
+  s.market[0] = { id: 'card-pub-r', type: 'restraint' };
+  const before = estimateControl(s, other);
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'research', choices: { researchCardId: 'card-pub-r' } });
+  assert.deepEqual(s.pendingPublish, { playerId: pid, via: 'research', cardIds: ['card-pub-r'] });
+  assert.deepEqual(getLegalCommands(s, pid).map((c) => c.type), ['PUBLISH_SCIENCE']);
+  assert.deepEqual(enumerateLegalCommands(s, pid).map((c) => c.cardIds), [[], ['card-pub-r']]);
+  assert.equal(dispatch(s, { type: 'PASS_TURN', playerId: pid }).error.code, 'PUBLISH_PENDING');
+  assert.equal(dispatch(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: ['card-1'] }).error.code, 'INVALID_TARGET');
+  assert.equal(dispatch(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: 'card-pub-r' }).error.code, 'INVALID_CHOICE');
+  s = ok(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: ['card-pub-r'] });
+  assert.equal(s.pendingPublish, null);
+  assert.deepEqual(s.published.map((c) => c.id), ['card-pub-r'], 'on the village board');
+  assert.deepEqual(player(s, pid).science, [], 'it leaves the publisher\'s own cards');
+  for (const p of s.players) assert.equal(scienceCount(s, p.id, 'restraint'), 1, 'it applies to every player, the publisher included');
+  assert.ok(estimateControl(s, other) > before);
+  assert.ok(s.events.some((e) => e.type === 'SCIENCE_PUBLISHED' && e.playerId === pid));
+  assert.deepEqual(getPublicView(s).published.map((c) => c.id), ['card-pub-r'], 'public');
+  assert.equal(dispatch(s, { type: 'PUBLISH_SCIENCE', playerId: s.activePlayerId, cardIds: [] }).error.code, 'WRONG_PHASE');
+  // Published and held cards stack; a published Neural Conditioning lets anyone subdue their own monster.
+  giveScience(s, other, 'restraint');
+  assert.equal(scienceCount(s, other, 'restraint'), 2);
+  s.published.push({ id: 'card-pub-n', type: 'neurology' });
+  for (const p of s.players) assert.ok(canSubdue(s, p.id, p.id));
+  // Experiments: any subset of the cards drawn; same-type cards are interchangeable.
+  let t = createGame({ playerCount: 3 }, 'publish-experiment');
+  t = passAllUntil(t, (x) => x.phase === 'night');
+  const tp = t.activePlayerId;
+  t.deck.unshift({ id: 'card-e1', type: 'philosophy' }, { id: 'card-e2', type: 'galvanism' });
+  t = ok(t, { type: 'PLACE_MEEPLE', playerId: tp, workerId: sci(tp), actionId: 'experiment', choices: { partIds: give(t, tp, ['ordinary_arm', 'ordinary_leg']) } });
+  assert.equal(t.suspicion, 1, 'suspicion rises before the decision');
+  assert.deepEqual(enumerateLegalCommands(t, tp).map((c) => c.cardIds), [[], ['card-e1'], ['card-e2'], ['card-e1', 'card-e2']]);
+  t = ok(t, { type: 'PUBLISH_SCIENCE', playerId: tp, cardIds: ['card-e1'] });
+  assert.deepEqual(player(t, tp).science.map((c) => c.id), ['card-e2']);
+  assert.deepEqual(t.published.map((c) => c.id), ['card-e1']);
+  let d = createGame({ playerCount: 3 }, 'publish-dup');
+  d = passAllUntil(d, (x) => x.phase === 'night');
+  const dp = d.activePlayerId;
+  d.deck.unshift({ id: 'card-d1', type: 'philosophy' }, { id: 'card-d2', type: 'philosophy' });
+  d = ok(d, { type: 'PLACE_MEEPLE', playerId: dp, workerId: sci(dp), actionId: 'experiment', choices: { partIds: give(d, dp, ['ordinary_arm', 'ordinary_leg']) } });
+  assert.equal(enumerateLegalCommands(d, dp).length, 3, 'none, one or both');
+  assert.equal(enumerateLegalCommands(d, dp, { dedupe: false }).length, 4);
+  // An experiment that brings the mob ends the game: nothing to decide.
+  let m = createGame({ playerCount: 3 }, 'publish-mob');
+  m = passAllUntil(m, (x) => x.phase === 'night');
+  m.suspicion = 9;
+  const mp = m.activePlayerId;
+  m = ok(m, { type: 'PLACE_MEEPLE', playerId: mp, workerId: sci(mp), actionId: 'experiment', choices: { partIds: give(m, mp, ['ordinary_arm', 'ordinary_leg']) } });
+  assert.equal(m.result.reason, 'mob');
+  assert.equal(m.pendingPublish, null);
+  // Publishing can be switched off by configuration.
+  let off = createGame({ playerCount: 3, startingMoney: 10, publishScience: false }, 'publish-off');
+  const op = off.activePlayerId;
+  off = ok(off, { type: 'PLACE_MEEPLE', playerId: op, workerId: sci(op), actionId: 'research', choices: { researchCardId: off.market[0].id } });
+  assert.equal(off.pendingPublish, null);
+  assert.throws(() => createGame({ publishScience: 'yes' }, 'x'), /publishScience/);
+  assert.throws(() => createGame({ publishScience: ['money'] }, 'x'), /publishScience/);
+  // Or limited to some kinds: only those cards are offered.
+  let k = createGame({ playerCount: 3, publishScience: ['control'] }, 'publish-kinds');
+  k = passAllUntil(k, (x) => x.phase === 'night');
+  const kp = k.activePlayerId;
+  k.deck.unshift({ id: 'card-k1', type: 'philosophy' }, { id: 'card-k2', type: 'mesmerism' });
+  k = ok(k, { type: 'PLACE_MEEPLE', playerId: kp, workerId: sci(kp), actionId: 'experiment', choices: { partIds: give(k, kp, ['ordinary_arm', 'ordinary_leg']) } });
+  assert.deepEqual(k.pendingPublish.cardIds, ['card-k2']);
+  k.deck.unshift({ id: 'card-k3', type: 'philosophy' }, { id: 'card-k4', type: 'anatomy' });
+  k = ok(k, { type: 'PUBLISH_SCIENCE', playerId: kp, cardIds: [] });
+  const kq = k.activePlayerId;
+  k = ok(k, { type: 'PLACE_MEEPLE', playerId: kq, workerId: sci(kq), actionId: 'experiment', choices: { partIds: give(k, kq, ['ordinary_arm', 'ordinary_leg']) } });
+  assert.equal(k.pendingPublish, null, 'nothing publishable drawn: no decision');
+});
+
+test('publishing: published Humanity and Vitality science counts in every player\'s rolls and odds, logged as published', () => {
+  let s = createGame({ playerCount: 3 }, 'publish-roll');
+  s = passAllUntil(s, (x) => x.phase === 'night');
+  const pid = s.activePlayerId;
+  const ids = give(s, pid, ['ordinary_arm', 'labourer_arm', 'athlete_leg', 'athlete_leg', 'ordinary_chest', 'ordinary_head']);
+  const plain = estimateResurrection(s, pid, ids).pStable;
+  s.published.push({ id: 'card-p1', type: 'theology' }, { id: 'card-p2', type: 'galvanism' });
+  assert.equal(vitalityBonus(s, pid), 2);
+  assert.ok(estimateResurrection(s, pid, ids).pStable > plain);
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'prepare', choices: { partIds: ids } });
+  s = passAllUntil(s, (x) => x.phase !== 'night');
+  const rolled = s.events.find((e) => e.type === 'RESURRECTION_ROLLED');
+  assert.ok(rolled.humanity.dice.some((d) => d.source.kind === 'science' && d.source.scienceType === 'theology' && d.source.published));
+  assert.ok(rolled.vitality.sources.some((x) => x.source.scienceType === 'galvanism' && x.source.published));
 });
 
 test('charity: one bundle by default; scalable units when maxUnits > 1; Parish Benefactor adds 1 per unit', () => {

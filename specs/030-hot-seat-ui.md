@@ -26,7 +26,7 @@ The shared board always shows only public information:
 - the round and phase, and a plain suspicion meter showing value and maximum;
 - a turn bar showing the active player, a selector for their available workers (an Igor is selected first, when one is available), and the pass button;
 - every day and night action space, with its location, cost and effect text (including any suspicion it adds), its capacity at this player count, any worker restriction ("No Scientist" or "No Igor", left blank when any worker may go there) and the workers occupying it. On a human's turn, spaces in the current phase that the selected worker cannot legally take are hatched out, and the rest are outlined. When a space is unavailable, it explains why;
-- the science market and deck count, and the body-part deck count and discard pile;
+- the science market and deck count, published science, and the body-part deck count and discard pile;
 - one panel per player in initiative order, showing money, workers (used, pending, Scientist or Igor), science cards held (with counts), their hand of body parts, a body diagram while a resurrection is prepared with its Vitality total and Humanity odds, their control chance and whether they can subdue this round, and Creatures;
 - the Chronicle, a readable log of public events.
 
@@ -41,7 +41,7 @@ Choosing a space opens a confirmation dialog for the action's choices:
 - a body picker for prepare, choosing two arms, two legs, a chest and a head, with the live Vitality total against the threshold and the exact Humanity odds;
 - a summary for simple actions.
 
-Nothing is sent until the player confirms. The prepare dialog says that preparing is public and binding, and allows confirming only a full set that meets the Vitality threshold. After buying specimens, a dialog shows the drawn parts with their effects, and the player chooses which to keep. Invalid choices are reported using the engine's error message, and the dialog stays open. Passing asks for confirmation first.
+Nothing is sent until the player confirms. The prepare dialog says that preparing is public and binding, and allows confirming only a full set that meets the Vitality threshold. After buying specimens, a dialog shows the drawn parts with their effects, and the player chooses which to keep. After research or experiments, a dialog lists the new cards with their effects, explains that published cards apply to every player, and the player ticks any to publish. Invalid choices are reported using the engine's error message, and the dialog stays open. Passing asks for confirmation first.
 
 ## Reports and game over
 

@@ -85,17 +85,19 @@ const brand = '<span class="pp-brand">Monsters of Loving Grace</span>';
 
 function villageBoard(cfg) {
   const track = range(cfg.suspicionMax + 1).map((v) => `<span class="pp-box${v === cfg.suspicionMax ? ' pp-mob' : ''}">${v}${v === cfg.suspicionMax ? '<small>MOB</small>' : ''}</span>`).join('');
-  const market = range(cfg.marketSize).map((i) => `<div class="pp-cardslot"><b>Market</b><small>slot ${i + 1}</small></div>`).join('');
+  const slots = range(cfg.marketSize).map((i) => `<div class="pp-cardslot"><b>Market</b><small>slot ${i + 1}</small></div>`);
+  // The science deck and published science share the first column; the market fills two slots per row beside them.
+  const published = cfg.publishScience ? '<div class="pp-cardslot pp-deck"><b>Published science</b><small>Face up, overlapping. Every card here applies to every player.</small></div>' : '<div></div>';
+  const market = [...slots.slice(0, 2), published, ...slots.slice(2)].join('');
   const deckSize = Object.keys(cfg.science).reduce((a, t) => a + scienceCopiesOf(cfg, t), 0);
   return `<div class="pp-board">
     <h2>${brand}<span>The village</span></h2>
     <section><h3>Suspicion <small>starts at 0 · the mob forms at ${cfg.suspicionMax}</small></h3><div class="pp-track pp-track-line">${track}</div></section>
     <section class="pp-market">
-      <div class="pp-cardslot pp-deck"><b>Science deck</b><small>${deckSize} cards, face down. Experiments draw from the top.</small></div>
+      <div class="pp-cardslot pp-deck"><b>Science deck</b><small>${deckSize} cards, face down. Experiments draw from the top.</small><small>When a market card is taken, refill its slot from the top of the deck at once. When the deck runs out, the market shrinks.</small></div>
       ${market}
     </section>
-    <p class="pp-small">When a market card is taken, refill the slot from the top of the deck at once. When the deck runs out, the market shrinks.</p>
-    <section class="pp-market">
+    <section class="pp-market pp-parts">
       <div class="pp-cardslot pp-deck"><b>Body-part deck</b><small>${partDeckSize(cfg)} cards, face down.</small></div>
       <div class="pp-cardslot pp-deck"><b>Discard pile</b><small>Face up. When the deck runs out, shuffle this pile to form a new deck.</small></div>
     </section>

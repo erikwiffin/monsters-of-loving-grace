@@ -10,8 +10,10 @@
 // Layer 2 prices each quantity per role, in money, the heuristic's common
 // currency (spec 016). A role's goal sits here: the Inquisitor prices
 // suspicion taken away below zero, the Unleasher prices Humanity below zero.
-// Science is personal (spec 023), so a card in a rival's hands matters only
-// through RIVAL_PRICE: what it costs this role that a rival holds it.
+// A card in a rival's hands matters through RIVAL_PRICE: what it costs this
+// role that a rival holds it. A published card applies to every player (spec
+// 023), so PUBLISH_PRICE says what it is worth to a role that every rival
+// gains it; the publisher already has its effect either way.
 //
 // A new card using existing effect kinds needs nothing here: it is valued
 // from its configuration. A new effect kind needs one EFFECT_IMPACT entry, in
@@ -76,6 +78,25 @@ export const RIVAL_PRICE = {
   unleasher: { vitality: -0.2, humanity: 0.4, control: 0.4 },
 };
 
+/**
+ * Layer 2: what one unit of a quantity is worth to a role when it publishes
+ * it, so that every rival gains it too. Roles are secret, so this prices the
+ * table as a whole: the Unleasher is somewhere among the rivals of every
+ * other role, and published Humanity and control hold it back.
+ */
+export const PUBLISH_PRICE = {
+  // Rivals' control and hunting stop monsters, and their Humanity makes
+  // monsters rarer; rivals' Vitality lets rivals race me to a Creature.
+  prometheus: { vitality: -0.3, humanity: 0.2, control: 0.6, money: -0.2, calm: 0.5, hunting: 0.8 },
+  // Every Creature helps, and every monster stopped keeps the game going.
+  visionary: { vitality: 0.5, humanity: 0.8, control: 0.6, calm: 0.5, hunting: 0.8 },
+  // A stable Creature or an unleashing ends the game for it; subdues add
+  // suspicion, and calm takes it away.
+  inquisitor: { vitality: 0.1, humanity: -0.5, control: 0.4, money: -0.2, calm: -1.3, hunting: 0.3 },
+  // More bodies, fewer consciences, nobody able to stop them.
+  unleasher: { vitality: 0.3, humanity: -0.6, control: -0.6, calm: 0.2, hunting: -1 },
+};
+
 const priceOf = (objective, q) => {
   const own = QUANTITY_PRICE[objective] || {};
   return own[q] ?? QUANTITY_PRICE.default[q] ?? 0;
@@ -111,6 +132,16 @@ export function scienceWorth(cfg, type, objective) {
   return { want, harm };
 }
 
+/** What publishing one card of a science type is worth to an objective, in money: every rival gains it. */
+export function publishWorth(cfg, type, objective, prices = null) {
+  const price = { ...(PUBLISH_PRICE[objective] || {}), ...(prices || {}) };
+  let v = 0;
+  for (const e of cfg.science[type].effects) {
+    for (const [q, x] of Object.entries(effectQuantities(e))) v += x * (price[q] || 0);
+  }
+  return v;
+}
+
 /** The same, leaving out effects of the given kinds (for a policy that values those itself). */
 export function scienceWorthExcept(cfg, type, objective, skipKinds) {
   const def = cfg.science[type];
@@ -124,6 +155,7 @@ export function deckMix(view) {
   for (const [t, d] of Object.entries(cfg.science)) left[t] = d.copies;
   for (const c of view.market || []) left[c.type] = (left[c.type] || 0) - 1;
   for (const p of view.players) for (const c of p.science) left[c.type] = (left[c.type] || 0) - 1;
+  for (const c of view.published || []) left[c.type] = (left[c.type] || 0) - 1;
   const total = Object.values(left).reduce((a, b) => a + Math.max(0, b), 0);
   return total ? Object.entries(left).filter(([, n]) => n > 0).map(([type, n]) => ({ type, weight: n / total })) : [];
 }
