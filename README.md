@@ -51,7 +51,7 @@ The in-game **Rules** button shows the same summary.
   | Phase | Actions |
   |---|---|
   | Day | medicine (unlimited), research (any market card), specimens (draw 3 parts, keep 1), charity, hire, garrison (Igor only) |
-  | Night | prepare resurrection (Scientist only, unlimited), sell 2 parts (+1 suspicion), experiments (discard 2 parts, draw and keep 2 science cards, +1 suspicion), graves (draw 2 parts, +1 suspicion), vespers (suspicion −1), rest (1: go first next round) |
+  | Night | prepare resurrection (Scientist only, unlimited), sell 2 parts (+1 suspicion), experiments (discard 2 parts, draw and keep 2 science cards, +1 suspicion), graves (draw 2 parts, +1 suspicion), transmute (discard 1 part, draw 1, no suspicion), rest (1: go first next round) |
 
   Spec 022 has the details; every number is a configuration value meant for tuning (spec 016).
 - **Body parts:** one shuffled 60-card deck with a public discard pile that is reshuffled when the deck runs out. Each part may carry a fixed Vitality number and a Humanity die; the deck is biased towards negative values.
@@ -60,7 +60,7 @@ The in-game **Rules** button shows the same summary.
   - *Prepare* (Scientist, night): lay out a full set from your hand (two arms, two legs, a chest, a head) whose Vitality, with Vitality science, is at least 10. The parts are committed at once.
   - At resolution, roll d20 plus every Humanity die from the parts and science: 20+ is a stable Creature, anything less a monster. The parts are discarded either way.
   - A monster's control chain runs from its creator clockwise. Only players with an Igor in the garrison may try, the creator included (Neural Conditioning waives this for one's own monster). A try rolls d20 + control science and needs 14+: success destroys the monster and adds 1 suspicion; failure adds nothing and passes it on. Each player who could try but declines adds 2 suspicion. If nobody subdues it, it is unleashed.
-- **Suspicion** comes only from graves, sell and experiments (+1 each), subdued monsters (+1) and monsters let pass (+2 per decline). Charity (−2, plus 1 with Parish Benefactor), vespers (−1) and research with Public Lectures (−1) lower it.
+- **Suspicion** comes only from graves, sell and experiments (+1 each), subdued monsters (+1) and monsters let pass (+2 per decline). Charity (−2, plus 1 with Parish Benefactor) and research with Public Lectures (−1) lower it; transmutation leaves it alone.
 
 ### Designer rulings (clarifications to spec v0.3)
 
@@ -165,11 +165,12 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 
 | `actionId` | `choices` |
 |---|---|
-| `medicine`, `hire`, `charity`, `garrison`, `graves`, `specimens`, `vespers`, `rest` | `{}` (or omitted) |
+| `medicine`, `hire`, `charity`, `garrison`, `graves`, `specimens`, `rest` | `{}` (or omitted) |
 | `research` | `{ researchCardId: 'card-17' }`: any market card |
 | `prepare` | `{ partIds: [...] }`: six parts from your hand, a full set whose Vitality meets the threshold |
 | `sell` | `{ partIds: ['part-3', 'part-9'] }`: exactly the configured number of parts from your hand |
 | `experiment` | `{ partIds: ['part-3', 'part-9'] }`: exactly the configured number of parts from your hand |
+| `transmute` | `{ partIds: ['part-3'] }`: exactly the configured number of parts from your hand (1 by default) |
 
 - **Worker IDs:**
   - Scientists are `scientist-p1`.
@@ -222,7 +223,7 @@ Policies: `random`, `heuristic`, and the heuristic's `cautious` and `bold` style
 Every result also has an `uptake` record, aggregated as `uptake`:
 - each science type: how often it was acquired (by research or experiment) and applied in rolls, with the win rate of the players who held it (a correlation, not a cause);
 - how often each part variant went into an attempted body;
-- suspicion lowered by Public Lectures and by vespers, and money from Medical Expertise;
+- suspicion lowered by Public Lectures, and money from Medical Expertise;
 - the share of Igor-rounds and Scientist phases left idle, by objective and policy;
 - `rarelyUsed`: science and actions the bots barely touched. A new card here is weak or not understood by the AI; fix that before reading its balance numbers.
 
@@ -326,7 +327,7 @@ For each decision belonging to a seat on stdin, the driver writes `{"type":"deci
 - rejected commands leaving state unchanged
 - capacity, Igor timing and night use
 - the body-part deck: specimens, graves, the discard pile and reshuffling
-- capacity tiers, worker permissions, flat night suspicion, sell, experiments, vespers and rest
+- capacity tiers, worker permissions, flat night suspicion, sell, experiments, transmutation and rest
 - preparing a body: full sets, the Vitality threshold and committed parts
 - science: the market, duplicates and every card applying
 - every resurrection outcome and each victory or defeat path

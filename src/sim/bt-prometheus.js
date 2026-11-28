@@ -13,7 +13,7 @@
 //   │                  specimens, on one value scale) › medicine
 //   └─ night           attempt tonight (contested Igor work first, then
 //                      prepare, stalling so rivals commit first) › Igor jobs
-//                      › Scientist jobs › pass
+//                      (transmutation is the safe one) › Scientist jobs › pass
 //
 // Outside the Prometheus objective it defers to the heuristic.
 
@@ -82,6 +82,7 @@ function buildBlackboard(view, legal, P) {
   // Spares: parts outside the plan, worst first.
   const solo = (x) => bb.gain([]) - (utility(me.hand.filter((y) => y.id !== x.id)) - bb.utility);
   bb.spares = me.hand.filter((x) => !bb.inPlan.has(x.id)).sort((a, b) => solo(a) - solo(b));
+  bb.spareLoss = bb.spares.length ? solo(bb.spares[0]) : Infinity;
   const mix = partMix(cfg).map(({ variantId, weight }) => ({ value: bb.gain([{ id: `probe-${variantId}`, variantId, type: cfg.partVariants[variantId].type }]), weight }));
   bb.randomPartGain = mix.reduce((a, x) => a + x.value * x.weight, 0);
   bb.specimenGain = (n) => expectedMax(mix, n);
@@ -112,7 +113,7 @@ export const PARAMS = {
   joinBar: 0.05, // bar when a promising rival has already prepared tonight
   stall: true, // spend Igor turns so rivals must decide before I prepare
   prepareUnderThreat: true, // prepare even if a rival could still join
-  dangerRoom: 3, // charity or vespers when the mob is this close
+  dangerRoom: 3, // charity when the mob is this close
   riskRoom: 3, // no risky night actions when the mob is this close
   hireUntilRound: 5,
   buyMin: 1.5, // least value of a purchase...
@@ -124,6 +125,7 @@ export const PARAMS = {
   readyBonus: 4, // utility of a body that can be prepared
   stableValue: 20, // utility of a whole stable chance
   gravesGain: 0.3, // least utility two random parts must add
+  transmuteGain: 0.3, // least utility swapping my worst spare for a random part must add
   garrisonGap: 3, // garrison when a rival's best body is this close to the threshold
 };
 
@@ -176,6 +178,10 @@ function sellCmd(bb, kind) {
   const ids = bb.cfg.actions.sell && spareIds(bb, bb.cfg.actions.sell.parts);
   return ids ? bb.place('sell', kind, { partIds: ids }) : null;
 }
+function transmuteCmd(bb, kind) {
+  const ids = bb.cfg.actions.transmute && spareIds(bb, bb.cfg.actions.transmute.parts);
+  return ids ? bb.place('transmute', kind, { partIds: ids }) : null;
+}
 const prepareCmd = (bb, kind) => (bb.planReady ? bb.place('prepare', kind, { partIds: bb.plan.ids }) : null);
 const pass = (bb) => ({ type: 'PASS_TURN', playerId: bb.me.id });
 
@@ -186,8 +192,10 @@ const pass = (bb) => ({ type: 'PASS_TURN', playerId: bb.me.id });
 const safe = (id) => (bb) => bb.adds(id) === 0 || bb.room - bb.adds(id) >= bb.P.riskRoom;
 const danger = (bb) => bb.room <= bb.P.dangerRoom + Math.max(0, bb.recentRise - 2);
 const gravesUseful = (bb) => bb.cfg.actions.graves && bb.cfg.actions.graves.parts * bb.randomPartGain >= bb.P.gravesGain;
+// Transmutation adds no suspicion, so it is always safe.
+const transmuteUseful = (bb) => bb.cfg.actions.transmute && bb.cfg.actions.transmute.draw * bb.randomPartGain - bb.spareLoss >= bb.P.transmuteGain;
 // Night jobs for Igors, so the day keeps enough of them back.
-const nightIgorJobs = (bb) => (gravesUseful(bb) ? 1 : 0) + (bb.spares.length >= 2 ? 1 : 0) - (bb.planReady && attemptWorthIt(bb, bb.plan.pStable) ? 0 : 1);
+const nightIgorJobs = (bb) => (gravesUseful(bb) ? 1 : 0) + (transmuteUseful(bb) ? 1 : 0) + (bb.spares.length >= 2 ? 1 : 0) - (bb.planReady && attemptWorthIt(bb, bb.plan.pStable) ? 0 : 1);
 const igorSpare = (bb) => bb.freeIgors > (bb.view.phase === 'day' ? Math.max(0, nightIgorJobs(bb)) : 0);
 const both = (name, make) => selector(name,
   action(`${name} (scientist)`, (bb) => make(bb, 'scientist')),
@@ -211,8 +219,8 @@ const readyTonight = (bb) => !bb.iPrepared && bb.sciFree && bb.planReady && atte
 const rivalsCanStillJoin = (bb) => bb.rivalsWhoCouldPrepare.length > 0;
 
 const igorJobs = selector('igor jobs',
-  guard('vespers', danger, igor('vespers', (bb, k) => bb.place('vespers', k))),
   guard('graves', (bb) => gravesUseful(bb) && safe('graves')(bb), igor('graves', (bb, k) => bb.place('graves', k))),
+  guard('transmute', transmuteUseful, igor('transmute', transmuteCmd)),
   guard('experiment', (bb) => bb.randomCardValue > 0.5 && safe('experiment')(bb), igor('experiment', experimentCmd)),
   guard('sell', (bb) => bb.me.money < 6 && safe('sell')(bb), igor('sell', sellCmd)),
   igor('rest', (bb, k) => bb.place('rest', k)),
@@ -221,7 +229,7 @@ const igorJobs = selector('igor jobs',
 // Moves that only use up a turn, cheapest first, so the Scientist can wait.
 const stall = selector('stall',
   igor('rest', (bb, k) => bb.place('rest', k)),
-  guard('vespers', (bb) => bb.susp > 0, igor('vespers', (bb, k) => bb.place('vespers', k))),
+  igor('transmute', transmuteCmd),
   guard('sell', safe('sell'), igor('sell', sellCmd)),
   guard('experiment', safe('experiment'), igor('experiment', experimentCmd)));
 
@@ -235,8 +243,8 @@ const nightTree = selector('night',
       sequence('join risk acceptable', condition('accept join risk', (bb) => bb.P.prepareUnderThreat), prepare))),
   igorJobs,
   selector('scientist jobs',
-    guard('vespers', danger, sci('vespers', (bb, k) => bb.place('vespers', k))),
     guard('graves', (bb) => gravesUseful(bb) && safe('graves')(bb), sci('graves', (bb, k) => bb.place('graves', k))),
+    guard('transmute', transmuteUseful, sci('transmute', transmuteCmd)),
     guard('experiment', (bb) => bb.randomCardValue > 0.5 && safe('experiment')(bb), sci('experiment', experimentCmd)),
     guard('sell', (bb) => bb.me.money < 6 && safe('sell')(bb), sci('sell', sellCmd)),
     sci('rest', (bb, k) => bb.place('rest', k))),

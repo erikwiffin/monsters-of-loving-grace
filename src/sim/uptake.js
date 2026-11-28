@@ -19,7 +19,7 @@ export function uptakeMetrics(state) {
   const holders = {}; // type -> players who discovered it
   const variants = {}; // variantId -> attempted bodies containing it
   let attempts = 0;
-  const effects = { researchCalm: 0, medicineBonus: 0, vespers: 0 };
+  const effects = { researchCalm: 0, medicineBonus: 0 };
   const placed = {}; // `${round}:${phase}:${workerId}`
   const lastRound = state.round;
   const credit = (src) => {
@@ -49,7 +49,6 @@ export function uptakeMetrics(state) {
         break;
       case 'SUSPICION_CHANGED':
         if (e.reason === 'public_lecture') effects.researchCalm -= e.delta;
-        if (e.reason === 'vespers') effects.vespers -= e.delta;
         break;
       case 'MONEY_CHANGED':
         if (e.reason === 'medicine' && cfg.actions.medicine) effects.medicineBonus += e.delta - cfg.actions.medicine.gain;

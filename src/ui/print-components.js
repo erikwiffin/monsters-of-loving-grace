@@ -106,7 +106,7 @@ function villageBoard(cfg) {
 
 function actionTile(cfg, id, def) {
   const phase = def.phase === 'day' ? '☀ Day' : '☾ Night';
-  const note = id === 'charity' || id === 'vespers' ? '<p class="pp-small">Only while suspicion is above 0.</p>' : '';
+  const note = id === 'charity' ? '<p class="pp-small">Only while suspicion is above 0.</p>' : '';
   return `<div class="pp-tile pp-${def.phase}">
     <div class="pp-tile-text">
       <div class="pp-tile-head"><span>${phase} · ${esc(def.location)}</span><span>${[costText(id, def), permissionText(def)].filter(Boolean).join(' · ')}</span></div>

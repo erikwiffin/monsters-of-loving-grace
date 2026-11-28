@@ -5,7 +5,7 @@ Each action space has a phase, a capacity, a worker permission and an effect. An
 ## Design principle: day is steady, night is risky
 
 - **Day actions** generally cost money and never raise suspicion. They have a medium expected value with low variance: the player chooses what they get, from cards they can see or a few they draw.
-- **Night actions** are generally free but raise suspicion by exactly 1. They have a slightly higher expected value and a much higher variance: the player takes what the decks give them, sight unseen.
+- **Night actions** are generally free but raise suspicion by exactly 1. They have a slightly higher expected value and a much higher variance: the player takes what the decks give them, sight unseen. **Ruling:** transmutation, a low-value night action, is the exception: it leaves suspicion alone.
 
 Night mirrors day: rob graves mirrors buy specimens (random parts versus a chosen one), sell mirrors medicine (money), and experiment mirrors research (science cards). A night action that costs parts gives more to compensate. Sweeps (spec 016) should keep an Igor's night work worth about as much as its day work.
 
@@ -13,7 +13,7 @@ Night mirrors day: rob graves mirrors buy specimens (random parts versus a chose
 
 ## Capacity
 
-A capacity is unlimited (`null`), a number, or tiers keyed by the smallest player count of each tier: `{ 3: 2, 5: 3 }`, written "2/3" below, means two slots with three or four players and three with five or six.
+A capacity is unlimited (`null`), a number, or tiers keyed by each tier's smallest player count: `{ 3: 2, 5: 3 }`, written "2/3" below, means two slots with three or four players and three with five or six.
 
 ## Worker permissions
 
@@ -38,7 +38,7 @@ Scientists and Igors may take every action, with two exceptions: **Garrison the 
 | sell | Sell parts | Back alley | 2/3 | Discard exactly 2 chosen body parts. Gain 7 money. Suspicion +1. |
 | experiment | Conduct experiments | Private laboratory | 2/3 | Discard exactly 2 chosen body parts. Draw 2 science cards from the deck and keep both. Suspicion +1. |
 | graves | Rob graves | Graveyard | 2/3 | Draw 2 body parts. Suspicion +1. |
-| vespers | Attend vespers | Chapel | 2/3 | Suspicion −1, minimum 0. Only legal while suspicion is above 0. |
+| transmute | Transmutation | Alchemist's cellar | 2/3 | Discard exactly 1 chosen body part, then draw 1. No suspicion. |
 | rest | Rest | Home | 1 | The player goes first next round (spec 021). |
 
 ## Suspicion from actions
@@ -47,17 +47,17 @@ A night action that raises suspicion has a configured `suspicion` amount, a non-
 
 ## Details
 
-**Specimens.** The player draws up to 3 cards from the body-part deck (spec 024), all public, and must keep one with `PICK_PART` (spec 011) before play moves on. The others are discarded. The action needs at least one card in the deck or the discard pile.
+**Specimens.** The player draws up to 3 cards from the body-part deck (spec 024), all public, and must keep one with `PICK_PART` (spec 011) before play moves on. The others are discarded. It needs a card in the deck or discard pile.
 
-**Graves.** The player draws up to 2 cards from the body-part deck into their hand, then suspicion rises. The action needs at least one card in the deck or the discard pile.
+**Graves.** The player draws up to 2 cards from the body-part deck into their hand, then suspicion rises. It needs a card in the deck or discard pile.
 
-**Sell.** Only parts in hand can be sold. Sell pays more than medicine because it costs parts. The parts are discarded and the money is paid, then suspicion rises.
+**Sell.** Sell pays more than medicine because it costs parts. The parts are discarded and the money is paid, then suspicion rises.
 
-**Experiment.** The player discards exactly 2 parts from their hand, then draws 2 cards from the top of the science deck, or as many as remain, and keeps them all (spec 023). These cards are public. Then suspicion rises. The action needs 2 parts in hand and a non-empty science deck.
+**Experiment.** The player discards exactly 2 parts from their hand, then draws 2 public cards from the top of the science deck, or as many as remain, and keeps them all (spec 023). Then suspicion rises. It needs 2 parts in hand and a non-empty science deck.
 
 **Charity.** An action buys 1 to a configured maximum of units, default 1, each at the configured price and reduction; never more than the player can afford or than it takes to reach 0. With a maximum above 1, the player chooses `units` (spec 011).
 
-**Vespers.** Free and open to any worker. Parish Benefactor does not affect it.
+**Transmutation.** The player discards 1 part from their hand, then draws 1 into it (spec 024). Discard comes first, so a reshuffle may return that part. It needs 1 part in hand.
 
 **Hire.** **Ruling:** a hired Igor can act at once, by day or that night, and may itself hire.
 

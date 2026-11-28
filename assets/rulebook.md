@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 6a4c08d3 -->
+<!-- rules-fingerprint: bc57a758 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -39,7 +39,7 @@ The game is played in rounds. Each round has four phases:
 
 There is no last round. The game ends only when a Creature becomes stable, the mob forms, or a monster is unleashed.
 
-**Day and night.** Day actions generally cost money and never raise suspicion: you choose what you get. Night actions are generally free, but each risky one raises suspicion by exactly 1, and you take what the decks give you.
+**Day and night.** Day actions generally cost money and never raise suspicion: you choose what you get. Night actions are generally free, but each risky one raises suspicion by exactly 1, and you take what the decks give you. Transmutation is the quiet exception: free and random, but the village never notices it.
 
 Everything is public except the objective cards and the order of the two decks: money, hands of parts, science, workers and suspicion are all open for everyone to see. There is no trading between players.
 
@@ -116,7 +116,7 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 | **Sell parts** | Back alley | Discard exactly 2 parts from your hand and gain 7 money. Suspicion +1. |
 | **Conduct experiments** | Private laboratory | Discard exactly 2 parts from your hand. Draw 2 science cards from the top of the deck and keep both. Suspicion +1. You may publish either or both. |
 | **Rob graves** | Graveyard | Draw 2 body parts into your hand. Suspicion +1. |
-| **Attend vespers** | Chapel | Free. Suspicion −1, to a minimum of 0. Only allowed while suspicion is above 0. |
+| **Transmutation** | Alchemist's cellar | Free. Discard exactly 1 part from your hand, then draw 1 body part into your hand. No suspicion. |
 | **Rest** | Home | You will go first next round. |
 
 Night actions mirror day actions: robbing graves for buying specimens, selling for medicine, experiments for research. They are free or pay more, but the results are random and the village notices.
@@ -133,7 +133,7 @@ Night actions mirror day actions: robbing graves for buying specimens, selling f
 
 **Buy specimens.** You may look at all three before choosing; everyone sees them too.
 
-**Attend vespers.** Scientists and Igors alike may attend. Parish Benefactor does not affect it.
+**Transmutation.** Scientists and Igors alike may transmute. You need at least 1 part in your hand. Discard first, then draw: if the deck is empty, the discard pile, including the part you just discarded, is shuffled to form a new deck. Suspicion doesn't change.
 
 **Prepare resurrection.** See *Preparing* below. Preparing is public and binding.
 
@@ -254,7 +254,7 @@ Suspicion is one shared track from 0 to 10. Only these raise it:
 - subduing a monster (+1);
 - letting a monster pass when you could have tried (+2).
 
-Only these lower it: donating to charity (−2, more with Parish Benefactor), attending vespers (−1), and conducting research with Public Lectures (−1). It never changes on its own, and a stable Creature adds none. Suspicion can't go below 0 or above 10.
+Only these lower it: donating to charity (−2, more with Parish Benefactor) and conducting research with Public Lectures (−1). No night action lowers it. It never changes on its own, and a stable Creature adds none. Suspicion can't go below 0 or above 10.
 
 **When suspicion reaches 10, the mob forms** and arrests every scientist: the game ends at once.
 
