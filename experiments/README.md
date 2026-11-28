@@ -111,3 +111,35 @@ works, so defending doesn't pay, and free unlimited vespers cancels the
 Inquisitor. Tune the garrison and suspicion weights again after the control
 threshold and vespers are settled, testing each change with every seat of
 the role adopting it.
+
+# Retune at control threshold 14, vespers capped at 2/3
+
+Rules changed by the designer: a control roll needs 14+ (35% on a bare
+d20), and Attend vespers holds 2 workers with 3–4 players and 3 with 5–6.
+Every check below is a whole-role deviation (every seat of the role plays
+the variant), 150 games per player count, to avoid the free-riding that
+single-seat tests reward.
+
+| Change tested | Role | Result | Adopted |
+|---|---|---|---|
+| Garrison value 4.5 (field scan: Unleasher 57–69% → 34–52%) | all | 1 and 8 both no better for Prometheus or Visionary | Yes, 4.5 |
+| Garrison value 1 or 8 | Inquisitor | no significant effect | — |
+| Block the garrison (3.5 / 8) | Unleasher | −0.8 / +5.4 (p = 0.06, mixed by count) | No |
+| Suspicion price weight 0.6 (from 0.25) | Prometheus | −3.6 (p = 0.03) | No |
+| Defence price 0.5 / 2 | Prometheus | +5.2 (p = 0.003) / −2.7 | Yes, 0.5 |
+| Defence price 0.5 | Unleasher | +13.0 (p < 0.001) | Yes, 0.5 |
+
+Whole-field win rates, every seat on the default AI, 300 games per count:
+
+| Players | Fair | Prometheus | Visionary | Inquisitor | Unleasher | No winner |
+|---:|---:|---:|---:|---:|---:|---:|
+| 3 | .25 | .25 | – | .39 | .38 | .04 |
+| 4 | .20 | .35 | .05 | .04 | .38 | .07 |
+| 5 | .17 | .23 | .05 | .10 | .29 | .05 |
+| 6 | .14 | .20 | .06 | .01 | .40 | .03 |
+
+Still circling: paying suspicion down is a shared defence, and each role
+does better leaving it to others (Prometheus and the Unleasher both gained
+from defending less, which raised the 3-player Inquisitor from .32 to .39).
+The Visionary and the 4–6 player Inquisitor stay far below their fair share
+whatever the AI does.

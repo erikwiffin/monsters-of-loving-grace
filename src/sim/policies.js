@@ -74,9 +74,9 @@ export const DEFAULT_WEIGHTS = {
   expectedRounds: EXPECTED_ROUNDS,
   igorReserve: 0.8, // share of tonight's job a day Igor gives up
   charityScale: 1.5, // multiplies the value of suspicion paid down
-  // Low: a control roll rarely succeeds, so an Igor in the watch is usually
-  // worth more at work (best responses, experiments/README.md).
-  garrisonValue: 1,
+  // What an Igor in the watch is worth when a rival (or I) may prepare
+  // tonight (whole-role best responses, experiments/README.md).
+  garrisonValue: 4.5,
   // The Unleasher filling a garrison slot so rivals can't: a best response
   // found its Igor worth more elsewhere (experiments/README.md).
   blockGarrison: -1,
@@ -94,7 +94,13 @@ export const DEFAULT_WEIGHTS = {
  * measurably beat the defaults when every seat of that role plays them
  * (experiments/README.md).
  */
-export const OBJECTIVE_WEIGHTS = {};
+export const OBJECTIVE_WEIGHTS = {
+  // With every seat of the role playing it, paying suspicion down less
+  // eagerly won 5 points more for Prometheus and 13 for the Unleasher
+  // (control threshold 14, vespers capped).
+  prometheus: { dangerScale: 0.5 },
+  unleasher: { dangerScale: 0.5 },
+};
 
 /**
  * A greedy strategy that prices every option in money, using only its view,

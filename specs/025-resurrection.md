@@ -38,7 +38,7 @@ When a monster is created, a control chain begins with its creator and continues
 - **Try to subdue.** The player makes a control roll (below). If it fails, nothing else happens: no suspicion is added, and the chain moves to the next player. If it succeeds, the monster is destroyed: no Creature exists, nothing is recorded as a stable transition, and the subduer gains nothing. Then suspicion rises by 1, attributed to the subduing player; the monster is already destroyed, so if this forms the mob, the Inquisitor wins as usual. Otherwise the chain ends, and resolution continues with the next attempt.
 - **Decline.** The player does not try. Suspicion rises by 2, attributed to the declining player, and the chain moves to the next player. This applies to the creator as well.
 
-**Ruling: control rolls.** A control roll is a fair d20 plus the player's control science (spec 023): one fixed modifier or die per card, in alphabetical order of type ID. It succeeds if the score is 20 or more. Body parts never modify control. Every die, modifier, score and outcome is logged publicly.
+**Ruling: control rolls.** A control roll is a fair d20 plus the player's control science (spec 023): one fixed modifier or die per card, in alphabetical order of type ID. It succeeds if the score is 14 or more. Body parts never modify control. Every die, modifier, score and outcome is logged publicly.
 
 If the chain gets back to the creator without anyone subduing the monster, it is unleashed, and the game ends immediately with an Unleasher victory or a collective defeat (spec 020). No later attempt is resolved.
 

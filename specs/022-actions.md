@@ -38,7 +38,7 @@ Scientists and Igors may take every action, with two exceptions: **Garrison the 
 | sell | Sell parts | Back alley | 2/3 | Discard exactly 2 chosen body parts. Gain 7 money. Suspicion +1. |
 | experiment | Conduct experiments | Private laboratory | 2/3 | Discard exactly 2 chosen body parts. Draw 2 science cards from the deck and keep both. Suspicion +1. |
 | graves | Rob graves | Graveyard | 2/3 | Draw 2 body parts. Suspicion +1. |
-| vespers | Attend vespers | Chapel | unlimited | Suspicion −1, minimum 0. Only legal while suspicion is above 0. |
+| vespers | Attend vespers | Chapel | 2/3 | Suspicion −1, minimum 0. Only legal while suspicion is above 0. |
 | rest | Rest | Home | 1 | The player goes first next round (spec 021). |
 
 ## Suspicion from actions
@@ -57,7 +57,7 @@ A night action that raises suspicion has a configured `suspicion` amount, a non-
 
 **Charity.** An action buys 1 to a configured maximum of units, default 1, each at the configured price and reduction; never more than the player can afford or than it takes to reach 0. With a maximum above 1, the player chooses `units` (spec 011).
 
-**Vespers.** A low-value fallback: free, unlimited, and open to any worker. Parish Benefactor does not affect it.
+**Vespers.** Free and open to any worker. Parish Benefactor does not affect it.
 
 **Hire.** **Ruling:** a hired Igor can act at once, by day or that night, and may itself hire.
 

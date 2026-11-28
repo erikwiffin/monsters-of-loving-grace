@@ -57,7 +57,7 @@ export const DEFAULT_CONFIG = {
   control: {
     // A control roll succeeds on baseDie + control science >= threshold.
     baseDie: 20,
-    threshold: 20,
+    threshold: 14,
     declineSuspicion: 2,
     subdueSuspicion: 1,
   },
@@ -77,7 +77,7 @@ export const DEFAULT_CONFIG = {
     sell: { phase: 'night', name: 'Sell parts', location: 'Back alley', capacity: { 3: 2, 5: 3 }, igor: true, gain: 7, parts: 2, suspicion: 1 },
     experiment: { phase: 'night', name: 'Conduct experiments', location: 'Private laboratory', capacity: { 3: 2, 5: 3 }, igor: true, parts: 2, cards: 2, suspicion: 1 },
     graves: { phase: 'night', name: 'Rob graves', location: 'Graveyard', capacity: { 3: 2, 5: 3 }, igor: true, parts: 2, suspicion: 1 },
-    vespers: { phase: 'night', name: 'Attend vespers', location: 'Chapel', capacity: null, igor: true, reduction: 1 },
+    vespers: { phase: 'night', name: 'Attend vespers', location: 'Chapel', capacity: { 3: 2, 5: 3 }, igor: true, reduction: 1 },
     rest: { phase: 'night', name: 'Rest', location: 'Home', capacity: 1, igor: true },
   },
   partTypes: {
