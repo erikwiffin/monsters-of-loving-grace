@@ -102,6 +102,9 @@ export const DEFAULT_WEIGHTS = {
   // Seeing a rival's objective. The heuristic doesn't yet act on what it
   // sees, so this is small: it mostly weighs the suspicion.
   lettersValue: 0.5,
+  // Keeping from rivals a card that unlocks a space raising suspicion: per
+  // point it raises. Any rival may be the Inquisitor, who uses it at will.
+  denyRousing: 8, // 8 brought the Inquisitor with Purloined Letters in the market from 0.51 to 0.28 (0.25 without the card)
 };
 
 /**
@@ -204,7 +207,9 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // Taking a card from the market also keeps it from rivals: worth what
       // that card would cost this player in a rival's hands.
       const deny = {};
-      for (const t of Object.keys(cfg.science)) deny[t] = Math.max(0, scienceWorth(cfg, t, objective).harm) * W.denyScale;
+      // Suspicion a card's unlocked spaces raise per use.
+      const rousing = (t) => cfg.science[t].effects.filter((e) => e.kind === 'unlockAction').reduce((a, e) => a + ((cfg.actions[e.action] || {}).suspicion || 0), 0);
+      for (const t of Object.keys(cfg.science)) deny[t] = Math.max(0, scienceWorth(cfg, t, objective).harm) * W.denyScale + (wantsSuspicion ? 0 : rousing(t) * W.denyRousing);
       // Publishing: what every rival gaining each card is worth to this role.
       const pubValue = (t) => publishWorth(cfg, t, objective, W.publishPrice) * W.publishScale;
       // A card worth publishing is also worth gaining, to give it to the table.
@@ -254,6 +259,20 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         let best = legal[0];
         for (const c of legal) if (value(c) > value(best)) best = c;
         return report('pick', legal.map((c) => ({ command: c, score: value(c), parts: { gain: value(c) } })), best);
+      }
+      if (view.reroll) {
+        // A failed roll (spec 025): reroll the dice that give the best chance
+        // of success, keeping the rest; an Unleasher wanting a monster keeps all.
+        const k = view.reroll;
+        const fixed = k.fixed.reduce((a, f) => a + f.amount, 0);
+        const chance = (c) => {
+          const kept = k.dice.reduce((a, d, i) => a + (c.dice.includes(i) ? 0 : d.value), fixed);
+          return chanceAtLeast(c.dice.map((i) => ({ op: 'die', die: k.dice[i].die, sign: k.dice[i].sign })), k.threshold - kept);
+        };
+        const want = k.purpose === 'humanity' && wantsMonster ? -1 : 1;
+        let best = legal[0];
+        for (const c of legal) if (want * chance(c) > want * chance(best)) best = c;
+        return report('reroll', legal.map((c) => ({ command: c, score: chance(c), parts: { chance: chance(c) } })), best);
       }
       if (view.phase === 'resolution' && view.control) {
         // A monster is loose in the control chain (spec 025). A failed try costs

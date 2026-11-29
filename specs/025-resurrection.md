@@ -18,7 +18,7 @@ Each attempt is one Humanity roll. **Humanity** asks whether the Creature has a 
 2. Score = the base die + the signed results of the other dice.
 3. The roll succeeds if the score is at least the Humanity threshold, 20.
 
-With no other dice, a natural 20 succeeds, so every attempt has a chance. Negative dice can make success impossible. Scores are not clamped. There are no automatic results on a natural 1 or 20, and no rerolls or player choices during the roll. Humanity science counts as held when the attempt resolves.
+With no other dice, a natural 20 succeeds, so every attempt has a chance. Negative dice can make success impossible. Scores are not clamped. There are no automatic results on a natural 1 or 20. **Ruling:** the one player choice is Second Spark (spec 023): when its holder's roll fails, they may reroll any of its dice once, with `REROLL_DICE`, keeping the rest; the new score stands. Humanity science counts as held when the attempt resolves.
 
 Dice are rolled automatically in a fixed order: the base die first, then parts in slot order, then science in alphabetical order of type ID, one roll per card held. Every raw die roll is logged with its source, size and sign, together with the Vitality total and its sources, the threshold, the final score and the outcome.
 
@@ -46,4 +46,4 @@ If the chain gets back to the creator without anyone subduing the monster, it is
 
 ## Odds estimate
 
-The engine computes, without consuming randomness, the Vitality total of any full set of parts in a player's hand and the exact chance of its Humanity roll succeeding with the player's current science, and the same for a prepared body. Subduing depends on decisions, so it is not estimated, but the engine gives each player's public control-roll success chance. The browser shows these odds when choosing a body, on every prepared body, on player panels and in the subdue dialog.
+The engine computes, without consuming randomness, the Vitality total of any full set of parts in a player's hand and the exact chance of its Humanity roll succeeding with the player's current science, and the same for a prepared body. With a reroll, the chance assumes the best reroll; where that is too costly to compute exactly, it is the chance of rerolling every die, a lower bound, and is marked so. Subduing depends on decisions, so it is not estimated, but the engine gives each player's public control-roll success chance. The browser shows these odds when choosing a body, on every prepared body, on player panels and in the subdue dialog.

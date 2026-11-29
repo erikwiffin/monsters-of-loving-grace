@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createGame, dispatch, enumerateLegalCommands, getPlayerView, getPublicView, replay, getReplayRecord, serialize, deserialize,
+  createGame, dispatch, enumerateLegalCommands, estimateResurrection, getPlayerView, getPublicView, replay, getReplayRecord, serialize, deserialize,
 } from '../src/engine/index.js';
 import { runGame } from '../src/sim/runner.js';
 
@@ -144,4 +144,48 @@ test('Purloined Letters unlocks Steal letters: see one other objective privately
   assert.ok(enumerateLegalCommands(s, pid).some((c) => c.actionId === 'letters'));
   assert.equal(serialize(replay(getReplayRecord(s))), serialize(s));
   playsLegally('purloined');
+});
+
+// A game at its first resolution with p1 prepared, and the given science granted.
+function preparedGame(seed, science = []) {
+  let s = createGame({ grantedScience: { p1: science } }, seed);
+  s = passAllUntil(s, (x) => x.phase === 'night' && x.activePlayerId === 'p1');
+  const ids = give(s, 'p1', ['labourer_arm', 'labourer_arm', 'athlete_leg', 'athlete_leg', 'robust_chest', 'ordinary_head']);
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: 'p1', workerId: 'scientist-p1', actionId: 'prepare', choices: { partIds: ids } });
+  return passAllUntil(s, (x) => x.phase !== 'night');
+}
+
+test('Second Spark: a failed Humanity roll may be rerolled once, any dice; the odds count it', () => {
+  // Find a seed whose roll fails, so the reroll is offered.
+  let s; let seed = 0;
+  do s = preparedGame(`spark-${seed++}`, ['spark']); while (!s.reroll && seed < 50);
+  assert.ok(s.reroll, 'a failed roll is offered a reroll');
+  assert.equal(s.activePlayerId, 'p1');
+  assert.equal(s.reroll.purpose, 'humanity');
+  assert.ok(s.reroll.score < 20);
+  assert.deepEqual(enumerateLegalCommands(s, 'p1').map((c) => c.type), ['REROLL_DICE', 'REROLL_DICE']);
+  assert.equal(dispatch(s, { type: 'SUBDUE_MONSTER', playerId: 'p1', subdue: true }).error.code, 'REROLL_PENDING');
+  assert.equal(dispatch(s, { type: 'REROLL_DICE', playerId: 'p1', dice: [3] }).error.code, 'INVALID_TARGET');
+  const before = s.reroll.dice[0].result;
+  s = ok(s, { type: 'REROLL_DICE', playerId: 'p1', dice: [0] });
+  assert.ok(!s.reroll);
+  const rolled = s.events.filter((e) => e.type === 'RESURRECTION_ROLLED').at(-1);
+  assert.equal(rolled.humanity.dice[0].rerolledFrom, before);
+  assert.equal(rolled.humanity.score, rolled.humanity.dice[0].result);
+  assert.equal(s.resurrections.length + (s.control ? 1 : 0), 1);
+  // Without the card, nothing is offered.
+  const plain = preparedGame(`spark-${seed - 1}`);
+  assert.ok(!plain.reroll);
+  // The odds count the best reroll: the body's d20 alone needs a 20 (1 in 20);
+  // rerolling it after a failure gives 1 − (19/20)², exactly.
+  const odds = (sci) => {
+    let g = createGame({ grantedScience: { p1: sci } }, 'odds');
+    give(g, 'p1', ['labourer_arm', 'labourer_arm', 'athlete_leg', 'athlete_leg', 'robust_chest', 'ordinary_head']);
+    return estimateResurrection(g, 'p1', player(g, 'p1').hand.map((x) => x.id));
+  };
+  assert.ok(Math.abs(odds([]).pStable - 1 / 20) < 1e-9);
+  const r = odds(['spark']);
+  assert.ok(Math.abs(r.pStable - (1 - (19 / 20) ** 2)) < 1e-9);
+  assert.deepEqual(r.reroll, { withoutReroll: odds([]).pStable, exact: true });
+  playsLegally('spark');
 });

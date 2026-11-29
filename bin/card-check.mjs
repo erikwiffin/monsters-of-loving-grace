@@ -9,6 +9,7 @@
 // seat's baseline win rate, measures what the card is worth.
 // Usage: node bin/card-check.mjs --card <type> [--games 400] [--players 5]
 //        [--policy heuristic] [--max-rounds 60] [--config overrides.json]
+//        [--weights '{"denyRousing":6}'] heuristic weights for every seat
 import { readFileSync } from 'node:fs';
 import { runGames } from '../src/sim/parallel.js';
 import { resolveConfig } from '../src/engine/index.js';
@@ -26,7 +27,9 @@ if (!card || args.includes('--help')) {
 const games = Number(opt('games', 400));
 const players = Number(opt('players', 5));
 const policySpec = opt('policy', 'heuristic');
-const policies = policySpec.includes(',') ? policySpec.split(',') : policySpec;
+const weights = opt('weights') ? JSON.parse(opt('weights')) : null;
+// --weights '{...}': heuristic weight overrides for every seat (spec 016).
+const policies = weights ? { policy: policySpec, options: { weights } } : policySpec.includes(',') ? policySpec.split(',') : policySpec;
 const base = { playerCount: players, ...(opt('config') ? JSON.parse(readFileSync(opt('config'), 'utf8')) : {}) };
 const cfg = resolveConfig(base);
 if (!cfg.science[card]) { console.error(`Unknown science type ${card}.`); process.exit(1); }

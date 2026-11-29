@@ -73,6 +73,7 @@ export function summarizeView(view, recent = []) {
   if ((view.prepared || []).length) lines.push(`Prepared to resurrect tonight: ${view.prepared.join(', ')}.`);
   if (view.control) lines.push(`A monster made by ${view.control.creatorId} is loose; you decide now whether to try to subdue it. Players after you who could still subdue it: ${view.control.upcoming.join(', ') || 'none'}.`);
   if (view.pendingPublish) lines.push(`You just gained ${view.pendingPublish.cardIds.map((id) => cfg.science[me.science.find((k) => k.id === id).type].name).join(' and ')}. Choose which, if any, to publish: a published card applies to every player, you included.`);
+  if (view.reroll) lines.push(`Your ${view.reroll.purpose} roll scored ${view.reroll.score}, short of ${view.reroll.threshold}. You may reroll any of its dice once: ${view.reroll.dice.map((d, i) => `#${i} d${d.die}${d.sign < 0 ? ' (negative)' : ''} rolled ${d.result}`).join('; ')}.`);
   if (view.pendingPick) lines.push(`Your specimens: ${view.pendingPick.parts.map((x) => `${x.id} ${variantName(cfg, x.variantId)}`).join('; ')}. Keep one.`);
   if (recent.length) lines.push(`Your recent moves: ${recent.map((r) => `${r.move} (${r.reason})`).join(' | ')}`);
   return lines.join('\n');
@@ -83,6 +84,7 @@ export function describeMove(view, cmd) {
   const cfg = view.config;
   if (cmd.type === 'PASS_TURN') return 'Pass for the rest of this phase.';
   if (cmd.type === 'SUBDUE_MONSTER') return cmd.subdue ? 'Try to subdue the monster.' : 'Decline to subdue the monster.';
+  if (cmd.type === 'REROLL_DICE') return cmd.dice.length ? `Reroll dice ${cmd.dice.map((i) => `#${i}`).join(', ')}.` : 'Keep the roll as it is.';
   if (cmd.type === 'PICK_PART') {
     const x = view.pendingPick.parts.find((y) => y.id === cmd.partId);
     return `Keep ${variantName(cfg, x.variantId)}.`;
@@ -102,6 +104,7 @@ export function describeMove(view, cmd) {
   if (c.researchCardId) detail = `: ${cfg.science[view.market.find((k) => k.id === c.researchCardId).type].name}`;
   if (c.partIds) detail = `: ${c.partIds.map(partName).join(', ')}`;
   if (c.units) detail = `: ${c.units} unit(s)`;
+  if (c.targetPlayerId) detail = `: ${c.targetPlayerId}`;
   return `${cmd.workerId.startsWith('scientist') ? 'Scientist' : 'Igor'} → ${def.name}${detail}.`;
 }
 

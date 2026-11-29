@@ -104,6 +104,8 @@ export function describeEvent(e, ctx) {
     case 'CREATURE_UNLEASHED': return `${n(e.playerId)}'s monster is <b class="danger">UNLEASHED</b>!`;
     case 'DAWN_CHECK': return e.stableTransitions.length ? `${e.stableTransitions.length} Creature(s) stabilized this round.` : null;
     case 'LETTERS_STOLEN': return `${n(e.playerId)} reads ${n(e.targetId)}'s stolen letters, and learns their secret objective.`;
+    case 'REROLL_OFFERED': return `${n(e.playerId)}'s ${e.purpose === 'humanity' ? 'Humanity' : 'control'} roll fails (${e.score}/${e.threshold}), but they may reroll.`;
+    case 'DICE_REROLLED': return e.indices.length ? `${n(e.playerId)} rerolls ${e.indices.length} ${e.indices.length === 1 ? 'die' : 'dice'}: ${e.before} → <b>${e.score}</b> vs ${e.threshold}+ ${e.score >= e.threshold ? '✓' : '✗'}.` : `${n(e.playerId)} keeps the roll.`;
     case 'WORKER_DESTROYED': return `${n(e.playerId)}'s Igor is taken apart on the dissecting table.`;
     case 'WORKER_ACTIVATED': return `${n(e.playerId)}'s new Igor reports for duty.`;
     case 'MOB_FORMED': return e.overwhelmed ? '<b class="danger">The villagers form a mob — but the monster tears through it!</b>' : '<b class="danger">The villagers form a mob!</b>';

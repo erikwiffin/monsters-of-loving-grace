@@ -189,7 +189,7 @@ function oddsLine(o) {
   if (!o) return '';
   return `<div class="odds" title="Vitality total, and exact Humanity odds with the player's science">
     <span>Vitality ${o.vitality.total}/${o.vitality.threshold}</span>
-    <span class="o-stable">Stable ${pct(o.pStable)}</span><span class="o-unleash">Monster ${pct(o.pMonster)}</span>
+    <span class="o-stable">Stable ${o.reroll && !o.reroll.exact ? 'at least ' : ''}${pct(o.pStable)}${o.reroll ? ' with the reroll' : ''}</span><span class="o-unleash">Monster ${pct(o.pMonster)}</span>
   </div>`;
 }
 
@@ -404,6 +404,18 @@ function publishFlow() {
     '<button class="big" data-act="publish">Confirm</button>');
 }
 
+// A failed roll with a reroll card: choose any dice to reroll, once (public).
+function rerollFlow() {
+  const s = ui.state;
+  const cfg = s.config;
+  const k = s.reroll;
+  const boxes = k.dice.map((d, i) => `<label class="opt"><input type="checkbox" name="reroll" value="${i}"> ${esc(sourceLabel(cfg, d.source))}: ${d.source.kind === 'base' ? '' : d.sign < 0 ? '−' : '+'}d${d.die} rolled <b>${d.result}</b></label>`).join('');
+  const what = k.purpose === 'humanity' ? 'Humanity roll' : 'control roll';
+  return modal(`Reroll your ${what}?`,
+    `<p>Your ${what} scored <b>${k.score}</b>; it needs ${k.threshold}. You may reroll any of its dice once, keeping the rest. The new results stand.</p><div class="opts">${boxes}</div>`,
+    '<button class="big ghost" data-act="reroll" data-keep="1">Keep the roll</button><button class="big" data-act="reroll">Reroll selected</button>');
+}
+
 // Subduing is a public decision, so there is no pass-the-device screen.
 function subdueFlow() {
   const view = E.getPublicView(ui.state, { includeEvents: false });
@@ -429,10 +441,12 @@ function reportOverlay(rep) {
       const v = e.vitality;
       const vit = v.sources.map((x) => `<li>${esc(sourceLabel(cfg, x.source))}: ${x.amount >= 0 ? '+' : '−'}${Math.abs(x.amount)}</li>`).join('');
       const h = e.humanity;
-      const dice = h.dice.map((d) => `<li>${esc(sourceLabel(cfg, d.source))}: ${d.source.kind === 'base' ? '' : d.sign < 0 ? '−' : '+'}d${d.die} → <b>${d.sign < 0 ? '−' : ''}${d.result}</b></li>`).join('');
+      const dice = h.dice.map((d) => `<li>${esc(sourceLabel(cfg, d.source))}: ${d.source.kind === 'base' ? '' : d.sign < 0 ? '−' : '+'}d${d.die} → <b>${d.sign < 0 ? '−' : ''}${d.result}</b>${d.rerolledFrom !== undefined ? ` <small class="muted">(rerolled from ${d.rerolledFrom})</small>` : ''}</li>`).join('');
       const rows = `<div class="attr ok"><h4>Vitality <span>${v.total} vs ${v.threshold}+ ✓</span></h4><ul>${vit || '<li class="muted">no modifiers</li>'}</ul></div>`
         + `<div class="attr ${h.success ? 'ok' : 'no'}"><h4>Humanity <span>${h.score} vs ${h.threshold}+ ${h.success ? '✓' : '✗'}</span></h4><ul>${dice}</ul></div>`;
       blocks.push(`<div class="attempt"><h3><span class="pc pc-${c.seat(e.playerId)}">${esc(c.name(e.playerId))}</span></h3><div class="attrs">${rows}</div>`);
+    } else if (e.type === 'REROLL_OFFERED' && e.purpose === 'humanity') {
+      blocks.push(`<p class="outcome minor">${esc(c.name(e.playerId))}'s Humanity roll fails at ${e.score} of ${e.threshold}, but a reroll is possible…</p>`);
     } else if (e.type === 'CREATURE_STABILIZED') {
       blocks.push(`<p class="outcome stable">It lives — a stable, ${esc(e.disposition.replace(/_/g, ' '))} Creature!</p></div>`);
     } else if (e.type === 'MONSTER_CREATED') {
@@ -653,6 +667,7 @@ function render() {
       const rep = pendingReport();
       if (rep) forced = reportOverlay(rep);
       else if (s.result && !ui.hideGameOver && !ui.modal) forced = gameOverOverlay();
+      else if (s.reroll && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = rerollFlow();
       else if (s.phase === 'resolution' && s.control && !aiKind(s.activePlayerId) && !ui.modal) forced = subdueFlow();
       else if (s.pendingPick && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = pickFlow();
       else if (s.pendingPublish && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = publishFlow();
@@ -779,6 +794,12 @@ const handlers = {
     const s = ui.state;
     const cardIds = [...root.querySelectorAll('input[name=publish]:checked')].map((x) => x.value);
     act({ type: 'PUBLISH_SCIENCE', playerId: s.activePlayerId, cardIds });
+    render();
+  },
+  reroll(el) {
+    const s = ui.state;
+    const dice = el.dataset.keep ? [] : [...root.querySelectorAll('input[name=reroll]:checked')].map((x) => Number(x.value));
+    act({ type: 'REROLL_DICE', playerId: s.activePlayerId, dice });
     render();
   },
   subdue(el) {

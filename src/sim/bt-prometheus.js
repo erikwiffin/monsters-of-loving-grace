@@ -270,7 +270,7 @@ export function btPrometheusPolicy(seed = 'bt-prometheus', { trace = null, param
     decide(input) {
       const { view, legal } = input;
       // Publishing new science is priced the same way as the heuristic does it.
-      if (view.private.objective !== 'prometheus' || view.pendingPublish) return fallback.decide(input);
+      if (view.private.objective !== 'prometheus' || view.pendingPublish || view.reroll) return fallback.decide(input);
       const bb = buildBlackboard(view, legal, P);
       if (trace) bb.trace = [];
       prometheusTree.tick(bb);

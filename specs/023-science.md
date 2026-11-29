@@ -33,10 +33,11 @@ Every science card is one of four kinds. Each kind has a strong identity, and th
 | neurology | Neural Conditioning | Other | 1 | The holder may try to subdue their *own* monster without a garrisoned Igor (spec 025) |
 | retainers | Loyal Retainers | Other | 1 | The holder may employ one more Igor: four by default (spec 021) |
 | purloined | Purloined Letters | Other | 1 | Unlocks Steal letters for the holder (spec 022) |
+| spark | Second Spark | Other | 1 | When the holder's Humanity roll fails, they may reroll any of its dice once (spec 025) |
 | subject | Willing Subject | Other | 1 | Unlocks Sacrifice an Igor for the holder (spec 022) |
 | contacts | Resurrectionist Contacts | Other | 1 | Buy specimens draws 1 more body part for the holder: 4 by default (spec 022) |
 
-The deck holds 35 cards. Effects are defined as data (spec 010), not scripts, and every copy count is configuration. A type with no cards in the deck is never seen.
+The deck holds 36 cards. Effects are defined as data (spec 010), not scripts, and every copy count is configuration. A type with no cards in the deck is never seen.
 
 ## Market and deck
 

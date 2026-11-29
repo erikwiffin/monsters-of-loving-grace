@@ -30,7 +30,7 @@ export function effectMean(e) {
 /** Units of an effect: mean points, uses, or its amount. */
 export function effectUnits(e) {
   if (e.kind === 'resurrection' || e.kind === 'control') return effectMean(e);
-  if (e.kind === 'subdueOwn') return 1;
+  if (e.kind === 'subdueOwn' || e.kind.startsWith('reroll')) return 1;
   return e.amount ?? 1;
 }
 
@@ -59,6 +59,8 @@ export const EFFECT_IMPACT = {
   igorLimit: { money: 3 },
   // A new action space: about as much as a few nights' work.
   unlockAction: { money: 2 },
+  // A second chance at a failed Humanity roll: about two points of Humanity.
+  rerollHumanity: { humanity: 2 },
 };
 
 /** Layer 2: what one unit of each quantity is worth to a role itself. */

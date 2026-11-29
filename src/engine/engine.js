@@ -100,7 +100,7 @@ function validateConfig(cfg) {
       if (e.kind === 'resurrection') validateResurrectionEffect(e, `science ${id}`, true);
       else if (e.kind === 'control') validateControlEffect(e, `science ${id}`);
       else if (e.kind === 'unlockAction') { if (!cfg.actions[e.action] || !cfg.actions[e.action].unlock) throw new Error(`science ${id}: unlockAction must name an action marked unlock`); }
-      else if (e.kind !== 'subdueOwn' && !(Number.isInteger(e.amount) && e.amount > 0)) throw new Error(`science ${id}: amount must be a positive integer`);
+      else if (e.kind !== 'subdueOwn' && !REROLL_KINDS.has(e.kind) && !(Number.isInteger(e.amount) && e.amount > 0)) throw new Error(`science ${id}: amount must be a positive integer`);
     }
   }
   for (const [id, a] of Object.entries(cfg.actions)) {
@@ -122,7 +122,9 @@ function validateConfig(cfg) {
 }
 
 // Science effect kinds (spec 023). Every effect is positive.
-const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus', 'igorLimit', 'unlockAction']);
+// Rerolls: after a failed roll of that kind, the holder may reroll any of its dice once (spec 025).
+const REROLL_KINDS = new Set(['rerollHumanity']);
+const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus', 'igorLimit', 'unlockAction', 'rerollHumanity']);
 
 /** Vitality is a whole number; Humanity is a die. Science effects must be positive. */
 function validateResurrectionEffect(e, where, positive) {
@@ -989,6 +991,7 @@ function advance(s) {
     } else if (s.phase === 'resolution') {
       // Attempts resolve in initiative order; a monster pauses resolution
       // while players decide, one at a time, whether to subdue it.
+      if (s.reroll) { s.activePlayerId = s.reroll.playerId; return; }
       if (s.control) {
         const pid = nextController(s);
         if (pid) { s.activePlayerId = pid; return; }
@@ -1068,8 +1071,38 @@ function resurrect(s, pid) {
   acc.dice.push({ source: { kind: 'base' }, die: rc.baseDie, sign: 1, result: base, value: base });
   rollEffects(s, humanityEffects(s, pid, body), acc);
   const score = acc.dice.reduce((a, d) => a + d.value, 0);
-  const humanity = { dice: acc.dice, threshold: rc.thresholds.humanity, score, success: score >= rc.thresholds.humanity };
+  const threshold = rc.thresholds.humanity;
   for (const d of acc.dice) emit(s, 'DIE_ROLLED', { playerId: pid, purpose: 'resurrection', attribute: 'humanity', source: d.source, die: d.die, sign: d.sign, result: d.result });
+  // A failed roll may be rerolled with science: resolution waits for the choice.
+  if (score < threshold && hasAbility(s, pid, 'rerollHumanity')) {
+    s.reroll = { playerId: pid, purpose: 'humanity', dice: acc.dice, fixed: [], score, threshold, vitality, consumed };
+    emit(s, 'REROLL_OFFERED', { playerId: pid, purpose: 'humanity', dice: clone(acc.dice), score, threshold });
+    return;
+  }
+  finishResurrection(s, pid, vitality, acc.dice, consumed);
+}
+
+/** Rerolls the chosen dice of a pending roll, then finishes it (spec 025). */
+function applyReroll(s, pid, indices) {
+  const k = s.reroll;
+  delete s.reroll;
+  const dice = k.dice.map((d) => ({ ...d }));
+  for (const i of [...indices].sort((a, b) => a - b)) {
+    const d = dice[i];
+    const result = rollDie(s.rng, d.die);
+    dice[i] = { ...d, result, value: d.sign * result, rerolledFrom: d.result };
+    emit(s, 'DIE_ROLLED', { playerId: pid, purpose: k.purpose === 'humanity' ? 'resurrection' : 'control', ...(k.purpose === 'humanity' ? { attribute: 'humanity' } : {}), source: d.source, die: d.die, sign: d.sign, result, reroll: true });
+  }
+  const score = dice.reduce((a, d) => a + d.value, 0) + k.fixed.reduce((a, f) => a + f.amount, 0);
+  emit(s, 'DICE_REROLLED', { playerId: pid, purpose: k.purpose, indices: [...indices], before: k.score, score, threshold: k.threshold });
+  if (k.purpose === 'humanity') finishResurrection(s, pid, k.vitality, dice, k.consumed);
+}
+
+function finishResurrection(s, pid, vitality, dice, consumed) {
+  const p = getPlayer(s, pid);
+  const rc = s.config.resurrection;
+  const score = dice.reduce((a, d) => a + d.value, 0);
+  const humanity = { dice, threshold: rc.thresholds.humanity, score, success: score >= rc.thresholds.humanity };
   emit(s, 'RESURRECTION_ROLLED', { playerId: pid, vitality: clone(vitality), humanity: clone(humanity) });
   discardParts(s, p, consumed, 'resurrection');
   const record = {
@@ -1229,13 +1262,74 @@ export function estimateResurrection(s, pid, partIds = null) {
   const rc = s.config.resurrection;
   const total = vitalitySources(s, pid, body).reduce((a, x) => a + x.amount, 0);
   const effects = [{ op: 'die', die: rc.baseDie, sign: 1 }, ...humanityEffects(s, pid, body).map((x) => x.e)];
-  const pStable = successChance(effects, rc.thresholds.humanity);
+  const once = successChance(effects, rc.thresholds.humanity);
+  const reroll = hasAbility(s, pid, 'rerollHumanity') ? rerollChance(effects, rc.thresholds.humanity) : null;
+  const pStable = reroll ? reroll.p : once;
   return {
     vitality: { total, threshold: rc.thresholds.vitality, ok: total >= rc.thresholds.vitality },
     humanity: { threshold: rc.thresholds.humanity, success: pStable },
     pStable,
     pMonster: 1 - pStable,
+    // With a reroll card: the chance without the reroll, and whether pStable is exact.
+    ...(reroll ? { reroll: { withoutReroll: once, exact: reroll.exact } } : {}),
   };
+}
+
+/** The best chance of any set of the dice, rerolled, reaching `need` with the rest kept: cached. */
+const rerollCache = new Map();
+
+/**
+ * Chance that a roll reaches `threshold` when, after a failure, the roller
+ * rerolls the best set of dice once (spec 025). Exact when the outcomes are
+ * few enough to enumerate; otherwise the chance of rerolling every die, a
+ * lower bound. Returns { p, exact }. Pure: consumes no RNG.
+ */
+function rerollChance(effects, threshold) {
+  let key = `R${threshold}`;
+  for (const e of effects) key += `|${e.op},${e.die},${e.sign},${e.amount}`;
+  const hit = rerollCache.get(key);
+  if (hit) return hit;
+  const once = successChance(effects, threshold);
+  const dice = effects.filter((e) => e.op === 'die');
+  const fixed = effects.filter((e) => e.op === 'fixed').reduce((a, e) => a + e.amount, 0);
+  const outcomes = dice.reduce((a, e) => a * e.die, 1);
+  let out;
+  if (outcomes * (1 << dice.length) > 3e6) {
+    out = { p: 1 - (1 - once) ** 2, exact: false };
+  } else {
+    // For each failing outcome, the best subset to reroll.
+    const memo = new Map();
+    const best = (mask, need) => {
+      const k = `${mask}:${need}`;
+      let v = memo.get(k);
+      if (v === undefined) { v = successChance(dice.filter((_, i) => mask & (1 << i)), need); memo.set(k, v); }
+      return v;
+    };
+    const values = new Array(dice.length);
+    let p = once;
+    const rec = (i, pr) => {
+      if (i === dice.length) {
+        const sum = values.reduce((a, v) => a + v, 0) + fixed;
+        if (sum >= threshold) return;
+        let top = 0;
+        for (let mask = 1; mask < 1 << dice.length; mask++) {
+          let kept = fixed;
+          for (let j = 0; j < dice.length; j++) if (!(mask & (1 << j))) kept += values[j];
+          top = Math.max(top, best(mask, threshold - kept));
+          if (top === 1) break;
+        }
+        p += pr * top;
+        return;
+      }
+      const e = dice[i];
+      for (let f = 1; f <= e.die; f++) { values[i] = e.sign * f; rec(i + 1, pr / e.die); }
+    };
+    rec(0, 1);
+    out = { p, exact: true };
+  }
+  if (rerollCache.size > 5000) rerollCache.clear();
+  rerollCache.set(key, out);
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -1274,6 +1368,7 @@ const COMMAND_FIELDS = {
   SUBDUE_MONSTER: { required: ['type', 'playerId', 'subdue'], optional: ['seq'] },
   PICK_PART: { required: ['type', 'playerId', 'partId'], optional: ['seq'] },
   PUBLISH_SCIENCE: { required: ['type', 'playerId', 'cardIds'], optional: ['seq'] },
+  REROLL_DICE: { required: ['type', 'playerId', 'dice'], optional: ['seq'] },
 };
 
 export const COMMAND_TYPES = Object.keys(COMMAND_FIELDS);
@@ -1295,6 +1390,14 @@ export function validateCommand(s, cmd) {
   if (!p) return err('UNKNOWN_PLAYER', `Unknown player ${cmd.playerId}.`);
   if (s.activePlayerId !== p.id) return err('NOT_YOUR_TURN', `It is ${s.activePlayerId}'s decision.`);
 
+  if (cmd.type === 'REROLL_DICE') {
+    const k = s.reroll;
+    if (!k) return err('WRONG_PHASE', 'There is no roll to reroll.');
+    if (!Array.isArray(cmd.dice) || new Set(cmd.dice).size !== cmd.dice.length) return err('INVALID_CHOICE', 'dice must be a list of distinct die indices.');
+    for (const i of cmd.dice) if (!Number.isInteger(i) || i < 0 || i >= k.dice.length) return err('INVALID_TARGET', `There is no die ${i}.`);
+    return null;
+  }
+  if (s.reroll) return err('REROLL_PENDING', 'Choose which dice to reroll first.');
   if (cmd.type === 'SUBDUE_MONSTER') {
     if (s.phase !== 'resolution' || !s.control) return err('WRONG_PHASE', 'There is no monster to subdue.');
     if (typeof cmd.subdue !== 'boolean') return err('INVALID_CHOICE', 'subdue must be a boolean.');
@@ -1363,6 +1466,8 @@ function applyCommand(s, cmd) {
     // Published cards leave the hand for the commons, where they apply to every player.
     publishScience(s, p, cmd.cardIds);
     s.pendingPublish = null;
+  } else if (cmd.type === 'REROLL_DICE') {
+    applyReroll(s, p.id, cmd.dice);
   } else if (cmd.type === 'SUBDUE_MONSTER') {
     if (cmd.subdue) attemptControl(s, p.id);
     else declineSubdue(s, p.id);
@@ -1411,6 +1516,9 @@ export function dispatch(state, command) {
  */
 export function getLegalCommands(s, pid) {
   if (s.result || s.activePlayerId !== pid) return [];
+  if (s.reroll) {
+    return [{ type: 'REROLL_DICE', playerId: pid, choiceConstraints: { dice: { type: 'subset', min: 0, max: s.reroll.dice.length, values: s.reroll.dice.map((_, i) => i) } } }];
+  }
   if (s.phase === 'resolution') {
     return [
       { type: 'SUBDUE_MONSTER', playerId: pid, subdue: true },
@@ -1466,6 +1574,19 @@ export function enumerateLegalCommands(s, pid, { dedupe = true } = {}) {
       // Drawn parts of the same variant are interchangeable.
       const v = s.pendingPick.parts.find((x) => x.id === t.partId).variantId;
       if (out.some((o) => o.type === 'PICK_PART' && s.pendingPick.parts.find((x) => x.id === o.partId).variantId === v)) continue;
+    }
+    if (t.type === 'REROLL_DICE') {
+      // Every subset of the dice; dice of the same size, sign and result are interchangeable.
+      const dice = s.reroll.dice;
+      const seen = new Set();
+      for (let mask = 0; mask < 1 << dice.length; mask++) {
+        const pick = dice.map((_, i) => i).filter((i) => mask & (1 << i));
+        const key = pick.map((i) => `${dice[i].die}:${dice[i].sign}:${dice[i].result}`).sort().join(',');
+        if (dedupe && seen.has(key)) continue;
+        seen.add(key);
+        out.push({ type: 'REROLL_DICE', playerId: pid, dice: pick });
+      }
+      continue;
     }
     if (t.type === 'PUBLISH_SCIENCE') {
       // Every subset of the new cards; cards of the same type are interchangeable.
@@ -1621,6 +1742,8 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     resolution: s.resolution ? { order: [...s.resolution.order], resolved: s.resolution.resolved } : null,
     pendingPick: s.pendingPick ? clone(s.pendingPick) : null,
     pendingPublish: s.pendingPublish ? clone(s.pendingPublish) : null,
+    // A failed roll waiting for its holder to choose dice to reroll (public).
+    reroll: s.reroll ? { playerId: s.reroll.playerId, purpose: s.reroll.purpose, dice: clone(s.reroll.dice), fixed: clone(s.reroll.fixed), score: s.reroll.score, threshold: s.reroll.threshold } : null,
     control: s.control ? {
       creatorId: s.control.creatorId, creatureId: s.control.creatureId, chain: [...s.control.chain], position: s.control.position,
       deciderId: s.control.chain[s.control.position] || null, decisions: clone(s.control.record.controlDecisions),

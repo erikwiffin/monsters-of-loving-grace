@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 23f34994 -->
+<!-- rules-fingerprint: 5aafdfd6 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -20,7 +20,7 @@ The print view prints everything except the dice and money.
 - **Action board**: one page with the 6 day spaces on the left and the 8 night spaces on the right. If a single space changes, reprint it and glue it over the old one.
 - **6 player sheets**, one per colour, each with six body slots and a summary of the rules.
 - **7 objective cards**: 3 Prometheus, 1 Visionary, 1 Inquisitor, 2 Unleashers.
-- **35 science cards** of 16 types (see *Science*).
+- **36 science cards** of 17 types (see *Science*).
 - **60 body-part cards** of 29 variants (see *Body parts*).
 - **Worker tiles**: per colour, 1 Scientist and 4 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
 - **Money (not printed)**: use coins, poker chips, or pencil and paper. Money is unlimited.
@@ -48,7 +48,7 @@ Everything is public except the objective cards and the order of the two decks: 
 1. **Seats.** Sit in a circle. Each player takes a colour, its player sheet, and its Scientist and 4 Igors.
 2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other Igors stay beside the sheet until hired. Each player takes **3 money**.
 3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the money.
-4. **Science.** Shuffle the 35 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
+4. **Science.** Shuffle the 36 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
 5. **Body parts.** Shuffle the 60 body-part cards into a face-down deck on the village board, leaving room for a discard pile beside it.
 6. **Objectives.** Build the objective deck for your player count, shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
 
@@ -184,7 +184,7 @@ The six parts stay on your sheet until resolution. They can't be sold, discarded
 
 When night ends, everyone who prepared announces it, then attempts resolve one at a time in initiative order, starting with the first player. If nobody prepared, skip to dawn.
 
-Each attempt is **one roll**: a **d20**, plus every Humanity die on the six parts and on your science cards. Positive dice are added, negative dice subtracted. **20 or more** succeeds. There are no automatic results on a natural 1 or 20, and no rerolls.
+Each attempt is **one roll**: a **d20**, plus every Humanity die on the six parts and on your science cards. Positive dice are added, negative dice subtracted. **20 or more** succeeds. There are no automatic results on a natural 1 or 20, and no rerolls, except with **Second Spark**: if your roll fails, you may pick up any of its dice, the d20 included, and roll them once more. Keep the rest; the new total stands.
 
 Either way, discard the six parts. Then:
 
