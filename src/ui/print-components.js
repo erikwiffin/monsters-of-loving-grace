@@ -9,16 +9,27 @@ export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 3;
 export const SEAT_COLOURS = ['#e03131', '#1971c2', '#e8590c', '#6741d9', '#2f9e44', '#c2255c'];
 export const SEAT_NAMES = ['Red', 'Blue', 'Orange', 'Violet', 'Green', 'Magenta'];
+// A shape per seat, so seats stay distinct when printed in black and white.
+export const SEAT_MARKS = ['circle', 'square', 'triangle', 'diamond', 'star', 'cross'];
 
-/** Items per printed page for each layout. 'flow' pages break naturally. */
+/** Printable page height in millimetres: fits US Letter and A4 with 7 mm margins. */
+export const PAGE_HEIGHT = 264;
+
+/**
+ * Grid layouts: columns and row height in millimetres. Blocks of different
+ * layouts stack on one page while they fit. 'flow' pages break naturally.
+ * 'byColumn' layouts place each item in its component's column (day left,
+ * night right), so their height is set by the longer column.
+ */
 export const LAYOUTS = {
-  flow: { perPage: null },
-  sheet: { perPage: 1 },
-  actions: { perPage: 12 }, // day in the left column, night in the right
-  card: { perPage: 9 },
-  part: { perPage: 36 },
-  worker: { perPage: 24 },
-  token: { perPage: 70 },
+  flow: null,
+  sheet: { cols: 1, rowHeight: 264 },
+  half: { cols: 1, rowHeight: 132 },
+  actions: { cols: 2, rowHeight: 44, byColumn: true },
+  card: { cols: 3, rowHeight: 88 },
+  part: { cols: 6, rowHeight: 42 },
+  worker: { cols: 4, rowHeight: 38 },
+  token: { cols: 7, rowHeight: 26 },
 };
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -77,6 +88,17 @@ function slotsHtml(cfg, id) {
   return `<div class="pp-slots">${slots.join('')}</div>`;
 }
 
+const MARK_PATHS = {
+  circle: '<circle cx="10" cy="10" r="8"/>',
+  square: '<rect x="2.5" y="2.5" width="15" height="15"/>',
+  triangle: '<path d="M10 1.5 L18.5 17.5 H1.5 Z"/>',
+  diamond: '<path d="M10 1 L19 10 L10 19 L1 10 Z"/>',
+  star: '<path d="M10 1 L12.6 7.2 L19.3 7.6 L14.2 11.9 L15.8 18.5 L10 15 L4.2 18.5 L5.8 11.9 L0.7 7.6 L7.4 7.2 Z"/>',
+  cross: '<path d="M7 1.5 H13 V7 H18.5 V13 H13 V18.5 H7 V13 H1.5 V7 H7 Z"/>',
+};
+/** The seat's shape, filled with currentColor. */
+export const seatMark = (seat) => `<svg class="pp-mark" viewBox="0 0 20 20" aria-label="${SEAT_MARKS[seat]}">${MARK_PATHS[SEAT_MARKS[seat]]}</svg>`;
+
 const brand = '<span class="pp-brand">Monsters of Loving Grace</span>';
 
 // ---------------------------------------------------------------------------
@@ -124,30 +146,25 @@ function playerSheet(cfg, seat) {
   const c = cfg.control;
   const night = Object.values(cfg.actions).filter((a) => a.phase === 'night' && a.suspicion).map((a) => a.name);
   return `<div class="pp-player" style="--seat:${SEAT_COLOURS[seat]}">
-    <h2>${brand}<span>${SEAT_NAMES[seat]} scientist</span></h2>
+    <h2>${brand}<span>${seatMark(seat)} ${SEAT_NAMES[seat]} scientist</span></h2>
     <div class="pp-player-top">
       <div class="pp-body">${E.SLOT_ORDER.map(slot).join('')}</div>
-      <div>
+      <div class="pp-aid">
         <h4>Preparing a resurrection</h4>
-        <p>Choose two arms, two legs, a chest and a head from your hand and lay them on these slots. Add up their Vitality, plus your Vitality science: you may prepare only if the total is <b>${r.thresholds.vitality} or more</b>.</p>
-        <p class="pp-small">The parts stay here until resolution; they can't be sold, discarded or changed.</p>
-      </div>
-    </div>
-    <div class="pp-aid-cols">
-      <div>
-        <h4>Round</h4>
-        <ol><li><b>Day</b>: in turn, place a worker and resolve it, or pass.</li>
-          <li><b>Night</b>: the same. Scientists refresh; Igors used by day stay used.</li>
-          <li><b>Resolution</b>: prepared resurrections, in turn order.</li>
-          <li><b>Dawn</b>: any stable Creature ends the game. Otherwise the rester goes first, or initiative passes left.</li></ol>
-        <p class="pp-small">${esc(night.join(', '))}: suspicion +1 each. Keep money, your hand of parts and your science cards face up beside this sheet. Every science card you hold applies.</p>
-      </div>
-      <div>
+        <p>Choose two arms, two legs, a chest and a head from your hand and lay them on these slots. Add up their Vitality, plus your Vitality science: you may prepare only if the total is <b>${r.thresholds.vitality} or more</b>. The parts stay here until resolution; they can't be sold, discarded or changed.</p>
         <h4>Resurrection</h4>
         <p>Roll d${r.baseDie} plus every Humanity die from the six parts and your science. <b>${r.thresholds.humanity}+</b>: a stable Creature. Otherwise: a monster. Discard the six parts either way.</p>
         <h4>Control chain</h4>
         <p>From the monster's creator, clockwise. Only players with an Igor in the garrison may try. Try: d${c.baseDie} + control science, ${c.threshold}+ destroys it (suspicion +${c.subdueSuspicion}); a miss passes it on. Decline: suspicion +${c.declineSuspicion}. Nobody subdues it: unleashed.</p>
       </div>
+    </div>
+    <div class="pp-aid pp-round">
+      <h4>Round</h4>
+      <ol><li><b>Day</b>: in turn, place a worker and resolve it, or pass.</li>
+        <li><b>Night</b>: the same. Scientists refresh; Igors used by day stay used.</li>
+        <li><b>Resolution</b>: prepared resurrections, in turn order.</li>
+        <li><b>Dawn</b>: any stable Creature ends the game. Otherwise the rester goes first, or initiative passes left.</li></ol>
+      <p>${esc(night.join(', '))}: suspicion +1 each. Keep money, your hand of parts and your science cards face up beside this sheet. Every science card you hold applies.</p>
     </div>
   </div>`;
 }
@@ -200,7 +217,7 @@ const ICONS = {
 
 function workerTile(seat, kind) {
   const label = kind === 'scientist' ? 'Scientist' : 'Igor';
-  return `<div class="pp-worker pp-worker-${kind}" style="--seat:${SEAT_COLOURS[seat]}">${ICONS[kind]}<b>${label}</b><small>${SEAT_NAMES[seat]}</small></div>`;
+  return `<div class="pp-worker pp-worker-${kind}" style="--seat:${SEAT_COLOURS[seat]}">${seatMark(seat)}${ICONS[kind]}<b>${label}</b><small>${SEAT_NAMES[seat]}</small></div>`;
 }
 
 const token = (label, extra = '', style = '') => `<div class="pp-token ${extra}"${style ? ` style="${style}"` : ''}>${label}</div>`;
@@ -229,8 +246,8 @@ export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
     ] },
     { id: 'actions', name: 'Action spaces', layout: 'actions', components: [
       ...actions.filter(([, d]) => d.phase === 'day'), ...actions.filter(([, d]) => d.phase === 'night'),
-    ].map(([id, def]) => ({ id: `action:${id}`, name: `${def.name} (${def.phase})`, copies: 1, render: () => actionTile(cfg, id, def) })) },
-    { id: 'players', name: 'Player sheets', layout: 'sheet', components: [
+    ].map(([id, def]) => ({ id: `action:${id}`, name: `${def.name} (${def.phase})`, copies: 1, column: def.phase === 'day' ? 0 : 1, render: () => actionTile(cfg, id, def) })) },
+    { id: 'players', name: 'Player sheets', layout: 'half', components: [
       { id: 'player-sheets', name: 'Player sheet', copies: MAX_PLAYERS, render: (i) => playerSheet(cfg, i) },
     ] },
     { id: 'objectives', name: 'Objective cards', layout: 'card', components:
@@ -261,19 +278,59 @@ export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
 /** Every component ID, in print order. */
 export const componentIds = (sections) => sections.flatMap((s) => s.components.map((c) => c.id));
 
+/** Height in millimetres of a block of items, each { column }, in a layout. */
+export function blockHeight(layout, items) {
+  const L = LAYOUTS[layout];
+  if (!L.byColumn) return Math.ceil(items.length / L.cols) * L.rowHeight;
+  const perColumn = range(L.cols).map((c) => items.filter((it) => it.column === c).length);
+  return Math.max(...perColumn) * L.rowHeight;
+}
+
 /**
- * Lay the enabled components out on pages. Returns
- * [{ section, layout, items: [html] }] — one entry per printed page
- * (a 'flow' entry may print as several pages).
+ * Lay the enabled components out on as few pages as possible, in print order.
+ * Returns [{ layout: 'flow' | 'grid', blocks: [{ layout, sections, items: [html], itemSections }] }].
+ * A grid page stacks blocks while they fit; neighbouring sections with the same
+ * layout share a block. The rulebook ('flow') prints on its own pages.
  */
 export function paginate(sections, enabled) {
   const pages = [];
+  let page = null;
+  const used = (p) => p.blocks.reduce((h, b) => h + blockHeight(b.layout, b.cells), 0);
   for (const s of sections) {
-    const items = s.components.filter((c) => enabled(c.id))
-      .flatMap((c) => range(c.copies).map((i) => c.render(i)));
-    if (!items.length) continue;
-    const n = LAYOUTS[s.layout].perPage || items.length;
-    for (let i = 0; i < items.length; i += n) pages.push({ section: s.id, layout: s.layout, items: items.slice(i, i + n) });
+    const comps = s.components.filter((c) => enabled(c.id));
+    if (!comps.length) continue;
+    if (!LAYOUTS[s.layout]) {
+      pages.push({ layout: 'flow', blocks: [{ layout: s.layout, sections: [s.id], items: comps.map((c) => c.render(0)) }] });
+      page = null;
+      continue;
+    }
+    for (const c of comps) {
+      for (const i of range(c.copies)) {
+        const cell = { column: c.column, html: c.render(i), section: s.id };
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (!page) pages.push(page = { layout: 'grid', blocks: [] });
+          const last = page.blocks.at(-1);
+          const block = last && last.layout === s.layout ? last : { layout: s.layout, sections: [], cells: [] };
+          block.cells.push(cell);
+          if (block !== last) page.blocks.push(block);
+          if (used(page) <= PAGE_HEIGHT || block.cells.length === 1 && page.blocks.length === 1) {
+            if (!block.sections.includes(s.id)) block.sections.push(s.id);
+            break;
+          }
+          block.cells.pop();
+          if (!block.cells.length) page.blocks.pop();
+          page = null;
+        }
+      }
+    }
   }
+  for (const p of pages) for (const b of p.blocks) if (b.cells) { b.items = b.cells.map((c) => c.html); b.itemSections = b.cells.map((c) => c.section); delete b.cells; }
   return pages;
 }
+
+/** The pages a section prints on. */
+export const pagesOf = (pages, sectionId) => pages.filter((p) => p.blocks.some((b) => b.sections.includes(sectionId)));
+
+/** The printed items of a section, in order. */
+export const itemsOf = (pages, sectionId) => pages.flatMap((p) => p.blocks)
+  .flatMap((b) => b.items.filter((_, i) => (b.itemSections ? b.itemSections[i] : b.sections[0]) === sectionId));
