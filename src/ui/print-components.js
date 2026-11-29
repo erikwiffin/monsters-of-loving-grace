@@ -29,7 +29,6 @@ export const LAYOUTS = {
   card: { cols: 3, rowHeight: 88 },
   part: { cols: 6, rowHeight: 42 },
   worker: { cols: 4, rowHeight: 38 },
-  token: { cols: 7, rowHeight: 26 },
 };
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -141,15 +140,19 @@ function actionTile(cfg, id, def) {
 }
 
 function playerSheet(cfg, seat) {
-  const slot = (s) => `<div class="pp-bodyslot" style="grid-area:${s}"><b>${esc(cfg.partTypes[s.replace(/\d$/, '')]?.name || s)}</b></div>`;
+  const slot = (s) => `<div class="pp-bodyslot pp-at-${s}"><b>${esc(cfg.partTypes[s.replace(/\d$/, '')]?.name || s)}</b></div>`;
   const r = cfg.resurrection;
   const c = cfg.control;
-  const night = Object.values(cfg.actions).filter((a) => a.phase === 'night' && a.suspicion).map((a) => a.name);
   return `<div class="pp-player" style="--seat:${SEAT_COLOURS[seat]}">
     <h2>${brand}<span>${seatMark(seat)} ${SEAT_NAMES[seat]} scientist</span></h2>
     <div class="pp-player-top">
       <div class="pp-body">${E.SLOT_ORDER.map(slot).join('')}</div>
       <div class="pp-aid">
+        <h4>Round</h4>
+        <ol><li><b>Day</b>: in turn, place a worker and resolve it, or pass.</li>
+          <li><b>Night</b>: the same. Scientists refresh; Igors used by day stay used.</li>
+          <li><b>Resolution</b>: prepared resurrections, in turn order.</li>
+          <li><b>Dawn</b>: any stable Creature ends the game. Otherwise the rester goes first, or initiative passes left.</li></ol>
         <h4>Preparing a resurrection</h4>
         <p>Choose two arms, two legs, a chest and a head from your hand and lay them on these slots. Add up their Vitality, plus your Vitality science: you may prepare only if the total is <b>${r.thresholds.vitality} or more</b>. The parts stay here until resolution; they can't be sold, discarded or changed.</p>
         <h4>Resurrection</h4>
@@ -157,14 +160,6 @@ function playerSheet(cfg, seat) {
         <h4>Control chain</h4>
         <p>From the monster's creator, clockwise. Only players with an Igor in the garrison may try. Try: d${c.baseDie} + control science, ${c.threshold}+ destroys it (suspicion +${c.subdueSuspicion}); a miss passes it on. Decline: suspicion +${c.declineSuspicion}. Nobody subdues it: unleashed.</p>
       </div>
-    </div>
-    <div class="pp-aid pp-round">
-      <h4>Round</h4>
-      <ol><li><b>Day</b>: in turn, place a worker and resolve it, or pass.</li>
-        <li><b>Night</b>: the same. Scientists refresh; Igors used by day stay used.</li>
-        <li><b>Resolution</b>: prepared resurrections, in turn order.</li>
-        <li><b>Dawn</b>: any stable Creature ends the game. Otherwise the rester goes first, or initiative passes left.</li></ol>
-      <p>${esc(night.join(', '))}: suspicion +1 each. Keep money, your hand of parts and your science cards face up beside this sheet. Every science card you hold applies.</p>
     </div>
   </div>`;
 }
@@ -220,8 +215,6 @@ function workerTile(seat, kind) {
   return `<div class="pp-worker pp-worker-${kind}" style="--seat:${SEAT_COLOURS[seat]}">${seatMark(seat)}${ICONS[kind]}<b>${label}</b><small>${SEAT_NAMES[seat]}</small></div>`;
 }
 
-const token = (label, extra = '', style = '') => `<div class="pp-token ${extra}"${style ? ` style="${style}"` : ''}>${label}</div>`;
-
 // ---------------------------------------------------------------------------
 // The component list
 // ---------------------------------------------------------------------------
@@ -268,10 +261,6 @@ export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
       id: `workers:${seat + 1}`, name: `${SEAT_NAMES[seat]} workers`, copies: 1 + cfg.maxIgors,
       render: (i) => workerTile(seat, i === 0 ? 'scientist' : 'igor'),
     })) },
-    { id: 'tokens', name: 'Tokens', layout: 'token', components: [
-      { id: 'marker:suspicion', name: 'Suspicion marker', copies: 1, render: () => token('<b>!</b><small>suspicion</small>', 'pp-marker') },
-      { id: 'marker:first', name: 'First-player marker', copies: 1, render: () => token('<b>1st</b><small>player</small>', 'pp-marker') },
-    ] },
   ];
 }
 

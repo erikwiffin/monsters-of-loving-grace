@@ -40,7 +40,6 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-L-card { grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; }
 .pp-L-part { grid-template-columns: repeat(6, 30mm); grid-auto-rows: 42mm; }
 .pp-L-worker { grid-template-columns: repeat(4, 40mm); grid-auto-rows: 38mm; }
-.pp-L-token { grid-template-columns: repeat(7, 26mm); grid-auto-rows: 26mm; }
 .pp-grid > * { box-sizing: border-box; overflow: hidden; outline: .3mm dashed #999; outline-offset: -.15mm; }
 .pp-small { font-size: 8pt; color: #444; }
 .pp-brand { font-family: var(--hand); font-weight: 700; }
@@ -74,16 +73,20 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-player h4 { font-size: 9.5pt; margin: 1.2mm 0 .3mm; }
 .pp-player h4:first-child { margin-top: 0; }
 .pp-player-top { display: grid; grid-template-columns: 99mm 1fr; gap: 4mm; align-items: start; }
-/* Two rows of slots, each big enough for a 30 x 42 mm body-part card. */
-.pp-body { display: grid; grid-template-columns: repeat(3, 32mm); grid-auto-rows: 44mm; gap: 1.5mm;
-  grid-template-areas: "arm1 head arm2" "leg1 chest leg2"; }
-.pp-bodyslot { border: .5mm solid var(--seat); border-radius: 2mm; display: flex; align-items: center; justify-content: center; }
+/* The slots form a body: head over chest, arms hanging from the shoulders,
+   legs below. Each slot holds a 30 x 42 mm body-part card. */
+.pp-body { position: relative; width: 99mm; height: 112mm; }
+.pp-bodyslot { position: absolute; box-sizing: border-box; width: 32mm; height: 44mm; border: .5mm solid var(--seat); border-radius: 2mm; display: flex; align-items: center; justify-content: center; }
+.pp-at-head { left: 33.5mm; top: 0; }
+.pp-at-chest { left: 33.5mm; top: 45.5mm; }
+.pp-at-arm1 { left: 0; top: 22mm; }
+.pp-at-arm2 { right: 0; top: 22mm; }
+.pp-at-leg1 { left: 0; top: 68mm; }
+.pp-at-leg2 { right: 0; top: 68mm; }
 .pp-bodyslot b { font: 700 11pt var(--hand); color: #666; }
 .pp-aid { font-size: 8pt; line-height: 1.25; }
 .pp-aid p { margin: 0; }
 .pp-aid ol { margin: 0 0 .8mm; padding-left: 4mm; }
-.pp-round { columns: 2; column-gap: 5mm; }
-.pp-round h4 { column-span: all; }
 
 /* action tiles */
 .pp-grid > .pp-tile { padding: 2.5mm 3mm; display: flex; gap: 3mm; }
@@ -125,13 +128,6 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-worker .pp-outline { stroke: var(--seat); }
 .pp-worker b { font: 700 11pt/1.1 var(--hand); }
 .pp-worker small { font: 700 8pt system-ui, sans-serif; }
-
-/* round tokens */
-.pp-grid > .pp-token { outline: none; border: .3mm dashed #999; border-radius: 50%; display: grid; place-content: center; text-align: center; line-height: 1.1; }
-.pp-token b { font: 700 13pt var(--hand); }
-.pp-token small { font-size: 7pt; }
-.pp-marker { background: #e9ecef; }
-.pp-grid > .pp-seat { background: var(--seat); color: #fff; }
 
 /* the rulebook: two columns to save paper */
 .pp-flow { padding: 2mm 3mm; font-size: 9pt; line-height: 1.28; }

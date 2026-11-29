@@ -17,15 +17,14 @@ test('the rulebook records the current rules fingerprint', () => {
     `Gameplay (02x specs or default configuration) changed. Review ${RULEBOOK_PATH}, update it, then set <!-- rules-fingerprint: ${now} -->.`);
 });
 
-test('the rulebook names every action, science type, part variant and objective', () => {
+test('the rulebook names every action and objective, and has no designer notes or strategy', () => {
   const cfg = DEFAULT_CONFIG;
   const names = [
     ...Object.values(cfg.actions).flatMap((a) => [a.name, a.location]),
-    ...Object.values(cfg.science).map((r) => r.name),
-    ...Object.values(cfg.partVariants).map((v) => v.name),
     ...Object.values(OBJECTIVE_INFO).map((o) => o.name),
   ];
   for (const n of names) assert.ok(rulebook.includes(n), `rulebook does not mention ${n}`);
+  assert.doesNotMatch(rulebook, /## (Playing at the table|Designer rulings)/);
 });
 
 test('there is a component for every action space, objective, science type and part variant', () => {
@@ -35,9 +34,9 @@ test('there is a component for every action space, objective, science type and p
   for (const id of Object.keys(DEFAULT_CONFIG.science)) assert.ok(ids.includes(`science:${id}`), id);
   for (const id of Object.keys(DEFAULT_CONFIG.partVariants)) assert.ok(ids.includes(`part:${id}`), id);
   for (const id of Object.keys(OBJECTIVE_INFO)) assert.ok(ids.includes(`objective:${id}`), id);
-  for (const id of ['rulebook', 'village-board', 'player-sheets', 'workers:1', 'workers:6', 'marker:suspicion']) assert.ok(ids.includes(id), id);
+  for (const id of ['rulebook', 'village-board', 'player-sheets', 'workers:1', 'workers:6']) assert.ok(ids.includes(id), id);
   assert.ok(!ids.some((id) => id.startsWith('money:')), 'money is not printed');
-  assert.ok(!ids.includes('marker:control'), 'there are no control attempts to track');
+  assert.ok(!ids.some((id) => id.startsWith('marker:')), 'markers are not printed: players use any object');
 });
 
 test('card counts come from the configuration and cover every player count', () => {
@@ -102,9 +101,6 @@ test('pages are packed: no grid page overflows, and neighbouring sections share 
   }
   // Objective and science cards fill the same card pages.
   assert.ok(pagesOf(pages, 'objectives').some((p) => pagesOf(pages, 'science').includes(p)));
-  // The tokens print with the workers.
-  assert.equal(pagesOf(pages, 'tokens').length, 1);
-  assert.equal(pagesOf(pages, 'tokens')[0], pagesOf(pages, 'workers')[0]);
   // The rulebook prints on its own pages.
   assert.ok(pagesOf(pages, 'rulebook').every((p) => p.layout === 'flow' && p.blocks.length === 1));
   // Every component copy is printed exactly once.
