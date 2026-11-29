@@ -134,14 +134,14 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-grid > .pp-seat { background: var(--seat); color: #fff; }
 
 /* the rulebook: two columns to save paper */
-.pp-flow { padding: 2mm 3mm; font-size: 9pt; line-height: 1.32; }
+.pp-flow { padding: 2mm 3mm; font-size: 9pt; line-height: 1.28; }
 .pp-rulebook { columns: 2; column-gap: 7mm; column-rule: .2mm solid #bbb; }
-.pp-rulebook p { margin: 0 0 1.6mm; }
-.pp-rulebook ul, .pp-rulebook ol { margin: 0 0 1.6mm; padding-left: 4.5mm; }
+.pp-rulebook p { margin: 0 0 1.3mm; }
+.pp-rulebook ul, .pp-rulebook ol { margin: 0 0 1.3mm; padding-left: 4.5mm; }
 .pp-rulebook h1 { column-span: all; font: 700 22pt var(--hand); text-align: center; margin: 0 0 3mm; }
-.pp-rulebook h2 { font-size: 14pt; margin: 4mm 0 1.5mm; border-bottom: .4mm solid #1e1e1e; break-after: avoid; }
+.pp-rulebook h2 { font-size: 14pt; margin: 3mm 0 1.2mm; border-bottom: .4mm solid #1e1e1e; break-after: avoid; }
 .pp-rulebook h3 { font-size: 11pt; margin: 2.5mm 0 .8mm; break-after: avoid; }
-.pp-rulebook table { border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; line-height: 1.2; width: 100%; }
+.pp-rulebook table { break-inside: avoid; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; line-height: 1.2; width: 100%; }
 .pp-rulebook th, .pp-rulebook td { border: .25mm solid #888; padding: .5mm 1.2mm; vertical-align: top; }
 .pp-rulebook tr { break-inside: avoid; }
 .pp-rulebook th { background: #e9ecef; }
