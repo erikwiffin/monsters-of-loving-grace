@@ -160,12 +160,14 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 | `PASS_TURN` | — (gives up all remaining placements this day/night) |
 | `PICK_PART` | `partId` — after buying specimens, the drawn part to keep; the only legal command until made |
 | `PUBLISH_SCIENCE` | `cardIds` — after research or experiments, the new cards to publish (none to all); the only legal command until made |
+| `REROLL_DICE` | `dice: [0, 2]` — die indices (possibly none) of a failed roll to reroll once, with Second Spark or Steady Nerve; the only legal command until made |
 | `SUBDUE_MONSTER` | `subdue: boolean` — only for the player currently deciding in a monster's control chain |
 | `PLACE_MEEPLE` | `workerId`, `actionId`, `choices` (below) |
 
 | `actionId` | `choices` |
 |---|---|
-| `medicine`, `hire`, `charity`, `garrison`, `graves`, `specimens`, `rest` | `{}` (or omitted) |
+| `medicine`, `hire`, `charity`, `garrison`, `graves`, `specimens`, `sacrifice`, `rest` | `{}` (or omitted) |
+| `letters` | `{ targetPlayerId: 'p3' }`: another player whose objective you have not seen (only with Purloined Letters) |
 | `research` | `{ researchCardId: 'card-17' }`: any market card |
 | `prepare` | `{ partIds: [...] }`: six parts from your hand, a full set whose Vitality meets the threshold |
 | `sell` | `{ partIds: ['part-3', 'part-9'] }`: exactly the configured number of parts from your hand |
@@ -174,7 +176,7 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 
 - **Worker IDs:**
   - Scientists are `scientist-p1`.
-  - Igors are `igor-p1-1`, `igor-p1-2` and so on.
+  - Igors are `igor-p1-1`, `igor-p1-2` and so on. A sacrificed Igor's ID is never reused.
 - **Choice constraints** returned by `getLegalCommands` take these forms:
   - `{ type: 'enum', values }`
   - `{ type: 'subset', min, max, values, perPartType?, minVitality?, vitalityBonus? }`
