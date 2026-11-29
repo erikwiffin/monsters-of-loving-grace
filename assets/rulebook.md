@@ -24,7 +24,7 @@ The print view prints everything except the dice and money.
 - **60 body-part cards** of 29 variants (see *Body parts*).
 - **Worker tiles**: per colour, 1 Scientist and 3 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
 - **Money (not printed)**: use coins, poker chips, or pencil and paper. Money is unlimited.
-- **Markers**: suspicion and first player.
+- **Markers (not printed)**: use a coin or any small object to mark suspicion on the village board, and any object to show who is first player.
 - Everything prints single-sided. Use card stock or opaque sleeves so the decks don't show through from the back.
 - **Dice (not printed)**: at least one d20, four d4, four d6 and two d8. If you are short of a die, roll it again and add the results.
 
@@ -47,7 +47,7 @@ Everything is public except the objective cards and the order of the two decks: 
 
 1. **Seats.** Sit in a circle. Each player takes a colour, its player sheet, and its Scientist and 3 Igors.
 2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other two Igors stay beside the sheet until hired. Each player takes **3 money**.
-3. **The village.** Put the village board in the middle. Place the suspicion marker on **0**. Put the action board beside it, and the money.
+3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the money.
 4. **Science.** Shuffle the 31 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
 5. **Body parts.** Shuffle the 60 body-part cards into a face-down deck on the village board, leaving room for a discard pile beside it.
 6. **Objectives.** Build the objective deck for your player count, shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
@@ -59,7 +59,7 @@ Everything is public except the objective cards and the order of the two decks: 
    | 5 | 3 | 1 | 1 | 1 | 6 |
    | 6 | 3 | 1 | 1 | 2 | 7 |
 
-7. **First player.** Choose a first player at random and give them the first-player marker.
+7. **First player.** Choose a first player at random and give them an object to show it.
 
 ## Objectives
 
@@ -119,8 +119,6 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 | **Transmutation** | Alchemist's cellar | Free. Discard exactly 1 part from your hand, then draw 1 body part into your hand. No suspicion. |
 | **Rest** | Home | You will go first next round. |
 
-Night actions mirror day actions: robbing graves for buying specimens, selling for medicine, experiments for research. They are free or pay more, but the results are random and the village notices.
-
 ### Details
 
 **Suspicion.** Rob graves, sell parts and conduct experiments each raise suspicion by exactly 1, after their other effects. Any rise can form the mob at once.
@@ -145,60 +143,14 @@ All body parts come from one shuffled deck. Draw from the top. When a part is sp
 
 A **full set** is **two arms, two legs, one chest and one head**. Arms are interchangeable, and so are legs.
 
-Each part may have a **Vitality** number (does the body live?) and a **Humanity** die (does it have a conscience?). Most parts are ordinary or worse, so a strong body comes from choosing well from a larger hand.
+Each part may have a **Vitality** number (does the body live?) and a **Humanity** die (does it have a conscience?).
 
-| Type | Variant | Copies | Vitality | Humanity |
-|---|---|---:|---:|---|
-| Arm | Ordinary arm | 5 | +1 | |
-| Arm | Arm of a labourer | 2 | +3 | |
-| Arm | Arm of a blacksmith | 1 | +4 | −d4 |
-| Arm | Arm of a surgeon | 1 | +1 | +d4 |
-| Arm | Arm of a strangler | 2 | +2 | −d6 |
-| Arm | Damaged arm | 4 | −1 | |
-| Arm | Withered arm | 3 | −2 | |
-| Arm | Gangrenous arm | 2 | −3 | |
-| Leg | Ordinary leg | 5 | +1 | |
-| Leg | Leg of an athlete | 2 | +3 | |
-| Leg | Leg of a highwayman | 1 | +3 | −d6 |
-| Leg | Leg of a soldier | 2 | +2 | −d4 |
-| Leg | Leg of a dancer | 1 | +1 | +d4 |
-| Leg | Frail leg | 4 | −1 | |
-| Leg | Lame leg | 3 | −2 | |
-| Leg | Crushed leg | 2 | −3 | |
-| Chest | Ordinary chest | 3 | +2 | |
-| Chest | Robust chest | 1 | +4 | |
-| Chest | Chest of a prizefighter | 1 | +4 | −d6 |
-| Chest | Chest of a priest | 1 | +1 | +d6 |
-| Chest | Scarred chest | 2 | −1 | |
-| Chest | Consumptive chest | 2 | −3 | |
-| Head | Ordinary head | 3 | | |
-| Head | Brain of a scholar | 1 | | +d6 |
-| Head | Brain of a poet | 1 | | +d4 |
-| Head | Brain of a saint | 1 | | +d8 |
-| Head | Brain of a criminal | 2 | | −d6 |
-| Head | Brain of a madman | 1 | +2 | −d8 |
-| Head | Brain of a drunkard | 1 | −1 | −d4 |
 
 ## Science
 
 Science cards are permanent: once you hold one, it applies for the rest of the game. A card you hold helps only you, unless you publish it. You may hold several cards of the same type, and **every card you hold applies**. Keep them face up beside your sheet.
 
-There are four kinds of science card:
-
-| Kind | Card | Copies | Effect |
-|---|---|---:|---|
-| Vitality | **Comparative Anatomy** | 5 | Vitality +1 |
-| Vitality | **Galvanic Mastery** | 4 | Vitality +2 |
-| Vitality | **Voltaic Pile** | 2 | Vitality +3 |
-| Humanity | **Sentimental Education** | 4 | Humanity +d4 |
-| Humanity | **Moral Philosophy** | 4 | Humanity +d6 |
-| Humanity | **Natural Theology** | 2 | Humanity +d8 |
-| Control | **Restraining Apparatus** | 3 | Control rolls +3 |
-| Control | **Mesmerism** | 3 | Control rolls +d6 |
-| Other | **Medical Expertise** | 1 | +1 money from Practice medicine |
-| Other | **Public Lectures** | 1 | When you conduct research, suspicion −1 |
-| Other | **Parish Benefactor** | 1 | Your charity removes 1 more suspicion |
-| Other | **Neural Conditioning** | 1 | You may try to subdue your own monster without an Igor in the garrison |
+There are four kinds of science card: Vitality, Humanity, Control and Other. Each card states its effect.
 
 Every science effect is positive. For example, two Galvanic Mastery and a Comparative Anatomy add +5 Vitality to every body you prepare, and two Moral Philosophy add two d6 to every Humanity roll.
 
@@ -209,8 +161,6 @@ Whenever you gain science by **conducting research** or **conducting experiments
 A published card belongs to no one and **applies to every player**, you included, for the rest of the game, exactly as if each player held it. Published cards add to the cards you hold: holding one Moral Philosophy with two more published, you add three d6 to your Humanity roll. A published Neural Conditioning lets everyone subdue their own monster without an Igor in the garrison.
 
 You can't publish a card later, and a published card is never taken back. If your experiment brings the mob, the game is over and there is nothing to decide.
-
-Publishing is how the table can hold back the Unleasher: published Humanity makes every Creature more humane, and published control lets every garrisoned player subdue monsters more easily. But it helps your rivals as much as you, and you don't know who they are.
 
 **The market.** The market holds 4 face-up cards. Refill it from the top of the deck as soon as a card is taken. There is no reshuffle. When the deck is empty, the market shrinks.
 
@@ -228,7 +178,7 @@ The six parts stay on your sheet until resolution. They can't be sold, discarded
 
 When night ends, everyone who prepared announces it, then attempts resolve one at a time in initiative order, starting with the first player. If nobody prepared, skip to dawn.
 
-Each attempt is **one roll**: a **d20**, plus every Humanity die on the six parts and on your science cards. Positive dice are added, negative dice subtracted. **20 or more** succeeds. There are no automatic results on a natural 1 or 20, and no rerolls. A bare d20 succeeds only on a 20, so good heads and Humanity science matter; and a body full of negative dice may have no chance at all.
+Each attempt is **one roll**: a **d20**, plus every Humanity die on the six parts and on your science cards. Positive dice are added, negative dice subtracted. **20 or more** succeeds. There are no automatic results on a natural 1 or 20, and no rerolls.
 
 Either way, discard the six parts. Then:
 
@@ -262,7 +212,7 @@ Only these lower it: donating to charity (−2, more with Parish Benefactor) and
 
 If any Creature became stable this round, the game ends (see below). Otherwise:
 
-1. The player who rested becomes the first player. If nobody rested, the first-player marker moves one seat clockwise.
+1. The player who rested becomes the first player. If nobody rested, the first player's object moves one seat clockwise.
 2. Every worker returns to its owner, and every space is empty again.
 3. Begin a new day.
 
@@ -281,27 +231,3 @@ Otherwise, the game ends **at the dawn of any round in which a Creature became s
 - **Two or more Creatures**: the Visionary wins, if that card was dealt. Otherwise everyone loses. No Prometheus wins, even one whose Creature lived.
 
 When the game ends, everyone reveals their objective, and the unseen card is turned over.
-
-## Playing at the table
-
-The browser game handles some things automatically. At the table:
-
-- **Shuffling** is the only randomness before resolution: the science deck, the body-part deck, and the body-part discard pile when the deck runs out.
-- **Specimens and experiment cards** are shown to everyone, and so is every choice to publish.
-- **Vitality** is a sum you count yourself; check each other's when a body is laid out.
-- **Odds** are not printed.
-- **Order of dice** doesn't matter at the table. Roll all the Humanity dice at once, add them up, and compare.
-
-## Designer rulings
-
-These rulings clarify the original v0.3 design and are part of the rules above:
-
-1. **Resurrection is prepared, not secretly committed.** Preparing is public and binding, and the six parts are committed when you prepare.
-2. **Vitality is a known total**, checked when you prepare; only Humanity is rolled.
-3. **Every science card you hold applies**, including several copies of one type, **and so does every published card**, for every player.
-4. **A stable Creature ends the game** at that round's dawn, whether or not anyone wins. Creatures never act.
-5. **Hired Igors act at once**, and an Igor may hire another Igor.
-6. **Subduing any monster needs an Igor in the garrison**, the creator's own included, unless the creator holds Neural Conditioning. A subduer gains nothing.
-7. **The mob can't stop a monster** that is waiting to be subdued.
-8. **The mob forms at 10** at every player count. The Visionary is used only with 4 or more players.
-9. **Six players deal two Unleashers**, who win together without knowing each other.

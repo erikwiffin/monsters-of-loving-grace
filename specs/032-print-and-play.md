@@ -20,7 +20,6 @@ Components are generated from the default configuration and sized for the larges
 | Science cards | One component per science type, with the configured number of copies | Card |
 | Body parts | One component per variant, with the configured number of copies, forming the body-part deck | Small card |
 | Workers | One component per seat: a Scientist and the most Igors a player may have, as tiles in the seat's colour and marked with its shape, each with an icon of its kind | Tile |
-| Tokens | The suspicion and first-player markers | Round token |
 
 Cards are 63 × 88 mm and body parts 30 × 42 mm. Cut lines are dashed. Pages fit both US Letter and A4 with 7 mm margins, and print correctly at 100% scale. Components are packed onto as few pages as possible, in section order.
 
@@ -36,7 +35,7 @@ The selection and the paper size (Letter or A4) are remembered in this browser. 
 
 ## Physical adaptations
 
-At a table, people do by hand what the browser game does automatically. The rulebook explains each:
+At a table, people do by hand what the browser game does automatically:
 
 - **Shuffling.** The engine's shuffles (spec 010) are ordinary shuffles of the science deck, the body-part deck and, when the body-part deck runs out, its discard pile.
 - **Secret objectives.** The objective deck for the player count is dealt face down; the remaining card is set aside face down.
@@ -46,6 +45,6 @@ At a table, people do by hand what the browser game does automatically. The rule
 
 ## Rulebook
 
-The rulebook is `assets/rulebook.md`, a Markdown file describing how to play the physical game: components, setup, the round, every action, science, body parts, resurrection, control, suspicion, the end of the game, the physical adaptations, and the designer rulings. It was written once, from the specs, and is maintained by hand, never regenerated. Its first page shows the game's logo, `assets/logo.png`, which is also the favicon and main-menu logo. The print view renders it as its first section, using a small built-in Markdown renderer, with no external libraries.
+The rulebook is `assets/rulebook.md`, a Markdown file describing how to play the physical game: components, setup, the round, every action, science, body parts, resurrection, control, suspicion and the end of the game. It was written once, from the specs, and is maintained by hand, never regenerated. Its first page shows the game's logo, `assets/logo.png`, which is also the favicon and main-menu logo. The print view renders it as its first section, using a small built-in Markdown renderer, with no external libraries.
 
 **Keeping it current.** The specs remain the source of truth. Any change to gameplay, meaning the 02x specs or the default configuration, updates the rulebook in the same commit. To enforce this, the rulebook begins with a comment holding a rules fingerprint: a hash of the default configuration, the objective descriptions and the text of the 02x specs. A test recomputes the fingerprint and fails, printing the new value, when it does not match. Whoever changed the rules then reviews the rulebook, updates it, and records the new fingerprint.
