@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEFAULT_CONFIG, OBJECTIVE_INFO, resolveConfig, objectiveDeckFor, capacityFor } from '../src/engine/index.js';
+import { DEFAULT_CONFIG, OBJECTIVE_INFO, resolveConfig, objectiveDeckFor, capacityFor, mostIgors } from '../src/engine/index.js';
 import { buildSections, paginate, componentIds, objectiveCopies, partDeckSize, pagesOf, itemsOf, blockHeight, PAGE_HEIGHT, SEAT_MARKS } from '../src/ui/print-components.js';
 import { renderMarkdown } from '../src/ui/markdown.js';
 import { rulesFingerprint, recordedFingerprint, RULEBOOK_PATH } from '../bin/rulebook-fingerprint.mjs';
@@ -54,7 +54,7 @@ test('card counts come from the configuration and cover every player count', () 
   }
   assert.equal(comp('objective:prometheus').copies, 3);
   assert.equal(comp('objective:unleasher').copies, 2, 'six players deal two Unleashers');
-  assert.equal(comp('workers:1').copies, 1 + DEFAULT_CONFIG.maxIgors);
+  assert.equal(comp('workers:1').copies, 1 + mostIgors(DEFAULT_CONFIG));
   // Overrides flow through.
   const fewer = buildSections({ config: { science: { restraint: { copies: 2 } } } }).flatMap((s) => s.components).find((c) => c.id === 'science:restraint');
   assert.equal(fewer.copies, 2);
@@ -131,12 +131,12 @@ test('two player sheets per page; all workers on one page; seats have distinct s
   assert.equal(itemsOf(pages, 'players').length, 6);
   assert.equal(pagesOf(pages, 'workers').length, 1);
   const workers = itemsOf(pages, 'workers');
-  assert.equal(workers.length, 6 * (1 + DEFAULT_CONFIG.maxIgors));
+  assert.equal(workers.length, 6 * (1 + mostIgors(DEFAULT_CONFIG)));
   assert.equal(workers.filter((h) => h.includes('pp-worker-scientist')).length, 6);
   assert.ok(workers.every((h) => h.includes('<svg')), 'every worker has an icon');
   assert.equal(new Set(SEAT_MARKS).size, 6);
   SEAT_MARKS.forEach((mark, seat) => {
-    assert.ok(workers.filter((h) => h.includes(`aria-label="${mark}"`)).length === 1 + DEFAULT_CONFIG.maxIgors, `${mark} on seat ${seat}'s workers`);
+    assert.ok(workers.filter((h) => h.includes(`aria-label="${mark}"`)).length === 1 + mostIgors(DEFAULT_CONFIG), `${mark} on seat ${seat}'s workers`);
     assert.match(itemsOf(pages, 'players')[seat], new RegExp(`aria-label="${mark}"`));
   });
   const board = sections.find((s) => s.id === 'village').components[0].render(0);

@@ -39,7 +39,7 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-L-actions > .pp-night { grid-column: 2; }
 .pp-L-card { grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; }
 .pp-L-part { grid-template-columns: repeat(6, 30mm); grid-auto-rows: 42mm; }
-.pp-L-worker { grid-template-columns: repeat(4, 40mm); grid-auto-rows: 38mm; }
+.pp-L-worker { grid-template-columns: repeat(5, 40mm); grid-auto-rows: 38mm; }
 .pp-grid > * { box-sizing: border-box; overflow: hidden; outline: .3mm dashed #999; outline-offset: -.15mm; }
 .pp-small { font-size: 8pt; color: #444; }
 .pp-brand { font-family: var(--hand); font-weight: 700; }

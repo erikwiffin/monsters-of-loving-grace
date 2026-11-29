@@ -54,6 +54,9 @@ export const EFFECT_IMPACT = {
   // A better pick from each specimens bought, over the purchases to come:
   // a better body, so it is worth nothing to a role that builds none.
   specimensBonus: { vitality: 0.4, humanity: 0.4 },
+  // One more Igor may be hired: worth some medicine over the rounds left,
+  // less its price.
+  igorLimit: { money: 3 },
 };
 
 /** Layer 2: what one unit of each quantity is worth to a role itself. */

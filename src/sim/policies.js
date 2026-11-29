@@ -295,11 +295,11 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // Money matters less the more of it a player already holds.
       let moneyValue = W.moneyScale * (me.money < 4 ? 1.5 : me.money < 10 ? 1 : me.money < 20 ? 0.5 : 0.2);
       if (wantsSuspicion) {
-        const canHire = cfg.actions.hire && me.workers.filter((w) => w.kind === 'igor').length < cfg.maxIgors;
+        const canHire = cfg.actions.hire && me.workers.filter((w) => w.kind === 'igor').length < (me.maxIgors ?? cfg.maxIgors);
         moneyValue = canHire && me.money < cfg.actions.hire.cost ? 0.8 : 0.3;
       }
       const igorCount = me.workers.filter((w) => w.kind === 'igor').length;
-      const canHireMore = !!cfg.actions.hire && igorCount < cfg.maxIgors;
+      const canHireMore = !!cfg.actions.hire && igorCount < (me.maxIgors ?? cfg.maxIgors);
       const wantedCards = (view.market || []).filter((k) => (want[k.type] || 0) > 0.5).length;
       const plan = wantsSuspicion ? null : planBody(cfg, me.hand, mySci, { sign });
       const partsWanted = plan ? Math.min(3, plan.missing + (plan.ok ? 0 : 1)) : 0;

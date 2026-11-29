@@ -31,9 +31,10 @@ Every science card is one of four kinds. Each kind has a strong identity, and th
 | lectures | Public Lectures | Other | 1 | When the holder conducts research, suspicion falls by 1, to a minimum of 0, after the card is taken |
 | benefactor | Parish Benefactor | Other | 1 | Each charity unit the holder buys removes 1 more suspicion |
 | neurology | Neural Conditioning | Other | 1 | The holder may try to subdue their *own* monster without a garrisoned Igor (spec 025) |
+| retainers | Loyal Retainers | Other | 1 | The holder may employ one more Igor: four by default (spec 021) |
 | contacts | Resurrectionist Contacts | Other | 1 | Buy specimens draws 1 more body part for the holder: 4 by default (spec 022) |
 
-The deck holds 32 cards. Effects are defined as data (spec 010), not scripts, and every copy count is configuration. A type with no cards in the deck is never seen.
+The deck holds 33 cards. Effects are defined as data (spec 010), not scripts, and every copy count is configuration. A type with no cards in the deck is never seen.
 
 ## Market and deck
 

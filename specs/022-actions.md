@@ -27,7 +27,7 @@ Scientists and Igors may take every action, with two exceptions: **Garrison the 
 | research | Conduct research | University | 2/3 | Pay 2. Take any science card from the market (spec 023). |
 | specimens | Buy specimens | Anatomical supplier | 2/3 | Pay 2. Draw 3 body parts, +1 per Resurrectionist Contacts card held, and keep one (spec 024). |
 | charity | Donate to charity | Town hall | 2/3 | Buy 1 unit: pay 3, suspicion −2 (more with Parish Benefactor), minimum 0. Only legal while suspicion is above 0. |
-| hire | Hire an Igor | Tavern | 2/3 | Pay 4. Gain one Igor, who can act at once. At most three Igors per player, counting the starting one. |
+| hire | Hire an Igor | Tavern | 2/3 | Pay 4. Gain one Igor, who can act at once. At most three Igors per player, counting the starting one; four with Loyal Retainers. |
 | garrison | Garrison the watch | Watch house | 3 | Igors only. No cost or immediate effect. Lets the player try to subdue monsters this round (spec 025). |
 
 ## Night actions

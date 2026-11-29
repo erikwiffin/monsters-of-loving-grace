@@ -136,7 +136,7 @@ export const DEFAULT_CONFIG = {
   // (suspicion lowered when the holder conducts research), charityBonus
   // (extra reduction per charity unit), subdueOwn (subdue your own monster
   // without a garrison), specimensBonus (more parts drawn when buying
-  // specimens). `copies` is the number of cards in the deck.
+  // specimens), igorLimit (more Igors the holder may employ). `copies` is the number of cards in the deck.
   science: {
     anatomy: { name: 'Comparative Anatomy', kind: 'vitality', copies: 5, text: 'Vitality +1.', effects: [{ kind: 'resurrection', attribute: 'vitality', op: 'fixed', amount: 1 }] },
     galvanism: { name: 'Galvanic Mastery', kind: 'vitality', copies: 4, text: 'Vitality +2.', effects: [{ kind: 'resurrection', attribute: 'vitality', op: 'fixed', amount: 2 }] },
@@ -150,6 +150,7 @@ export const DEFAULT_CONFIG = {
     lectures: { name: 'Public Lectures', kind: 'other', copies: 1, text: 'When you conduct research, suspicion −1.', effects: [{ kind: 'researchCalm', amount: 1 }] },
     benefactor: { name: 'Parish Benefactor', kind: 'other', copies: 1, text: 'Your charity removes 1 more suspicion per unit.', effects: [{ kind: 'charityBonus', amount: 1 }] },
     neurology: { name: 'Neural Conditioning', kind: 'other', copies: 1, text: 'You may subdue your own monster without a garrison.', effects: [{ kind: 'subdueOwn' }] },
+    retainers: { name: 'Loyal Retainers', kind: 'other', copies: 1, text: 'You may employ 1 more Igor.', effects: [{ kind: 'igorLimit', amount: 1 }] },
     contacts: { name: 'Resurrectionist Contacts', kind: 'other', copies: 1, text: 'Buy specimens draws 1 more body part.', effects: [{ kind: 'specimensBonus', amount: 1 }] },
   },
 };

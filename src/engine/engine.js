@@ -121,7 +121,7 @@ function validateConfig(cfg) {
 }
 
 // Science effect kinds (spec 023). Every effect is positive.
-const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus']);
+const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus', 'igorLimit']);
 
 /** Vitality is a whole number; Humanity is a die. Science effects must be positive. */
 function validateResurrectionEffect(e, where, positive) {
@@ -255,6 +255,17 @@ function scienceBonus(s, pid, kind) {
 }
 
 const hasAbility = (s, pid, kind) => scienceEffects(s, pid, (e) => e.kind === kind).length > 0;
+
+/** The most Igors a player may employ: the configured limit plus their science. */
+export function maxIgorsFor(s, pid) {
+  return s.config.maxIgors + scienceBonus(s, pid, 'igorLimit');
+}
+
+/** The most Igors any player could ever employ under a configuration: every limit-raising card in the deck applying. */
+export function mostIgors(cfg) {
+  const extra = Object.values(cfg.science).reduce((a, d) => a + d.copies * d.effects.filter((e) => e.kind === 'igorLimit').reduce((b, e) => b + e.amount, 0), 0);
+  return cfg.maxIgors + extra;
+}
 
 /** How many parts a player draws when buying specimens: the action's number plus their science. */
 export function specimensDraw(s, pid) {
@@ -519,7 +530,7 @@ export const HANDLERS = {
     choiceKeys: [],
     numbers: ['cost'],
     prereq(s, p, w, def) {
-      if (igorCount(s, p) >= s.config.maxIgors) return err('MAX_IGORS', 'You already employ the maximum number of Igors.');
+      if (igorCount(s, p) >= maxIgorsFor(s, p.id)) return err('MAX_IGORS', 'You already employ the maximum number of Igors.');
       return needMoney(p, def.cost);
     },
     apply(s, p, w, def) {
@@ -1505,7 +1516,9 @@ function publicPlayer(s, p) {
     id: p.id, name: p.name, seat: p.seat, money: p.money,
     hand: clone(p.hand), body: clone(p.body), bodyComplete: bodyComplete(p),
     science: clone(p.science), scienceCounts: counts, igorsHired: p.igorsHired,
-    nextIgorCost: igorCount(s, p) < s.config.maxIgors ? nextIgorCost(s) : null,
+    maxIgors: maxIgorsFor(s, p.id),
+    specimensDraw: specimensDraw(s, p.id),
+    nextIgorCost: igorCount(s, p) < maxIgorsFor(s, p.id) ? nextIgorCost(s) : null,
     passed: p.passed,
     vitalityBonus: vitalityBonus(s, p.id),
     bestVitality: bestVitality(s, p.id),

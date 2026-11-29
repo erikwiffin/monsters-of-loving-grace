@@ -69,3 +69,22 @@ test('Resurrectionist Contacts: buying specimens draws one more part, published 
   assert.equal(s.pendingPick.parts.length, 3, 'only the holder draws more');
   playsLegally('contacts');
 });
+
+test('Loyal Retainers: its holder may employ a fourth Igor; print-and-play has a tile for it', () => {
+  let s = createGame({ startingMoney: 20 }, 'retainers');
+  const pid = s.activePlayerId;
+  const p = player(s, pid);
+  const hire = (st, w) => ok(st, { type: 'PLACE_MEEPLE', playerId: pid, workerId: w, actionId: 'hire' });
+  const turn = (st) => passAllUntil(st, (x) => x.activePlayerId === pid);
+  s = hire(s, `scientist-${pid}`);
+  s = turn(s); s = hire(s, `igor-${pid}-1`);
+  assert.equal(getPublicView(s).players.find((x) => x.id === pid).nextIgorCost, null);
+  s = turn(s);
+  assert.equal(dispatch(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: `igor-${pid}-2`, actionId: 'hire' }).error.code, 'MAX_IGORS');
+  giveScience(s, pid, 'retainers');
+  assert.equal(getPublicView(s).players.find((x) => x.id === pid).maxIgors, 4);
+  s = hire(s, `igor-${pid}-2`);
+  assert.equal(Object.values(s.workers).filter((w) => w.ownerId === pid && w.kind === 'igor').length, 4);
+  assert.ok(p);
+  playsLegally('retainers');
+});

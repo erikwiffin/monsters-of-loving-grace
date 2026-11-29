@@ -155,7 +155,7 @@ function purchases(bb) {
   const rc = bb.cfg.actions.research && bb.cfg.actions.research.cost;
   if (rc != null && bb.me.money >= rc) for (const k of bb.view.market) out.push({ actionId: 'research', choices: { researchCardId: k.id }, value: bb.scienceValue(k.type), cost: rc });
   const sp = bb.cfg.actions.specimens;
-  if (sp && bb.me.money >= sp.cost) out.push({ actionId: 'specimens', choices: {}, value: bb.specimenGain(sp.draw), cost: sp.cost });
+  if (sp && bb.me.money >= sp.cost) out.push({ actionId: 'specimens', choices: {}, value: bb.specimenGain(bb.me.specimensDraw ?? sp.draw), cost: sp.cost });
   const min = bb.me.money >= bb.P.richMoney ? bb.P.buyMinRich : bb.P.buyMin;
   return out.filter((x) => x.value >= min).sort((a, b) => b.value / Math.max(1, b.cost) - a.value / Math.max(1, a.cost));
 }
@@ -208,7 +208,7 @@ const dayTree = selector('day',
     both('charity', (bb, k) => bb.place('charity', k))),
   guard('garrison', (bb) => (bb.rivalsNear > 0 || bb.planReady) && !bb.me.garrisoned && bb.freeIgors > 0,
     action('garrison igor', (bb) => bb.place('garrison', 'igor'))),
-  guard('hire', (bb) => bb.cfg.actions.hire && bb.igorCount < bb.cfg.maxIgors && bb.view.round <= bb.P.hireUntilRound && bb.me.money >= bb.cfg.actions.hire.cost,
+  guard('hire', (bb) => bb.cfg.actions.hire && bb.igorCount < (bb.me.maxIgors ?? bb.cfg.maxIgors) && bb.view.round <= bb.P.hireUntilRound && bb.me.money >= bb.cfg.actions.hire.cost,
     both('hire', (bb, k) => bb.place('hire', k))),
   both('buy', buyCmd),
   guard('money short', (bb) => bb.me.money < bb.P.moneyEnough, both('medicine', (bb, k) => bb.place('medicine', k))),
