@@ -117,6 +117,23 @@ export const OBJECTIVE_WEIGHTS = {
 };
 
 /**
+ * Per-player-count overrides over OBJECTIVE_WEIGHTS, keyed by player count
+ * and then objective. With three players the mob is half of Prometheus's
+ * problem, so pricing it at the standard rate and paying it down two steps
+ * earlier brought the 3p Inquisitor from 0.65 to 0.30 (fair 0.25) and
+ * Prometheus from 0.22 to 0.30; the Unleasher is left alone, as paying
+ * down only fed Prometheus.
+ */
+export const PLAYER_COUNT_WEIGHTS = {
+  3: { prometheus: { dangerScale: 1, dangerMargin: 6 } },
+};
+
+/** The default weights for an objective at a player count. */
+export function objectiveWeights(objective, playerCount) {
+  return { ...DEFAULT_WEIGHTS, ...(OBJECTIVE_WEIGHTS[objective] || {}), ...((PLAYER_COUNT_WEIGHTS[playerCount] || {})[objective] || {}) };
+}
+
+/**
  * A greedy strategy that prices every option in money, using only its view,
  * the configuration's numbers and exact odds. Because values come from the
  * config, it adapts when a sweep changes costs, gains or suspicion.
@@ -136,7 +153,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const me = view.players.find((p) => p.id === view.viewerId);
       const objective = view.private.objective;
       const cfg = view.config;
-      W = { ...DEFAULT_WEIGHTS, ...(OBJECTIVE_WEIGHTS[objective] || {}), ...weights };
+      W = { ...objectiveWeights(objective, view.players.length), ...weights };
       const wantsSuspicion = objective === 'inquisitor';
       const wantsMonster = objective === 'unleasher';
       const rivals = view.players.filter((p) => p.id !== me.id);

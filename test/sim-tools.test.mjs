@@ -6,7 +6,7 @@ import { wilson, compareRates, gamesForHalfWidth, normalP } from '../src/sim/sta
 import { seatSpec, makePolicy } from '../src/sim/registry.js';
 import { verdicts, parsePolicySet } from '../src/sim/compare.js';
 import { runGame, aggregate } from '../src/sim/runner.js';
-import { heuristicPolicy, DEFAULT_WEIGHTS, OBJECTIVE_WEIGHTS } from '../src/sim/policies.js';
+import { heuristicPolicy, DEFAULT_WEIGHTS, OBJECTIVE_WEIGHTS, PLAYER_COUNT_WEIGHTS, objectiveWeights } from '../src/sim/policies.js';
 import { renameScience, mergeOverrides } from '../src/sim/metamorphic.js';
 import { scienceWorth, publishWorth } from '../src/sim/effect-values.js';
 import { planBody, scienceStats, expectedMax } from '../src/sim/body-plan.js';
@@ -58,6 +58,21 @@ test('uptake is reported per game and aggregated', () => {
   assert.ok(agg.uptake.science.galvanism);
   assert.ok(Array.isArray(agg.uptake.rarelyUsed));
   for (const x of Object.values(agg.uptake.idle)) assert.ok(x.idleIgorShare >= 0 && x.idleIgorShare <= 1);
+});
+
+test('heuristic: per-player-count weights apply only at their count', () => {
+  for (const [n, byObj] of Object.entries(PLAYER_COUNT_WEIGHTS)) for (const [o, w] of Object.entries(byObj)) for (const k of Object.keys(w)) assert.ok(k in DEFAULT_WEIGHTS, `${n}p ${o}.${k}`);
+  assert.equal(objectiveWeights('prometheus', 3).dangerMargin, 6);
+  assert.equal(objectiveWeights('prometheus', 3).dangerScale, 1);
+  assert.equal(objectiveWeights('prometheus', 3).suspicionCost, DEFAULT_WEIGHTS.suspicionCost);
+  assert.deepEqual(objectiveWeights('prometheus', 4), { ...DEFAULT_WEIGHTS, ...OBJECTIVE_WEIGHTS.prometheus });
+  assert.deepEqual(objectiveWeights('unleasher', 3), { ...DEFAULT_WEIGHTS, ...OBJECTIVE_WEIGHTS.unleasher });
+  // At three players, passing a role's 3p defaults explicitly changes nothing.
+  const run = (policies) => runGame({ seed: 'w-3', config: { playerCount: 3 }, policies, includeCommands: false, maxRounds: 8 }).summary;
+  const implicit = run((pid) => heuristicPolicy(`w:${pid}`));
+  const explicit = run((pid, i, objective) => heuristicPolicy(`w:${pid}`, { weights: objectiveWeights(objective, 3) }));
+  assert.equal(implicit.commandCount, explicit.commandCount);
+  assert.deepEqual(implicit.winners, explicit.winners);
 });
 
 test('heuristic: per-objective weights apply by default; explanations list every option', () => {
