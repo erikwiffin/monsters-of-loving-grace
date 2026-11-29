@@ -37,7 +37,7 @@ export function actionText(id, def, cfg) {
     case 'garrison': return 'Lets you try to subdue monsters this round, your own included.';
     case 'graves': return `Draw ${def.parts} body parts.${plusSuspicion(def)}`;
     case 'sell': return `Discard ${def.parts} parts: gain ${def.gain} money.${plusSuspicion(def)}`;
-    case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night. Public and binding.`;
+    case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night.`;
     case 'experiment': return `Discard ${def.parts} parts: draw ${def.cards} science cards and keep them.${plusSuspicion(def)}`;
     case 'transmute': return `Discard ${def.parts} part${def.parts === 1 ? '' : 's'}: draw ${def.draw} new one${def.draw === 1 ? '' : 's'} at random.${plusSuspicion(def)}`;
     case 'rest': return 'Go first next round.';

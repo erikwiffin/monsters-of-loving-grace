@@ -62,6 +62,15 @@ function validateConfig(cfg) {
   if (typeof pub !== 'boolean' && !(Array.isArray(pub) && pub.every((k) => ['vitality', 'humanity', 'control', 'other'].includes(k)))) {
     throw new Error('publishScience must be true, false or a list of science kinds');
   }
+  if (!Array.isArray(cfg.featuredScience) || !isPlainObject(cfg.grantedScience)) throw new Error('featuredScience must be a list and grantedScience an object');
+  const asked = {};
+  for (const t of [...cfg.featuredScience, ...Object.values(cfg.grantedScience).flat()]) asked[t] = (asked[t] || 0) + 1;
+  for (const [pid, types] of Object.entries(cfg.grantedScience)) {
+    if (!/^p[1-9]$/.test(pid) || Number(pid.slice(1)) > n || !Array.isArray(types)) throw new Error(`grantedScience: ${pid} must be a player of this game, with a list of science types`);
+  }
+  for (const [t, k] of Object.entries(asked)) {
+    if (!cfg.science[t] || cfg.science[t].copies < k) throw new Error(`featured or granted science ${t}: not enough copies in the deck`);
+  }
   const rc = cfg.resurrection;
   if (!ALLOWED_DICE.includes(rc.baseDie)) throw new Error('resurrection.baseDie must be a supported die');
   for (const attr of ['vitality', 'humanity']) {
@@ -764,6 +773,11 @@ export function createGame(config = {}, seed) {
     for (let c = 0; c < cfg.science[type].copies; c++) s.deck.push({ id: `card-${++k}`, type });
   }
   shuffle(s.rng, s.deck);
+  // Playtesting hooks (spec 014): granted cards leave the deck for their
+  // players, then featured cards move to the top, to be dealt into the market.
+  const pull = (type) => s.deck.splice(s.deck.findIndex((c) => c.type === type), 1)[0];
+  const granted = Object.entries(cfg.grantedScience).map(([pid, types]) => [pid, types.map(pull)]);
+  s.deck.unshift(...cfg.featuredScience.map(pull));
   s.market = s.deck.splice(0, cfg.marketSize);
 
   for (const [variantId, v] of Object.entries(cfg.partVariants)) {
@@ -783,6 +797,7 @@ export function createGame(config = {}, seed) {
     partsDeckSize: s.partsDeck.length,
   });
   for (const p of s.players) emit(s, 'OBJECTIVE_ASSIGNED', { playerId: p.id, objective: s.objectives[p.id] }, [p.id]);
+  for (const [pid, cards] of granted) gainScience(s, getPlayer(s, pid), cards, 'setup');
   startRound(s);
   advance(s);
   return s;

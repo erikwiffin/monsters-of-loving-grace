@@ -51,6 +51,12 @@ export const DEFAULT_CONFIG = {
   // new cards; published cards apply to every player (spec 023). true, false,
   // or a list of the science kinds that may be published.
   publishScience: true,
+  // Playtesting hooks, empty in real games: science types dealt into the
+  // starting market (featuredScience), and science types dealt from the deck
+  // to players at setup ({ p1: ['type', ...] }), so simulations can make sure
+  // a card shows up (spec 014).
+  featuredScience: [],
+  grantedScience: {},
   // Vitality is a known total, checked when preparing; Humanity is one roll
   // of baseDie plus every Humanity die, checked at resolution (spec 025).
   resurrection: {

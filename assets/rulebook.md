@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: bc57a758 -->
+<!-- rules-fingerprint: 8ee30c97 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)

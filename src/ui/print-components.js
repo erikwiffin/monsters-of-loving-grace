@@ -173,7 +173,7 @@ const KIND_NAMES = { vitality: 'Vitality', humanity: 'Humanity', control: 'Contr
 
 function scienceCard(cfg, id) {
   const r = cfg.science[id];
-  return `<div class="pp-card pp-research pp-kind-${esc(r.kind)}"><div class="pp-kind">${esc(KIND_NAMES[r.kind] || 'Science')}</div><h3>${esc(r.name)}</h3><p>${esc(r.text)}</p><p class="pp-small">Applies for as long as you hold it. Every card you hold applies.</p><div class="pp-foot">${brand}</div></div>`;
+  return `<div class="pp-card pp-research pp-kind-${esc(r.kind)}"><div class="pp-kind">${esc(KIND_NAMES[r.kind] || 'Science')}</div><h3>${esc(r.name)}</h3><p>${esc(r.text)}</p><div class="pp-foot">${brand}</div></div>`;
 }
 
 function partCard(cfg, id) {
