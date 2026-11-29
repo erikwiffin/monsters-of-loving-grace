@@ -123,8 +123,8 @@ function validateConfig(cfg) {
 
 // Science effect kinds (spec 023). Every effect is positive.
 // Rerolls: after a failed roll of that kind, the holder may reroll any of its dice once (spec 025).
-const REROLL_KINDS = new Set(['rerollHumanity']);
-const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus', 'igorLimit', 'unlockAction', 'rerollHumanity']);
+const REROLL_KINDS = new Set(['rerollHumanity', 'rerollControl']);
+const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus', 'igorLimit', 'unlockAction', 'rerollHumanity', 'rerollControl']);
 
 /** Vitality is a whole number; Humanity is a die. Science effects must be positive. */
 function validateResurrectionEffect(e, where, positive) {
@@ -1096,6 +1096,7 @@ function applyReroll(s, pid, indices) {
   const score = dice.reduce((a, d) => a + d.value, 0) + k.fixed.reduce((a, f) => a + f.amount, 0);
   emit(s, 'DICE_REROLLED', { playerId: pid, purpose: k.purpose, indices: [...indices], before: k.score, score, threshold: k.threshold });
   if (k.purpose === 'humanity') finishResurrection(s, pid, k.vitality, dice, k.consumed);
+  else finishControl(s, pid, { dice, fixed: k.fixed });
 }
 
 function finishResurrection(s, pid, vitality, dice, consumed) {
@@ -1152,7 +1153,9 @@ export function controlThreshold(s) {
 /** Exact chance that a player's control roll succeeds. Pure: consumes no RNG. */
 export function estimateControl(s, pid) {
   const cc = s.config.control;
-  return successChance([{ op: 'die', die: cc.baseDie, sign: 1 }, ...controlEffects(s, pid).map((x) => x.e)], cc.threshold);
+  const effects = [{ op: 'die', die: cc.baseDie, sign: 1 }, ...controlEffects(s, pid).map((x) => x.e)];
+  // With Steady Nerve, the best reroll after a failure counts (spec 025).
+  return hasAbility(s, pid, 'rerollControl') ? rerollChance(effects, cc.threshold).p : successChance(effects, cc.threshold);
 }
 
 // successChance is pure and called for every player against every creator on
@@ -1183,7 +1186,6 @@ function computeSuccessChance(effects, threshold) {
 }
 
 function attemptControl(s, pid) {
-  const k = s.control;
   const cc = s.config.control;
   const acc = { dice: [], fixed: [] };
   const base = rollDie(s.rng, cc.baseDie);
@@ -1191,8 +1193,21 @@ function attemptControl(s, pid) {
   rollEffects(s, controlEffects(s, pid), acc);
   const score = acc.dice.reduce((a, d) => a + d.value, 0) + acc.fixed.reduce((a, f) => a + f.amount, 0);
   const threshold = cc.threshold;
-  const success = score >= threshold;
   for (const d of acc.dice) emit(s, 'DIE_ROLLED', { playerId: pid, purpose: 'control', source: d.source, die: d.die, sign: d.sign, result: d.result });
+  // A failed control roll may be rerolled with science: the chain waits for the choice.
+  if (score < threshold && hasAbility(s, pid, 'rerollControl')) {
+    s.reroll = { playerId: pid, purpose: 'control', dice: acc.dice, fixed: acc.fixed, score, threshold };
+    emit(s, 'REROLL_OFFERED', { playerId: pid, purpose: 'control', dice: clone(acc.dice), fixed: clone(acc.fixed), score, threshold });
+    return;
+  }
+  finishControl(s, pid, acc);
+}
+
+function finishControl(s, pid, acc) {
+  const k = s.control;
+  const threshold = s.config.control.threshold;
+  const score = acc.dice.reduce((a, d) => a + d.value, 0) + acc.fixed.reduce((a, f) => a + f.amount, 0);
+  const success = score >= threshold;
   emit(s, 'CONTROL_ROLLED', { playerId: pid, creatureId: k.creatureId, dice: clone(acc.dice), fixed: clone(acc.fixed), threshold, score, success });
   k.record.controlDecisions.push({ playerId: pid, subdue: true, score, threshold, success });
   if (success) { subdue(s, pid); return; }

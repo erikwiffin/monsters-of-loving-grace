@@ -147,7 +147,8 @@ export const DEFAULT_CONFIG = {
   // without a garrison), specimensBonus (more parts drawn when buying
   // specimens), igorLimit (more Igors the holder may employ),
   // unlockAction (the holder may use an action space marked `unlock`),
-  // rerollHumanity (after a failed Humanity roll, reroll any of its dice once). `copies` is the number of cards in the deck.
+  // rerollHumanity and rerollControl (after a failed roll of that kind,
+  // reroll any of its dice once). `copies` is the number of cards in the deck.
   science: {
     anatomy: { name: 'Comparative Anatomy', kind: 'vitality', copies: 5, text: 'Vitality +1.', effects: [{ kind: 'resurrection', attribute: 'vitality', op: 'fixed', amount: 1 }] },
     galvanism: { name: 'Galvanic Mastery', kind: 'vitality', copies: 4, text: 'Vitality +2.', effects: [{ kind: 'resurrection', attribute: 'vitality', op: 'fixed', amount: 2 }] },
@@ -162,6 +163,7 @@ export const DEFAULT_CONFIG = {
     benefactor: { name: 'Parish Benefactor', kind: 'other', copies: 1, text: 'Your charity removes 1 more suspicion per unit.', effects: [{ kind: 'charityBonus', amount: 1 }] },
     neurology: { name: 'Neural Conditioning', kind: 'other', copies: 1, text: 'You may subdue your own monster without a garrison.', effects: [{ kind: 'subdueOwn' }] },
     retainers: { name: 'Loyal Retainers', kind: 'other', copies: 1, text: 'You may employ 1 more Igor.', effects: [{ kind: 'igorLimit', amount: 1 }] },
+    nerve: { name: 'Steady Nerve', kind: 'other', copies: 1, text: 'When your control roll fails, you may reroll any of its dice, once.', effects: [{ kind: 'rerollControl' }] },
     subject: { name: 'Willing Subject', kind: 'other', copies: 1, text: 'You may use Sacrifice an Igor: the Igor is destroyed and you draw 4 body parts.', effects: [{ kind: 'unlockAction', action: 'sacrifice' }] },
     purloined: { name: 'Purloined Letters', kind: 'other', copies: 1, text: 'You may use Steal letters: look at another player\'s secret objective. Suspicion +1.', effects: [{ kind: 'unlockAction', action: 'letters' }] },
     spark: { name: 'Second Spark', kind: 'other', copies: 1, text: 'When your Humanity roll fails, you may reroll any of its dice, once.', effects: [{ kind: 'rerollHumanity' }] },

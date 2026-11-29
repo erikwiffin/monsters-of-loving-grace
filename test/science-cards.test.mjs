@@ -189,3 +189,27 @@ test('Second Spark: a failed Humanity roll may be rerolled once, any dice; the o
   assert.deepEqual(r.reroll, { withoutReroll: odds([]).pStable, exact: true });
   playsLegally('spark');
 });
+
+test('Steady Nerve: a failed control roll may be rerolled once, any dice; the control chance counts it', () => {
+  // Find a seed where p1 prepares, makes a monster, tries to subdue and fails.
+  let s; let seed = 0;
+  for (; seed < 200; seed++) {
+    s = preparedGame(`nerve-${seed}`, ['nerve', 'neurology']);
+    if (!s.control || s.activePlayerId !== 'p1') continue;
+    s = ok(s, { type: 'SUBDUE_MONSTER', playerId: 'p1', subdue: true });
+    if (s.reroll) break;
+  }
+  assert.ok(s.reroll, 'a failed control roll is offered a reroll');
+  assert.equal(s.reroll.purpose, 'control');
+  assert.equal(s.control.position, 0, 'the chain waits');
+  s = ok(s, { type: 'REROLL_DICE', playerId: 'p1', dice: [0] });
+  assert.ok(!s.reroll);
+  const rolled = s.events.filter((e) => e.type === 'CONTROL_ROLLED').at(-1);
+  assert.ok(rolled.dice[0].rerolledFrom !== undefined);
+  assert.equal(rolled.success, rolled.score >= 14);
+  // d20 against 14 is 7/20; with the reroll, 1 − (13/20)².
+  const chance = (sci) => getPublicView(createGame({ grantedScience: { p1: sci } }, 'ctl')).players[0].controlChance;
+  assert.ok(Math.abs(chance([]) - 7 / 20) < 1e-9);
+  assert.ok(Math.abs(chance(['nerve']) - (1 - (13 / 20) ** 2)) < 1e-9);
+  playsLegally('nerve');
+});

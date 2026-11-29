@@ -445,8 +445,8 @@ function reportOverlay(rep) {
       const rows = `<div class="attr ok"><h4>Vitality <span>${v.total} vs ${v.threshold}+ ✓</span></h4><ul>${vit || '<li class="muted">no modifiers</li>'}</ul></div>`
         + `<div class="attr ${h.success ? 'ok' : 'no'}"><h4>Humanity <span>${h.score} vs ${h.threshold}+ ${h.success ? '✓' : '✗'}</span></h4><ul>${dice}</ul></div>`;
       blocks.push(`<div class="attempt"><h3><span class="pc pc-${c.seat(e.playerId)}">${esc(c.name(e.playerId))}</span></h3><div class="attrs">${rows}</div>`);
-    } else if (e.type === 'REROLL_OFFERED' && e.purpose === 'humanity') {
-      blocks.push(`<p class="outcome minor">${esc(c.name(e.playerId))}'s Humanity roll fails at ${e.score} of ${e.threshold}, but a reroll is possible…</p>`);
+    } else if (e.type === 'REROLL_OFFERED') {
+      blocks.push(`<p class="outcome minor">${esc(c.name(e.playerId))}'s ${e.purpose === 'humanity' ? 'Humanity' : 'control'} roll fails at ${e.score} of ${e.threshold}, but a reroll is possible…</p>`);
     } else if (e.type === 'CREATURE_STABILIZED') {
       blocks.push(`<p class="outcome stable">It lives — a stable, ${esc(e.disposition.replace(/_/g, ' '))} Creature!</p></div>`);
     } else if (e.type === 'MONSTER_CREATED') {
@@ -456,7 +456,7 @@ function reportOverlay(rep) {
     } else if (e.type === 'CONTROL_SKIPPED') {
       blocks.push(`<p class="outcome minor">${esc(c.name(e.playerId))} has no one in the garrison.</p>`);
     } else if (e.type === 'CONTROL_ROLLED') {
-      const parts = [...e.dice.map((d) => `${esc(sourceLabel(cfg, d.source))} d${d.die} → ${d.result}`), ...e.fixed.map((f) => `${esc(sourceLabel(cfg, f.source))} +${f.amount}`)].join(', ');
+      const parts = [...e.dice.map((d) => `${esc(sourceLabel(cfg, d.source))} d${d.die} → ${d.result}${d.rerolledFrom !== undefined ? ` (rerolled from ${d.rerolledFrom})` : ''}`), ...e.fixed.map((f) => `${esc(sourceLabel(cfg, f.source))} +${f.amount}`)].join(', ');
       blocks.push(`<p class="outcome minor">${esc(c.name(e.playerId))} tries to subdue it: ${parts} = <b>${e.score}</b> vs ${e.threshold}+ ${e.success ? '✓' : '✗ — it breaks free'}</p>`);
     } else if (e.type === 'MONSTER_SUBDUED') {
       blocks.push(`<p class="outcome stable">${esc(c.name(e.playerId))} subdues and destroys the monster.</p></div>`);

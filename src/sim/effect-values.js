@@ -61,6 +61,8 @@ export const EFFECT_IMPACT = {
   unlockAction: { money: 2 },
   // A second chance at a failed Humanity roll: about two points of Humanity.
   rerollHumanity: { humanity: 2 },
+  // A second chance at a failed control roll: about three points of control.
+  rerollControl: { control: 3 },
 };
 
 /** Layer 2: what one unit of each quantity is worth to a role itself. */
