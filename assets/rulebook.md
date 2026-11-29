@@ -22,7 +22,7 @@ The print view prints everything except the dice and money.
 - **7 objective cards**: 3 Prometheus, 1 Visionary, 1 Inquisitor, 2 Unleashers.
 - **31 science cards** of 12 types (see *Science*).
 - **60 body-part cards** of 29 variants (see *Body parts*).
-- **Worker tiles**: per colour, 1 Scientist and 3 Igors.
+- **Worker tiles**: per colour, 1 Scientist and 3 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
 - **Money (not printed)**: use coins, poker chips, or pencil and paper. Money is unlimited.
 - **Markers**: suspicion and first player.
 - Everything prints single-sided. Use card stock or opaque sleeves so the decks don't show through from the back.

@@ -27,18 +27,20 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
   width: 190mm; box-sizing: border-box; background: #fff; color: #1e1e1e;
   font: 9.5pt/1.3 Georgia, "Times New Roman", serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
 }
-.pp-page:not(.pp-flow) { height: 264mm; overflow: hidden; }
+.pp-page:not(.pp-flow) { height: 264mm; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
 .pp-page h2, .pp-page h3, .pp-page h4 { font-family: var(--hand); color: #1e1e1e; margin: 0 0 .25em; }
-.pp-grid { display: grid; justify-content: center; align-content: start; height: 100%; }
-.pp-L-sheet .pp-grid { grid-template-columns: 190mm; grid-template-rows: 264mm; }
+/* One grid per block; blocks of different layouts stack down the page. */
+.pp-grid { display: grid; justify-content: center; align-content: start; flex: none; }
+.pp-L-sheet { grid-template-columns: 190mm; grid-auto-rows: 264mm; }
+.pp-L-half { grid-template-columns: 190mm; grid-auto-rows: 132mm; }
 /* actions: day tiles fill the left column, night tiles the right, each from the top */
-.pp-L-actions .pp-grid { grid-template-columns: repeat(2, 95mm); grid-auto-rows: 44mm; grid-auto-flow: row dense; }
-.pp-L-actions .pp-grid > .pp-day { grid-column: 1; }
-.pp-L-actions .pp-grid > .pp-night { grid-column: 2; }
-.pp-L-card .pp-grid { grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; }
-.pp-L-part .pp-grid { grid-template-columns: repeat(6, 30mm); grid-auto-rows: 42mm; }
-.pp-L-worker .pp-grid { grid-template-columns: repeat(4, 40mm); grid-auto-rows: 40mm; }
-.pp-L-token .pp-grid { grid-template-columns: repeat(7, 26mm); grid-auto-rows: 26mm; }
+.pp-L-actions { grid-template-columns: repeat(2, 95mm); grid-auto-rows: 44mm; grid-auto-flow: row dense; }
+.pp-L-actions > .pp-day { grid-column: 1; }
+.pp-L-actions > .pp-night { grid-column: 2; }
+.pp-L-card { grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; }
+.pp-L-part { grid-template-columns: repeat(6, 30mm); grid-auto-rows: 42mm; }
+.pp-L-worker { grid-template-columns: repeat(4, 40mm); grid-auto-rows: 38mm; }
+.pp-L-token { grid-template-columns: repeat(7, 26mm); grid-auto-rows: 26mm; }
 .pp-grid > * { box-sizing: border-box; overflow: hidden; outline: .3mm dashed #999; outline-offset: -.15mm; }
 .pp-small { font-size: 8pt; color: #444; }
 .pp-brand { font-family: var(--hand); font-weight: 700; }
@@ -65,14 +67,23 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-cardslot { border: .5mm dashed #555; border-radius: 3mm; padding: 3mm; display: flex; flex-direction: column; gap: 2mm; text-align: center; justify-content: center; }
 .pp-cardslot b { font: 700 12pt var(--hand); }
 .pp-deck { background: #f1f3f5; }
-.pp-player { --seat: #1e1e1e; gap: 3mm; }
-.pp-player h2 span:last-child { color: var(--seat); }
-.pp-player h4 { font-size: 10pt; margin: 1.5mm 0 .5mm; }
-.pp-player-top { display: grid; grid-template-columns: 101mm 1fr; gap: 6mm; align-items: start; }
+.pp-player { --seat: #1e1e1e; padding: 3.5mm 5mm; gap: 2mm; }
+.pp-player h2 { font-size: 13pt; padding-bottom: 1mm; align-items: center; }
+.pp-player h2 span:last-child { display: flex; align-items: center; gap: 1.5mm; }
+.pp-player h2 .pp-mark { width: 5mm; height: 5mm; fill: var(--seat); stroke: #1e1e1e; stroke-width: 1; }
+.pp-player h4 { font-size: 9.5pt; margin: 1.2mm 0 .3mm; }
+.pp-player h4:first-child { margin-top: 0; }
+.pp-player-top { display: grid; grid-template-columns: 99mm 1fr; gap: 4mm; align-items: start; }
+/* Two rows of slots, each big enough for a 30 x 42 mm body-part card. */
 .pp-body { display: grid; grid-template-columns: repeat(3, 32mm); grid-auto-rows: 44mm; gap: 1.5mm;
-  grid-template-areas: ". head ." "arm1 chest arm2" "leg1 . leg2"; }
+  grid-template-areas: "arm1 head arm2" "leg1 chest leg2"; }
 .pp-bodyslot { border: .5mm solid var(--seat); border-radius: 2mm; display: flex; align-items: center; justify-content: center; }
-.pp-bodyslot b { font: 700 11pt var(--hand); color: #999; }
+.pp-bodyslot b { font: 700 11pt var(--hand); color: #666; }
+.pp-aid { font-size: 8pt; line-height: 1.25; }
+.pp-aid p { margin: 0; }
+.pp-aid ol { margin: 0 0 .8mm; padding-left: 4mm; }
+.pp-round { columns: 2; column-gap: 5mm; }
+.pp-round h4 { column-span: all; }
 
 /* action tiles */
 .pp-grid > .pp-tile { padding: 2.5mm 3mm; display: flex; gap: 3mm; }
@@ -88,15 +99,6 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-slot-more { border-style: dashed; }
 .pp-slot small { font: 6.5pt system-ui, sans-serif; color: #555; }
 .pp-unlimited { width: 12mm; box-sizing: border-box; border: .5mm dashed #1e1e1e; border-radius: 2mm; padding: 2mm 0; font: 700 8pt var(--hand); text-align: center; writing-mode: vertical-rl; align-items: center; background: #fff; }
-
-/* player aid */
-.pp-aid-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; font-size: 8.5pt; }
-.pp-aid-cols ol, .pp-aid-cols ul { margin: 0 0 1mm; padding-left: 4mm; }
-.pp-aid-cols p { margin: 0 0 1mm; }
-.pp-dice { border-collapse: collapse; width: 100%; margin-bottom: 1.5mm; font-size: 8pt; }
-.pp-dice caption { text-align: left; font-weight: 700; }
-.pp-dice td { border-bottom: .2mm solid #ccc; padding: .3mm 1mm; }
-.pp-dice td:first-child { width: 12mm; font-weight: 700; }
 
 /* cards */
 .pp-grid > .pp-card { padding: 4mm; display: flex; flex-direction: column; gap: 2mm; }
@@ -116,31 +118,38 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-part-leg { background: linear-gradient(#fff4e6, #fff 14mm); }
 .pp-part-chest { background: linear-gradient(#ffe3e3, #fff 14mm); }
 .pp-part-head { background: linear-gradient(#e5dbff, #fff 14mm); }
-.pp-grid > .pp-worker { background: var(--seat); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2mm; }
-.pp-worker svg { width: 24mm; height: 24mm; }
+.pp-grid > .pp-worker { position: relative; background: var(--seat); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2mm; }
+.pp-worker svg { width: 22mm; height: 22mm; }
+/* the seat's shape, large in the corner, so seats differ in black and white too */
+.pp-worker .pp-mark { position: absolute; top: 2mm; left: 2mm; width: 8mm; height: 8mm; fill: #fff; stroke: #1e1e1e; stroke-width: .8; }
 .pp-worker .pp-outline { stroke: var(--seat); }
 .pp-worker b { font: 700 11pt/1.1 var(--hand); }
-.pp-worker small { font-size: 7pt; opacity: .9; }
+.pp-worker small { font: 700 8pt system-ui, sans-serif; }
 
 /* round tokens */
 .pp-grid > .pp-token { outline: none; border: .3mm dashed #999; border-radius: 50%; display: grid; place-content: center; text-align: center; line-height: 1.1; }
 .pp-token b { font: 700 13pt var(--hand); }
-.pp-token small { font-size: 6pt; }
+.pp-token small { font-size: 7pt; }
 .pp-marker { background: #e9ecef; }
 .pp-grid > .pp-seat { background: var(--seat); color: #fff; }
 
-/* the rulebook */
-.pp-flow { padding: 12mm 14mm; font-size: 10.5pt; line-height: 1.45; }
-.pp-rulebook h1 { font: 700 24pt var(--hand); margin: 0 0 4mm; }
-.pp-rulebook h2 { font-size: 16pt; margin-top: 7mm; border-bottom: .4mm solid #1e1e1e; break-after: avoid; }
-.pp-rulebook h3 { font-size: 12.5pt; margin-top: 4mm; break-after: avoid; }
-.pp-rulebook table { border-collapse: collapse; margin: 2mm 0; break-inside: avoid; }
-.pp-rulebook th, .pp-rulebook td { border: .25mm solid #999; padding: 1mm 2mm; vertical-align: top; }
-.pp-rulebook th { background: #f1f3f5; }
-.pp-rulebook blockquote { margin: 2mm 0; padding: 1mm 4mm; border-left: 1mm solid #ffd43b; background: #fff9db; }
-.pp-rulebook code { font-size: 9pt; }
-.pp-rulebook li { margin: .5mm 0; }
-.pp-rulebook p > img:only-child { display: block; width: 55mm; height: auto; margin: 0 auto 4mm; }
+/* the rulebook: two columns to save paper */
+.pp-flow { padding: 2mm 3mm; font-size: 9pt; line-height: 1.32; }
+.pp-rulebook { columns: 2; column-gap: 7mm; column-rule: .2mm solid #bbb; }
+.pp-rulebook p { margin: 0 0 1.6mm; }
+.pp-rulebook ul, .pp-rulebook ol { margin: 0 0 1.6mm; padding-left: 4.5mm; }
+.pp-rulebook h1 { column-span: all; font: 700 22pt var(--hand); text-align: center; margin: 0 0 3mm; }
+.pp-rulebook h2 { font-size: 14pt; margin: 4mm 0 1.5mm; border-bottom: .4mm solid #1e1e1e; break-after: avoid; }
+.pp-rulebook h3 { font-size: 11pt; margin: 2.5mm 0 .8mm; break-after: avoid; }
+.pp-rulebook table { border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; line-height: 1.2; width: 100%; }
+.pp-rulebook th, .pp-rulebook td { border: .25mm solid #888; padding: .5mm 1.2mm; vertical-align: top; }
+.pp-rulebook tr { break-inside: avoid; }
+.pp-rulebook th { background: #e9ecef; }
+.pp-rulebook blockquote { margin: 1.5mm 0; padding: 1mm 3mm; border-left: 1mm solid #1e1e1e; background: #f1f3f5; }
+.pp-rulebook code { font-size: 8pt; }
+.pp-rulebook li { margin: .3mm 0; }
+.pp-rulebook p:has(> img:only-child) { column-span: all; margin: 0; }
+.pp-rulebook p > img:only-child { display: block; width: 32mm; height: auto; margin: 0 auto 2mm; }
 .pp-error { color: #c92a2a; }
 
 @media (max-width: 760px) {

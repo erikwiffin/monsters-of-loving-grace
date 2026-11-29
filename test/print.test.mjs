@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_CONFIG, OBJECTIVE_INFO, resolveConfig, objectiveDeckFor, capacityFor } from '../src/engine/index.js';
-import { buildSections, paginate, componentIds, objectiveCopies, partDeckSize, LAYOUTS } from '../src/ui/print-components.js';
+import { buildSections, paginate, componentIds, objectiveCopies, partDeckSize, pagesOf, itemsOf, blockHeight, PAGE_HEIGHT, SEAT_MARKS } from '../src/ui/print-components.js';
 import { renderMarkdown } from '../src/ui/markdown.js';
 import { rulesFingerprint, recordedFingerprint, RULEBOOK_PATH } from '../bin/rulebook-fingerprint.mjs';
 
@@ -82,20 +82,41 @@ test('action tiles show a slot per capacity, marking slots used only at higher p
 test('disabled components are left out and the rest repack onto fewer pages', () => {
   const sections = buildSections();
   const full = paginate(sections, all);
-  const sciencePages = full.filter((p) => p.section === 'science');
-  assert.equal(sciencePages.length, Math.ceil(31 / LAYOUTS.card.perPage));
+  assert.equal(itemsOf(full, 'science').length, 31);
   const only = new Set(['science:galvanism']);
   const some = paginate(sections, (id) => only.has(id));
   assert.equal(some.length, 1);
-  assert.equal(some[0].items.length, DEFAULT_CONFIG.science.galvanism.copies);
+  assert.equal(itemsOf(some, 'science').length, DEFAULT_CONFIG.science.galvanism.copies);
   assert.deepEqual(paginate(sections, () => false), []);
+  const fewer = paginate(sections, (id) => id !== 'science:galvanism');
+  assert.ok(fewer.length <= full.length);
+  assert.equal(itemsOf(fewer, 'science').length, 31 - DEFAULT_CONFIG.science.galvanism.copies);
+});
+
+test('pages are packed: no grid page overflows, and neighbouring sections share pages', () => {
+  const pages = paginate(buildSections(), all);
+  for (const p of pages.filter((q) => q.layout === 'grid')) {
+    const used = p.blocks.reduce((h, b) => h + blockHeight(b.layout, b.items.map(() => ({}))), 0);
+    if (p.blocks.some((b) => b.layout === 'actions')) continue; // measured by column below
+    assert.ok(used <= PAGE_HEIGHT, `a page uses ${used} mm`);
+  }
+  // Objective and science cards fill the same card pages.
+  assert.ok(pagesOf(pages, 'objectives').some((p) => pagesOf(pages, 'science').includes(p)));
+  // The tokens print with the workers.
+  assert.equal(pagesOf(pages, 'tokens').length, 1);
+  assert.equal(pagesOf(pages, 'tokens')[0], pagesOf(pages, 'workers')[0]);
+  // The rulebook prints on its own pages.
+  assert.ok(pagesOf(pages, 'rulebook').every((p) => p.layout === 'flow' && p.blocks.length === 1));
+  // Every component copy is printed exactly once.
+  const total = buildSections().filter((s) => s.id !== 'rulebook').flatMap((s) => s.components).reduce((a, c) => a + c.copies, 0);
+  assert.equal(pages.filter((p) => p.layout === 'grid').flatMap((p) => p.blocks).reduce((a, b) => a + b.items.length, 0), total);
 });
 
 test('all action spaces fit on one page; the village board has no round track or unseen-objective space', () => {
   const sections = buildSections();
-  const pages = paginate(sections, all).filter((p) => p.section === 'actions');
+  const pages = pagesOf(paginate(sections, all), 'actions');
   assert.equal(pages.length, 1);
-  assert.equal(pages[0].items.length, Object.keys(DEFAULT_CONFIG.actions).length);
+  assert.equal(itemsOf(pages, 'actions').length, Object.keys(DEFAULT_CONFIG.actions).length);
   const board = sections.find((s) => s.id === 'village').components[0].render(0);
   assert.doesNotMatch(board, /Round|Unseen/);
   assert.equal((board.match(/<b>Market<\/b>/g) || []).length, DEFAULT_CONFIG.marketSize);
@@ -104,18 +125,24 @@ test('all action spaces fit on one page; the village board has no round track or
   assert.match(board, /Published science/);
   const ids = componentIds(sections);
   assert.ok(!ids.includes('marker:round'));
-  assert.ok(paginate(sections, all).every((p) => !p.items.some((h) => h.includes('pp-back'))), 'no card backs');
+  assert.ok(paginate(sections, all).flatMap((p) => p.blocks).every((b) => !b.items.some((h) => h.includes('pp-back'))), 'no card backs');
 });
 
-test('one page per player sheet; all workers on one page; the suspicion track is one line', () => {
+test('two player sheets per page; all workers on one page; seats have distinct shapes; the suspicion track is one line', () => {
   const sections = buildSections();
   const pages = paginate(sections, all);
-  assert.equal(pages.filter((p) => p.section === 'players').length, 6);
-  const workers = pages.filter((p) => p.section === 'workers');
-  assert.equal(workers.length, 1);
-  assert.equal(workers[0].items.length, 6 * (1 + DEFAULT_CONFIG.maxIgors));
-  assert.equal(workers[0].items.filter((h) => h.includes('pp-worker-scientist')).length, 6);
-  assert.ok(workers[0].items.every((h) => h.includes('<svg')), 'every worker has an icon');
+  assert.equal(pagesOf(pages, 'players').length, 3);
+  assert.equal(itemsOf(pages, 'players').length, 6);
+  assert.equal(pagesOf(pages, 'workers').length, 1);
+  const workers = itemsOf(pages, 'workers');
+  assert.equal(workers.length, 6 * (1 + DEFAULT_CONFIG.maxIgors));
+  assert.equal(workers.filter((h) => h.includes('pp-worker-scientist')).length, 6);
+  assert.ok(workers.every((h) => h.includes('<svg')), 'every worker has an icon');
+  assert.equal(new Set(SEAT_MARKS).size, 6);
+  SEAT_MARKS.forEach((mark, seat) => {
+    assert.ok(workers.filter((h) => h.includes(`aria-label="${mark}"`)).length === 1 + DEFAULT_CONFIG.maxIgors, `${mark} on seat ${seat}'s workers`);
+    assert.match(itemsOf(pages, 'players')[seat], new RegExp(`aria-label="${mark}"`));
+  });
   const board = sections.find((s) => s.id === 'village').components[0].render(0);
   assert.match(board, /pp-track pp-track-line/);
   const sheet = sections.find((s) => s.id === 'players').components[0].render(0);

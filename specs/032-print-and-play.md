@@ -15,20 +15,22 @@ Components are generated from the default configuration and sized for the larges
 | Rulebook | The rulebook (below) | Flowing pages |
 | Village board | Suspicion track from 0 to the mob threshold on one line, a space for the science deck and one for published science, the market slots in a 2 × 2 grid, and spaces for the body-part deck and its discard pile. There is no round track: no rule depends on the round number | One page |
 | Action spaces | One tile per action space: location, phase, name, cost and effect, any suspicion change, any worker restriction, and a worker slot per capacity, marking slots used only at higher player counts. Unlimited spaces say so | One page: day spaces in the left column, night spaces in the right |
-| Player sheets | One per seat, in its colour: the six body slots, sized for body-part cards, and a player aid covering the round, resurrection and control rolls | One page |
-| Objective cards | One component per objective, with as many copies as any player count needs | Card, nine per page |
-| Science cards | One component per science type, with the configured number of copies | Card, nine per page |
-| Body parts | One component per variant, with the configured number of copies, forming the body-part deck | Small card, thirty-six per page |
-| Workers | One component per seat: a Scientist and the most Igors a player may have, as tiles in the seat's colour, each with an icon of its kind | Tile, all on one page |
-| Tokens | The suspicion and first-player markers | Round token, seventy per page |
+| Player sheets | One per seat, in its colour and shape: the six body slots, sized for body-part cards, and a player aid covering the round, resurrection and control rolls | Sheet |
+| Objective cards | One component per objective, with as many copies as any player count needs | Card |
+| Science cards | One component per science type, with the configured number of copies | Card |
+| Body parts | One component per variant, with the configured number of copies, forming the body-part deck | Small card |
+| Workers | One component per seat: a Scientist and the most Igors a player may have, as tiles in the seat's colour and marked with its shape, each with an icon of its kind | Tile |
+| Tokens | The suspicion and first-player markers | Round token |
 
-Cards are 63 × 88 mm and body parts 30 × 42 mm. Cut lines are dashed. Pages fit both US Letter and A4 with 7 mm margins, and print correctly at 100% scale.
+Cards are 63 × 88 mm and body parts 30 × 42 mm. Cut lines are dashed. Pages fit both US Letter and A4 with 7 mm margins, and print correctly at 100% scale. Components are packed onto as few pages as possible, in section order.
+
+Everything reads clearly when printed in black and white: colour is never the only way to tell components apart. Each seat has a shape as well as a colour.
 
 Everything prints single-sided; cards have plain backs. Card stock or opaque sleeves keep the objective deal and the order of the science and body-part decks hidden.
 
 ## Choosing what to print
 
-Every component has a checkbox, so a playtester who has changed only a few components can reprint just those. There are **Enable all** and **Disable all** controls for the whole view, and for each section. A disabled component is left out of the printout entirely, and the enabled components in its section repack onto as few pages as possible. The control panel shows the number of pages to be printed, and is itself never printed.
+Every component has a checkbox, so a playtester who has changed only a few components can reprint just those. There are **Enable all** and **Disable all** controls for the whole view, and for each section. A disabled component is left out of the printout entirely, and the enabled components repack onto as few pages as possible. The control panel shows the number of pages to be printed, and is itself never printed.
 
 The selection and the paper size (Letter or A4) are remembered in this browser. Without storage, the view still works, with everything enabled.
 
