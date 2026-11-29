@@ -342,3 +342,32 @@ The behaviour-tree Prometheus, which pays suspicion down only in an
 emergency, now beats the heuristic as a lone seat against a heuristic field
 (`node experiments/bt-prometheus.mjs --games 300`: .30/.52/.37/.29 against
 .26/.41/.23/.16): it free-rides on the heuristics' charity.
+
+# The Visionary keeps its Igors for the night
+
+Why the Visionary does badly (400 five-player games, heuristic): nearly all
+its wins come from rounds where two Creatures stabilize together, and those
+are rare. Of 430 rounds with an attempt, 340 had a lone attempt and 30 ended
+with two stable Creatures. A first lone success ends the game, and the
+Visionary seldom has a body ready in time to tip the scale: it had one in 23%
+of games (Prometheus 41%, Unleasher 73%), first in round 9 at the median,
+while the median game ends in round 8. When a Prometheus won alone, the
+Visionary had no body ready in 146 of 194 games.
+
+When it was ready, it often could not wait: in 30 such games the winning
+Prometheus prepared after the Visionary's only night turn. Its Igors had
+worked by day, so its Scientist had to act at once, and passing is final.
+
+**Change.** A Visionary whose body has at least a 10% stable chance
+(`visionaryStallMin`) adds a reserve (`visionaryStall` 4) to every day Igor
+placement, keeping its Igors home as stalling moves for the night. Holding the
+Scientist longer, or paying less for charity, made no difference.
+
+`node bin/balance.mjs 300 base`, Visionary before → after: .08 → .13 at 4
+players, .09 → .10 at 5, .08 → .09 at 6. RMS from fair .127 (from .132),
+36 truncated games. The other roles move by at most .03.
+
+The heuristic Prometheus ignores rivals' preparations, so it keeps its
+normal bar after a rival has prepared, when it loses anyway if that rival
+stabilizes alone. Lowering the bar then, as the behaviour-tree Prometheus
+does, would also make double successes more common. Not yet tested.

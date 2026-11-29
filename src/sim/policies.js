@@ -91,6 +91,10 @@ export const DEFAULT_WEIGHTS = {
   visionaryJoin: 0.05, // the Visionary joins tonight when a rival this likely to stabilize has prepared
   visionaryRisk: 0.02, // how much the Visionary weighs an unleashing against a joint win
   visionaryHold: 1, // 1: a Visionary waiting to join never passes the night
+  // A Visionary with a body worth joining keeps its Igors home by day, so at
+  // night it has turns to spend while rivals commit first (experiments/README.md).
+  visionaryStall: 4, // reserve on each day Igor placement
+  visionaryStallMin: 0.1, // least stable chance of a body worth waiting with
   unleasherMaxStable: 0.05, // most stable chance the Unleasher accepts when its monster would likely be subdued
   publishScale: 1, // multiplies what publishing a card is worth (effect-values.js PUBLISH_PRICE)
   publishWant: 0, // share of that worth added to gaining the card
@@ -454,6 +458,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         let reserve = isSci ? (visionaryWaiting && a !== 'prepare' ? 3 : 0) : igorReserve;
         // Experiments only: push Igors towards one phase (spec 016).
         if (!isSci && igorBias) reserve += view.phase === igorBias ? -3 : 3;
+        // A ready Visionary saves its Igors for the night, to outwait rivals.
+        if (!isSci && objective === 'visionary' && view.phase === 'day' && plan && plan.ok && plan.pStable >= W.visionaryStallMin) reserve += W.visionaryStall;
         // Keep the Scientist free for what only it can do.
         const sciTax = isSci && igorFree && a !== 'prepare' && view.phase === 'night' && myBestOdds ? 0.3 : 0;
         const susCost = riskCost(def);
