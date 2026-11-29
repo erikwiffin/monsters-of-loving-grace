@@ -1,0 +1,300 @@
+{
+ "W": 30,
+ "DECK": 0,
+ "DISC": 30,
+ "TRAY": 60,
+ "SCIDECK": 90,
+ "MARKET": 105,
+ "PUB": 120,
+ "FRESH": 135,
+ "POOL": 150,
+ "SUSP": 160,
+ "MONSTER": 162,
+ "ROUND": 164,
+ "HAND": 540,
+ "SHEET": 570,
+ "BODY": 600,
+ "S_MONEY": 13,
+ "S_SCIHOME": 15,
+ "S_IGORHOME": 16,
+ "S_OBJ": 18,
+ "S_PASSED": 20,
+ "S_STABLE": 22,
+ "S_OWNED": 24,
+ "S_PREP": 26,
+ "ACT": [
+  180,
+  210,
+  240,
+  270,
+  300,
+  330,
+  360,
+  390,
+  420,
+  450,
+  480,
+  510
+ ],
+ "actions": [
+  "medicine",
+  "research",
+  "specimens",
+  "charity",
+  "hire",
+  "garrison",
+  "prepare",
+  "sell",
+  "experiment",
+  "graves",
+  "transmute",
+  "rest"
+ ],
+ "roles": [
+  "Prometheus",
+  "Visionary",
+  "Inquisitor",
+  "Unleasher"
+ ],
+ "vthreshold": 10,
+ "suspicionMax": 10,
+ "marketSize": 4,
+ "parts": [
+  {
+   "id": "ordinary_arm",
+   "type": "arm",
+   "vit": 1,
+   "copies": 5
+  },
+  {
+   "id": "labourer_arm",
+   "type": "arm",
+   "vit": 3,
+   "copies": 2
+  },
+  {
+   "id": "blacksmith_arm",
+   "type": "arm",
+   "vit": 4,
+   "copies": 1
+  },
+  {
+   "id": "surgeon_arm",
+   "type": "arm",
+   "vit": 1,
+   "copies": 1
+  },
+  {
+   "id": "strangler_arm",
+   "type": "arm",
+   "vit": 2,
+   "copies": 2
+  },
+  {
+   "id": "damaged_arm",
+   "type": "arm",
+   "vit": -1,
+   "copies": 4
+  },
+  {
+   "id": "withered_arm",
+   "type": "arm",
+   "vit": -2,
+   "copies": 3
+  },
+  {
+   "id": "gangrenous_arm",
+   "type": "arm",
+   "vit": -3,
+   "copies": 2
+  },
+  {
+   "id": "ordinary_leg",
+   "type": "leg",
+   "vit": 1,
+   "copies": 5
+  },
+  {
+   "id": "athlete_leg",
+   "type": "leg",
+   "vit": 3,
+   "copies": 2
+  },
+  {
+   "id": "highwayman_leg",
+   "type": "leg",
+   "vit": 3,
+   "copies": 1
+  },
+  {
+   "id": "soldier_leg",
+   "type": "leg",
+   "vit": 2,
+   "copies": 2
+  },
+  {
+   "id": "dancer_leg",
+   "type": "leg",
+   "vit": 1,
+   "copies": 1
+  },
+  {
+   "id": "frail_leg",
+   "type": "leg",
+   "vit": -1,
+   "copies": 4
+  },
+  {
+   "id": "lame_leg",
+   "type": "leg",
+   "vit": -2,
+   "copies": 3
+  },
+  {
+   "id": "crushed_leg",
+   "type": "leg",
+   "vit": -3,
+   "copies": 2
+  },
+  {
+   "id": "ordinary_chest",
+   "type": "chest",
+   "vit": 2,
+   "copies": 3
+  },
+  {
+   "id": "robust_chest",
+   "type": "chest",
+   "vit": 4,
+   "copies": 1
+  },
+  {
+   "id": "prizefighter_chest",
+   "type": "chest",
+   "vit": 4,
+   "copies": 1
+  },
+  {
+   "id": "priest_chest",
+   "type": "chest",
+   "vit": 1,
+   "copies": 1
+  },
+  {
+   "id": "scarred_chest",
+   "type": "chest",
+   "vit": -1,
+   "copies": 2
+  },
+  {
+   "id": "consumptive_chest",
+   "type": "chest",
+   "vit": -3,
+   "copies": 2
+  },
+  {
+   "id": "ordinary_head",
+   "type": "head",
+   "vit": 0,
+   "copies": 3
+  },
+  {
+   "id": "scholar_brain",
+   "type": "head",
+   "vit": 0,
+   "copies": 1
+  },
+  {
+   "id": "poet_brain",
+   "type": "head",
+   "vit": 0,
+   "copies": 1
+  },
+  {
+   "id": "saint_brain",
+   "type": "head",
+   "vit": 0,
+   "copies": 1
+  },
+  {
+   "id": "criminal_brain",
+   "type": "head",
+   "vit": 0,
+   "copies": 2
+  },
+  {
+   "id": "madman_brain",
+   "type": "head",
+   "vit": 2,
+   "copies": 1
+  },
+  {
+   "id": "drunkard_brain",
+   "type": "head",
+   "vit": -1,
+   "copies": 1
+  }
+ ],
+ "science": [
+  {
+   "id": "anatomy",
+   "copies": 5,
+   "vit": 1
+  },
+  {
+   "id": "galvanism",
+   "copies": 4,
+   "vit": 2
+  },
+  {
+   "id": "voltaic",
+   "copies": 2,
+   "vit": 3
+  },
+  {
+   "id": "sentiment",
+   "copies": 4,
+   "vit": 0
+  },
+  {
+   "id": "philosophy",
+   "copies": 4,
+   "vit": 0
+  },
+  {
+   "id": "theology",
+   "copies": 2,
+   "vit": 0
+  },
+  {
+   "id": "restraint",
+   "copies": 3,
+   "vit": 0
+  },
+  {
+   "id": "mesmerism",
+   "copies": 3,
+   "vit": 0
+  },
+  {
+   "id": "medicine",
+   "copies": 1,
+   "vit": 0
+  },
+  {
+   "id": "lectures",
+   "copies": 1,
+   "vit": 0
+  },
+  {
+   "id": "benefactor",
+   "copies": 1,
+   "vit": 0
+  },
+  {
+   "id": "neurology",
+   "copies": 1,
+   "vit": 0
+  }
+ ]
+}
