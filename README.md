@@ -209,7 +209,7 @@ node bin/simulate.mjs --games 200 --grant neurology
 node bin/card-check.mjs --card neurology --games 600
 ```
 
-A single-copy science card shows up in few games, so a plain batch says little about it. The configuration hooks `featuredScience` (science types dealt into the starting market) and `grantedScience` (`{ "p1": ["type"] }`, dealt at setup) make sure it shows up; both are empty by default and never used in real games. Objectives are dealt before the science deck, so a game with a hook has the same objectives as the same seed without it. `card-check` compares the grantee's win rate, overall and by objective, with the same seat's win rate in the default game, and reports the standard error of the difference: an existing Other-kind card is worth about +0.02.
+A single-copy science card shows up in few games, so a plain batch says little about it. The configuration hooks `featuredScience` (science types dealt into the starting market) and `grantedScience` (`{ "p1": ["type"] }`, dealt at setup) make sure it shows up; both are empty by default and never used in real games. Objectives are dealt before the science deck, so a game with a hook has the same objectives as the same seed without it. `card-check` compares the grantee's win rate, overall and by objective, with the same seat's win rate in the default game, and reports the standard error of the difference: the baseline is the game without the card, so the featured batch also shows what the card does to every role.
 
 Each game result records:
 

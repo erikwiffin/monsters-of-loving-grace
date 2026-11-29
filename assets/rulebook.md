@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 2fb60447 -->
+<!-- rules-fingerprint: 23f34994 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -17,10 +17,10 @@ The print view prints everything except the dice and money.
 
 - **Rulebook** (this document).
 - **Village board**: the suspicion track (0–10), spaces for the science deck, the four-card market and published science, and spaces for the body-part deck and its discard pile.
-- **Action board**: one page with the 6 day spaces on the left and the 7 night spaces on the right. If a single space changes, reprint it and glue it over the old one.
+- **Action board**: one page with the 6 day spaces on the left and the 8 night spaces on the right. If a single space changes, reprint it and glue it over the old one.
 - **6 player sheets**, one per colour, each with six body slots and a summary of the rules.
 - **7 objective cards**: 3 Prometheus, 1 Visionary, 1 Inquisitor, 2 Unleashers.
-- **34 science cards** of 15 types (see *Science*).
+- **35 science cards** of 16 types (see *Science*).
 - **60 body-part cards** of 29 variants (see *Body parts*).
 - **Worker tiles**: per colour, 1 Scientist and 4 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
 - **Money (not printed)**: use coins, poker chips, or pencil and paper. Money is unlimited.
@@ -48,7 +48,7 @@ Everything is public except the objective cards and the order of the two decks: 
 1. **Seats.** Sit in a circle. Each player takes a colour, its player sheet, and its Scientist and 4 Igors.
 2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other Igors stay beside the sheet until hired. Each player takes **3 money**.
 3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the money.
-4. **Science.** Shuffle the 34 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
+4. **Science.** Shuffle the 35 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
 5. **Body parts.** Shuffle the 60 body-part cards into a face-down deck on the village board, leaving room for a discard pile beside it.
 6. **Objectives.** Build the objective deck for your player count, shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
 
@@ -117,12 +117,13 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 | **Conduct experiments** | Private laboratory | Discard exactly 2 parts from your hand. Draw 2 science cards from the top of the deck and keep both. Suspicion +1. You may publish either or both. |
 | **Rob graves** | Graveyard | Draw 2 body parts into your hand. Suspicion +1. |
 | **Transmutation** | Alchemist's cellar | Free. Discard exactly 1 part from your hand, then draw 1 body part into your hand. No suspicion. |
+| **Steal letters** | Post office | Only with Purloined Letters. Name another player whose objective you haven't seen: they show you their objective card, secretly. Suspicion +1. |
 | **Sacrifice an Igor** | Dissecting room | Igors only, and only with Willing Subject. The Igor is destroyed: return it to your reserve. Draw 4 body parts into your hand. No suspicion. |
 | **Rest** | Home | You will go first next round. |
 
 ### Details
 
-**Suspicion.** Rob graves, sell parts and conduct experiments each raise suspicion by exactly 1, after their other effects. Any rise can form the mob at once.
+**Suspicion.** Rob graves, sell parts, conduct experiments and steal letters each raise suspicion by exactly 1, after their other effects. Any rise can form the mob at once.
 
 **Rob graves.** Draw both parts first, then raise suspicion.
 
@@ -136,7 +137,9 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 
 **Prepare resurrection.** See *Preparing* below. Preparing is public and binding.
 
-**Sacrifice an Igor.** Only a player who holds Willing Subject, or with it published, may use this space. The sacrificed Igor no longer counts towards your Igors, so you may hire it again later.
+**Steal letters.** Only a player who holds Purloined Letters, or with it published, may use this space. It has a single slot. Say aloud whose letters you steal. That player shows you their objective card so nobody else sees it, then takes it back. You may not steal the same player's letters twice, and never see the set-aside card.
+
+**Sacrifice an Igor.** Only a player who holds Willing Subject, or with it published, may use this space. It has a single slot. The sacrificed Igor no longer counts towards your Igors, so you may hire it again later.
 
 **Rest.** Only one player can rest each round.
 
@@ -203,7 +206,7 @@ You may try to subdue any number of monsters over a game. Body parts never affec
 
 Suspicion is one shared track from 0 to 10. Only these raise it:
 
-- robbing graves, selling parts or conducting experiments (+1 each);
+- robbing graves, selling parts, conducting experiments or stealing letters (+1 each);
 - subduing a monster (+1);
 - letting a monster pass when you could have tried (+2).
 

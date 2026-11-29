@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Is a science card overpowered? Plays three batches on the same seeds:
-//   baseline  the default game;
+//   baseline  the game without the card (its copies set to 0);
 //   featured  the card dealt into the starting market, so it shows up in
 //             every game and the AI decides whether to take it (uptake);
 //   granted   the card dealt to one seat at setup, rotating seats by game.
 // Objectives are dealt before the science deck, so each granted game is the
-// baseline game with one change: the grantee's win rate, against the same
+// baseline game with one change, the card: the grantee's win rate, against the same
 // seat's baseline win rate, measures what the card is worth.
 // Usage: node bin/card-check.mjs --card <type> [--games 400] [--players 5]
 //        [--policy heuristic] [--max-rounds 60] [--config overrides.json]
@@ -36,7 +36,7 @@ const seeds = Array.from({ length: games }, (_, i) => `card-${i}`);
 const grantee = (i) => `p${(i % players) + 1}`;
 const job = (seed, config) => ({ seed, config, policies, maxRounds, maxCommands: 20000 });
 const [baseline, featured, granted] = await Promise.all([
-  runGames(seeds.map((s) => job(s, base))),
+  runGames(seeds.map((s) => job(s, { ...base, science: { ...(base.science || {}), [card]: { copies: 0 } } }))),
   runGames(seeds.map((s) => job(s, { ...base, featuredScience: [card] }))),
   runGames(seeds.map((s, i) => job(s, { ...base, grantedScience: { [grantee(i)]: [card] } }))),
 ]);
@@ -98,7 +98,7 @@ const report = {
   },
   featured: {
     takenInGames: r3(taken / games),
-    winRateByObjective: { baseline: roleRates(baseline), featured: roleRates(featured) },
+    winRateByObjective: { baseline: roleRates(baseline), featured: roleRates(featured), granted: roleRates(granted) },
     takenByObjective: takenBy,
     holderWinRate: holderSeats ? r3(holderWins / holderSeats) : null,
     appliedPerGame: r3(applied / games),

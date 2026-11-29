@@ -116,3 +116,32 @@ test('Willing Subject unlocks Sacrifice an Igor: Igors only; the Igor is destroy
   assert.ok(deserialize(serialize(s)));
   playsLegally('subject');
 });
+
+test('Purloined Letters unlocks Steal letters: see one other objective privately, suspicion +1, never the same player twice', () => {
+  const night = (cfg) => passAllUntil(createGame(cfg, 'letters'), (x) => x.phase === 'night');
+  const pid = night({}).activePlayerId;
+  const sci = `scientist-${pid}`;
+  assert.equal(dispatch(night({}), { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci, actionId: 'letters', choices: { targetPlayerId: 'p1' } }).error.code, 'NOT_UNLOCKED');
+  let s = night({ grantedScience: { [pid]: ['purloined'] } });
+  const target = s.players.find((p) => p.id !== pid).id;
+  assert.equal(dispatch(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci, actionId: 'letters', choices: { targetPlayerId: pid } }).error.code, 'INVALID_TARGET');
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci, actionId: 'letters', choices: { targetPlayerId: target } });
+  assert.equal(s.suspicion, 1);
+  assert.deepEqual(getPlayerView(s, pid).private.knownObjectives, { [target]: s.objectives[target] });
+  // Nobody else learns it: not the target, not the public log.
+  for (const other of s.players.filter((p) => p.id !== pid)) {
+    const v = getPlayerView(s, other.id);
+    assert.deepEqual(v.private.knownObjectives, {});
+    assert.ok(!v.events.some((e) => e.type === 'OBJECTIVE_SEEN'));
+  }
+  const pub = getPublicView(s);
+  assert.ok(pub.events.some((e) => e.type === 'LETTERS_STOLEN' && e.targetId === target));
+  assert.ok(!JSON.stringify(pub).includes('OBJECTIVE_SEEN'));
+  // The same target can't be chosen again.
+  s = passAllUntil(s, (x) => x.phase === 'night' && x.round === 2 && x.activePlayerId === pid);
+  assert.equal(dispatch(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci, actionId: 'letters', choices: { targetPlayerId: target } }).error.code, 'INVALID_TARGET');
+  assert.ok(!enumerateLegalCommands(s, pid).some((c) => c.actionId === 'letters' && c.choices.targetPlayerId === target));
+  assert.ok(enumerateLegalCommands(s, pid).some((c) => c.actionId === 'letters'));
+  assert.equal(serialize(replay(getReplayRecord(s))), serialize(s));
+  playsLegally('purloined');
+});

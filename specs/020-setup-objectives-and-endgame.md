@@ -11,7 +11,7 @@ Each player is a scientist competing to create life or to fulfil a secret ambiti
 
 The objective deck has N+1 cards for N players: one Inquisitor, one Unleasher, one Visionary, and Prometheus cards for the rest. For five players that is three Prometheus and one of each other role, six cards in all. **Ruling:** the six-player deck has two Unleashers, so it holds three Prometheus, one Inquisitor, one Visionary and two Unleashers. Both Unleashers win together, and neither knows the other. **Ruling:** the Visionary is only a viable role with four or more players, so the three-player deck has no Visionary: two Prometheus, one Inquisitor and one Unleasher. The deck is shuffled, and each player is dealt one card face down. The remaining card stays unseen until the game ends.
 
-Objectives are secret. Each player sees only their own objective, through a pass-the-device privacy screen, and no other player's objective or the unseen card is shown until game over. The public rules explain every possible role. Objectives are not public character classes, and no player has special actions because of their objective. The Inquisitor uses the same legal actions as everyone else.
+Objectives are secret. Each player sees only their own objective, through a pass-the-device privacy screen, and no other player's objective or the unseen card is shown until game over. **Ruling:** the one exception is Steal letters, unlocked by science (spec 022), which shows its player one other player's objective, privately; that it happened, and to whom, is public. The public rules explain every possible role. Objectives are not public character classes, and no player has special actions because of their objective. The Inquisitor uses the same legal actions as everyone else.
 
 ## Objectives
 
@@ -52,7 +52,7 @@ When the game ends for any reason, every objective, including the unseen card, i
 
 Only these things raise suspicion:
 
-- robbing graves, selling parts or conducting experiments, which each add exactly 1 (spec 022);
+- robbing graves, selling parts, conducting experiments or stealing letters, which each add exactly 1 (spec 022);
 - subduing a monster (+1 per subdue);
 - declining to subdue a monster when able to (+2 per player who declines).
 

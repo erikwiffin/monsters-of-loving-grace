@@ -519,6 +519,12 @@ function choiceModal() {
       if (units.length > 1) body += `<label class="sel">Units <select name="units">${units.map((u) => `<option value="${u}">${u} — pay ${u * def.cost}, suspicion −${u * def.reduction}</option>`).join('')}</select></label>`;
       break;
     }
+    case 'letters': {
+      const t = E.getLegalCommands(s, s.activePlayerId).find((c) => c.workerId === m.workerId && c.actionId === 'letters');
+      const ids = t ? t.choiceConstraints.targetPlayerId.values : [];
+      body += `<h3>Whose letters?</h3><div class="opts">${ids.map((id) => `<label class="opt"><input type="radio" name="target" value="${id}"> <span class="pc pc-${E.getPlayer(s, id).seat}">${esc(E.getPlayer(s, id).name)}</span></label>`).join('')}</div><p class="small muted">Only you will see their objective. Make sure nobody else can see the screen after you confirm.</p>`;
+      break;
+    }
     case 'sacrifice': body += `<p>Your ${workerLabel(w)} will be destroyed for good. You may hire another later.</p>`; break;
     case 'hire': body += `<p>Cost: <b>${def.cost}</b> money. You have ${p.money}. The Igor can work straight away.</p>`; break;
     default: break;
@@ -534,6 +540,7 @@ function collectChoices() {
   const card = () => (q('.modal input[name=card]:checked') || {}).value;
   switch (m.actionId) {
     case 'research': return { researchCardId: card() };
+    case 'letters': return { targetPlayerId: (q('.modal input[name=target]:checked') || {}).value };
     case 'experiment': case 'sell': case 'transmute': case 'prepare': return { partIds: checkedParts() };
     case 'charity': return q('.modal select[name=units]') ? { units: Number(q('.modal select[name=units]').value) } : undefined;
     default: return undefined;
@@ -547,7 +554,10 @@ function peekOverlay() {
     return privacy(`<h2>Private: <span class="pc pc-${p.seat}">${esc(p.name)}</span> only</h2><p class="muted">Make sure nobody else can see the screen.</p>
       <div class="choice-row"><button class="big" data-act="peek-reveal">Reveal</button><button class="ghost" data-act="close">Cancel</button></div>`);
   }
-  return privacy(`<p class="eyebrow">${esc(p.name)}, your secret objective</p>${objectiveCard(s.objectives[p.id])}<button class="big" data-act="close">Hide</button>`);
+  // Objectives seen with Steal letters, newest first when just revealed.
+  const known = Object.entries(E.knownObjectives(s, p.id)).sort(([a], [b]) => (a === ui.modal.seen ? -1 : b === ui.modal.seen ? 1 : 0));
+  const seen = known.map(([pid, obj]) => `<p class="eyebrow"><span class="pc pc-${E.getPlayer(s, pid).seat}">${esc(E.getPlayer(s, pid).name)}</span>'s objective, from their letters</p>${objectiveCard(obj)}`).join('');
+  return privacy(`${ui.modal.seen ? seen : ''}<p class="eyebrow">${esc(p.name)}, your secret objective</p>${objectiveCard(s.objectives[p.id])}${ui.modal.seen ? '' : seen}<button class="big" data-act="close">Hide</button>`);
 }
 
 function confirmOverlay() {
@@ -803,7 +813,8 @@ const handlers = {
     const r = E.validateCommand(ui.state, cmd);
     if (r) { toast(r.code === 'MISSING_CHOICE' ? 'Make a selection first.' : r.message); return; }
     ui.modal = null;
-    act(cmd);
+    // What stolen letters reveal is private: show it behind the privacy screen.
+    if (act(cmd) && m.actionId === 'letters') ui.modal = { kind: 'peek', pid: cmd.playerId, revealed: false, seen: choices.targetPlayerId };
     render();
   },
   'print-and-play'() { window.open('?print', '_blank', 'noopener'); },

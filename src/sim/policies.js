@@ -99,6 +99,9 @@ export const DEFAULT_WEIGHTS = {
   publishScale: 1, // multiplies what publishing a card is worth (effect-values.js PUBLISH_PRICE)
   publishWant: 0, // share of that worth added to gaining the card
   publishPrice: null, // per-quantity overrides of this role's PUBLISH_PRICE
+  // Seeing a rival's objective. The heuristic doesn't yet act on what it
+  // sees, so this is small: it mostly weighs the suspicion.
+  lettersValue: 0.5,
 };
 
 /**
@@ -420,6 +423,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
             return def.parts * randomPartValue() - susCost - sciTax;
           case 'sacrifice':
             return sacrificeValue() - sciTax;
+          case 'letters':
+            return W.lettersValue - susCost - sciTax;
           case 'sell': {
             if (moneyIdle && me.hand.length < 15 && !feed(c.choices.partIds)) return -0.5;
             return def.gain * moneyValue + feed(c.choices.partIds) - lossValue(c.choices.partIds) - susCost - sciTax;

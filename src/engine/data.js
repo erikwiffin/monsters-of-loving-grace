@@ -77,7 +77,8 @@ export const DEFAULT_CONFIG = {
   // igor: false = Scientist only; scientist: false = Igor only.
   // suspicion: added, flat, after the action's other effects.
   // unlock: true = only players to whom a science card unlocking the space
-  //   applies may use it (spec 023).
+  //   applies may use it (spec 023). Such spaces have one slot, so their
+  //   holder can't use them with every worker in one night.
   actions: {
     medicine: { phase: 'day', name: 'Practice medicine', location: 'Hospital', capacity: null, igor: true, gain: 3 },
     research: { phase: 'day', name: 'Conduct research', location: 'University', capacity: { 3: 2, 5: 3 }, igor: true, cost: 2 },
@@ -94,7 +95,9 @@ export const DEFAULT_CONFIG = {
     // Unlocked by Willing Subject: the placed Igor is destroyed for parts.
     // No suspicion: with any, it was a private suspicion engine that won
     // the Inquisitor every game it held the card.
-    sacrifice: { phase: 'night', name: 'Sacrifice an Igor', location: 'Dissecting room', capacity: { 3: 2, 5: 3 }, igor: true, scientist: false, unlock: true, parts: 4 },
+    sacrifice: { phase: 'night', name: 'Sacrifice an Igor', location: 'Dissecting room', capacity: 1, igor: true, scientist: false, unlock: true, parts: 4 },
+    // Unlocked by Purloined Letters: look at another player's objective.
+    letters: { phase: 'night', name: 'Steal letters', location: 'Post office', capacity: 1, igor: true, unlock: true, suspicion: 1 },
     rest: { phase: 'night', name: 'Rest', location: 'Home', capacity: 1, igor: true },
   },
   partTypes: {
@@ -159,6 +162,7 @@ export const DEFAULT_CONFIG = {
     neurology: { name: 'Neural Conditioning', kind: 'other', copies: 1, text: 'You may subdue your own monster without a garrison.', effects: [{ kind: 'subdueOwn' }] },
     retainers: { name: 'Loyal Retainers', kind: 'other', copies: 1, text: 'You may employ 1 more Igor.', effects: [{ kind: 'igorLimit', amount: 1 }] },
     subject: { name: 'Willing Subject', kind: 'other', copies: 1, text: 'You may use Sacrifice an Igor: the Igor is destroyed and you draw 4 body parts.', effects: [{ kind: 'unlockAction', action: 'sacrifice' }] },
+    purloined: { name: 'Purloined Letters', kind: 'other', copies: 1, text: 'You may use Steal letters: look at another player\'s secret objective. Suspicion +1.', effects: [{ kind: 'unlockAction', action: 'letters' }] },
     contacts: { name: 'Resurrectionist Contacts', kind: 'other', copies: 1, text: 'Buy specimens draws 1 more body part.', effects: [{ kind: 'specimensBonus', amount: 1 }] },
   },
 };

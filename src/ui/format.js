@@ -48,6 +48,7 @@ function baseActionText(id, def, cfg) {
     case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night.`;
     case 'experiment': return `Discard ${def.parts} parts: draw ${def.cards} science cards and keep them.${plusSuspicion(def)}`;
     case 'transmute': return `Discard ${def.parts} part${def.parts === 1 ? '' : 's'}: draw ${def.draw} new one${def.draw === 1 ? '' : 's'} at random.${plusSuspicion(def)}`;
+    case 'letters': return `Choose another player and secretly look at their objective.${plusSuspicion(def)}`;
     case 'sacrifice': return `The Igor is destroyed: draw ${def.parts} body parts.${plusSuspicion(def)}`;
     case 'rest': return 'Go first next round.';
     default: return '';
@@ -63,7 +64,7 @@ export function workerLabel(w) {
 const REASONS = {
   medicine: 'medicine', research: 'research', specimens: 'specimens', hire: 'hiring', charity: 'charity',
   graves: 'grave robbing', sell: 'selling parts', experiment: 'experiments', public_lecture: 'public lecture',
-  monster_not_subdued: 'monster not subdued', monster_subdued: 'monster subdued', sacrifice: 'a sacrificed Igor',
+  monster_not_subdued: 'monster not subdued', monster_subdued: 'monster subdued', letters: 'stolen letters',
 };
 
 /** One-line description of a public event, or null to omit it from the log. */
@@ -102,6 +103,7 @@ export function describeEvent(e, ctx) {
     case 'MONSTER_SUBDUED': return `${n(e.playerId)} subdues and destroys the monster.`;
     case 'CREATURE_UNLEASHED': return `${n(e.playerId)}'s monster is <b class="danger">UNLEASHED</b>!`;
     case 'DAWN_CHECK': return e.stableTransitions.length ? `${e.stableTransitions.length} Creature(s) stabilized this round.` : null;
+    case 'LETTERS_STOLEN': return `${n(e.playerId)} reads ${n(e.targetId)}'s stolen letters, and learns their secret objective.`;
     case 'WORKER_DESTROYED': return `${n(e.playerId)}'s Igor is taken apart on the dissecting table.`;
     case 'WORKER_ACTIVATED': return `${n(e.playerId)}'s new Igor reports for duty.`;
     case 'MOB_FORMED': return e.overwhelmed ? '<b class="danger">The villagers form a mob — but the monster tears through it!</b>' : '<b class="danger">The villagers form a mob!</b>';

@@ -435,6 +435,19 @@ function addWorker(s, w) {
   s.workerOrder.push(w.id);
 }
 
+/** Objectives a player has seen with Steal letters, by player (spec 020). Read from their private events. */
+export function knownObjectives(s, pid) {
+  const known = {};
+  for (const e of s.events) if (e.type === 'OBJECTIVE_SEEN' && e.playerId === pid) known[e.targetId] = e.objective;
+  return known;
+}
+
+/** The players whose objective a player could still steal letters to see. */
+function letterTargets(s, pid) {
+  const known = knownObjectives(s, pid);
+  return s.players.filter((x) => x.id !== pid && !(x.id in known)).map((x) => x.id);
+}
+
 /** Removes a worker from the game: it leaves its owner's workers, but stays on record for the spaces it occupied. */
 function destroyWorker(s, w, reason) {
   w.destroyed = true;
@@ -678,6 +691,23 @@ export const HANDLERS = {
         parts: SLOT_ORDER.map((slot) => ({ slot, partId: p.body[slot].id, variantId: p.body[slot].variantId })),
         vitality: vitalityOf(s, p.id, parts),
       });
+    },
+  },
+  letters: {
+    // Unlocked by science: the player privately sees another player's
+    // objective, then suspicion rises (spec 022).
+    // Only players whose objective this player has not yet seen.
+    choiceKeys: ['targetPlayerId'],
+    prereq: (s, p) => (letterTargets(s, p.id).length ? null : err('NO_TARGET', 'You have already seen every other player\'s objective.')),
+    checkChoices(s, p, w, def, c) {
+      return letterTargets(s, p.id).includes(c.targetPlayerId) ? null : err('INVALID_TARGET', 'Choose another player whose objective you have not seen.');
+    },
+    constraints: (s, p) => ({ targetPlayerId: { type: 'enum', values: letterTargets(s, p.id) } }),
+    apply(s, p, w, def, c) {
+      // Who looked at whom is public; what they saw is theirs alone.
+      emit(s, 'LETTERS_STOLEN', { playerId: p.id, targetId: c.targetPlayerId });
+      emit(s, 'OBJECTIVE_SEEN', { playerId: p.id, targetId: c.targetPlayerId, objective: s.objectives[c.targetPlayerId] }, [p.id]);
+      actionSuspicion(s, p, def, 'letters');
     },
   },
   sacrifice: {
@@ -1514,6 +1544,8 @@ function expandChoices(s, p, actionId, c, dedupe) {
     for (const id of c.researchCardId.values) out.push({ researchCardId: id });
   } else if (actionId === 'charity') {
     for (const units of c.units.values) out.push({ units });
+  } else if (actionId === 'letters') {
+    for (const targetPlayerId of c.targetPlayerId.values) out.push({ targetPlayerId });
   } else if (actionId === 'sell' || actionId === 'experiment' || actionId === 'transmute') {
     for (const ids of partSelections(p, c.partIds.values, c.partIds.min, dedupe)) out.push({ partIds: ids });
   } else if (actionId === 'prepare') {
@@ -1610,7 +1642,8 @@ export function getPlayerView(s, pid, { includeEvents = true } = {}) {
   if (!p) throw new Error(`Unknown player ${pid}`);
   const view = getPublicView(s, { includeEvents: false });
   view.viewerId = pid;
-  view.private = { objective: s.objectives[pid] };
+  // Objectives this player has seen with Steal letters (spec 020).
+  view.private = { objective: s.objectives[pid], knownObjectives: knownObjectives(s, pid) };
   view.legalCommands = getLegalCommands(s, pid);
   if (includeEvents) view.events = clone(filterEvents(s.events, pid));
   return view;
