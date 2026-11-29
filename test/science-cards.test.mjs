@@ -54,3 +54,18 @@ test('playtesting hooks: featured science starts in the market, granted science 
   // A replay carries its hooks.
   assert.equal(serialize(replay(getReplayRecord(s))), serialize(s));
 });
+
+test('Resurrectionist Contacts: buying specimens draws one more part, published or held', () => {
+  let s = createGame({}, 'contacts');
+  const pid = s.activePlayerId;
+  giveScience(s, pid, 'contacts');
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: `scientist-${pid}`, actionId: 'specimens' });
+  assert.equal(s.pendingPick.parts.length, 4);
+  s = ok(s, { type: 'PICK_PART', playerId: pid, partId: s.pendingPick.parts[0].id });
+  assert.equal(player(s, pid).hand.length, 1);
+  assert.equal(s.partsDiscard.length, 3);
+  const other = s.activePlayerId;
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: other, workerId: `scientist-${other}`, actionId: 'specimens' });
+  assert.equal(s.pendingPick.parts.length, 3, 'only the holder draws more');
+  playsLegally('contacts');
+});

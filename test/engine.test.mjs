@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import {
   createGame, dispatch, getLegalCommands, enumerateLegalCommands, getPlayerView, getPublicView,
   serialize, deserialize, replay, getReplayRecord, scienceCount, estimateResurrection, estimateControl,
-  bestVitality, vitalityBonus, canSubdue,
+  bestVitality, vitalityBonus, canSubdue, DEFAULT_CONFIG,
 } from '../src/engine/index.js';
 import { heuristicPolicy } from '../src/sim/policies.js';
 import { runGame, runBatch, aggregate } from '../src/sim/runner.js';
@@ -15,6 +15,8 @@ const ok = (state, cmd) => {
   return r.state;
 };
 const sci = (pid) => `scientist-${pid}`;
+// Cards in the default science deck (spec 023).
+const SCIENCE_DECK = Object.values(DEFAULT_CONFIG.science).reduce((a, d) => a + d.copies, 0);
 const passAllUntil = (s, pred) => {
   let guard = 0;
   while (!pred(s)) {
@@ -72,7 +74,7 @@ test('setup: money, empty hands, shuffled decks and N+1 objectives', () => {
       assert.ok(Object.values(p.body).every((x) => x === null));
     }
     assert.equal(s.market.length, 4);
-    assert.equal(s.deck.length, 31 - 4, '31 science cards, minus the market');
+    assert.equal(s.deck.length, SCIENCE_DECK - 4, 'the science deck, minus the market');
     assert.equal(s.partsDeck.length, 60);
     assert.deepEqual(s.partsDiscard, []);
     assert.equal(s.suspicion, 0);
@@ -305,7 +307,7 @@ test('experiment: discard 2 parts, draw 2 science cards from the deck and keep b
   assert.deepEqual(player(s, pid).science.map((c) => c.id).sort(), top.map((c) => c.id).sort());
   assert.deepEqual(player(s, pid).hand, []);
   assert.equal(s.partsDiscard.length, 2);
-  assert.equal(s.deck.length, 27 - 2);
+  assert.equal(s.deck.length, SCIENCE_DECK - 4 - 2);
   assert.equal(s.suspicion, 1);
   assert.equal(s.pendingPick, null, 'nothing to pick: every card is kept');
   // Duplicates are kept too.
@@ -880,7 +882,7 @@ test('views hide the order of both decks but show the discard pile', () => {
   const v = getPublicView(s);
   assert.ok(!('partsDeck' in v) && !('deck' in v));
   assert.equal(v.partsDeckCount, 60);
-  assert.equal(v.deckCount, 27);
+  assert.equal(v.deckCount, SCIENCE_DECK - 4);
   assert.deepEqual(v.partsDiscard, []);
 });
 

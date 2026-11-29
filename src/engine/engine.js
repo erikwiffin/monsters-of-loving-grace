@@ -121,7 +121,7 @@ function validateConfig(cfg) {
 }
 
 // Science effect kinds (spec 023). Every effect is positive.
-const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn']);
+const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus']);
 
 /** Vitality is a whole number; Humanity is a die. Science effects must be positive. */
 function validateResurrectionEffect(e, where, positive) {
@@ -255,6 +255,12 @@ function scienceBonus(s, pid, kind) {
 }
 
 const hasAbility = (s, pid, kind) => scienceEffects(s, pid, (e) => e.kind === kind).length > 0;
+
+/** How many parts a player draws when buying specimens: the action's number plus their science. */
+export function specimensDraw(s, pid) {
+  const def = s.config.actions.specimens;
+  return def ? def.draw + scienceBonus(s, pid, 'specimensBonus') : 0;
+}
 
 /** A player's Vitality from science: added to every body they prepare. */
 export function vitalityBonus(s, pid) {
@@ -504,7 +510,7 @@ export const HANDLERS = {
     prereq: (s, p, w, def) => needMoney(p, def.cost) || (partsAvailable(s) ? null : err('NO_PARTS', 'There are no body parts left to draw.')),
     apply(s, p, w, def) {
       if (def.cost) changeMoney(s, p, -def.cost, 'specimens');
-      const parts = drawParts(s, def.draw);
+      const parts = drawParts(s, specimensDraw(s, p.id));
       emit(s, 'SPECIMENS_DRAWN', { playerId: p.id, parts: clone(parts) });
       s.pendingPick = { playerId: p.id, actionId: 'specimens', parts: clone(parts) };
     },

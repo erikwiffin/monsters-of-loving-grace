@@ -405,7 +405,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           }
           case 'specimens': {
             // Draw several, keep the best for this hand.
-            const best = wantsSuspicion ? spare : expectedMax(variantValues(), def.draw);
+            const best = wantsSuspicion ? spare : expectedMax(variantValues(), def.draw + bonus('specimensBonus'));
             return best - def.cost * moneyValue * W.spendFactor - sciTax;
           }
           case 'graves':

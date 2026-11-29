@@ -503,7 +503,7 @@ function choiceModal() {
     case 'experiment': body += `<h3>Discard exactly ${def.parts} parts</h3><div class="opts">${handOptions()}</div><p class="small muted">You draw ${def.cards} science cards from the deck and keep them all.</p>`; break;
     case 'sell': body += `<h3>Sell exactly ${def.parts} parts</h3><div class="opts">${handOptions()}</div>`; break;
     case 'transmute': body += `<h3>Discard exactly ${def.parts} part${def.parts === 1 ? '' : 's'}</h3><div class="opts">${handOptions()}</div><p class="small muted">You then draw ${def.draw} from the body-part deck, sight unseen.</p>`; break;
-    case 'specimens': body += `<p class="small muted">You draw ${def.draw} parts from the deck and keep one; the others are discarded.</p>`; break;
+    case 'specimens': body += `<p class="small muted">You draw ${E.specimensDraw(s, p.id)} parts from the deck and keep one; the others are discarded.</p>`; break;
     case 'prepare': {
       // A full set: two arms, two legs, a chest and a head, at the Vitality threshold.
       const byType = Object.entries(cfg.partTypes).map(([type, td]) => {

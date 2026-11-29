@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 8ee30c97 -->
+<!-- rules-fingerprint: d265c17a -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -20,7 +20,7 @@ The print view prints everything except the dice and money.
 - **Action board**: one page with the 6 day spaces on the left and the 6 night spaces on the right. If a single space changes, reprint it and glue it over the old one.
 - **6 player sheets**, one per colour, each with six body slots and a summary of the rules.
 - **7 objective cards**: 3 Prometheus, 1 Visionary, 1 Inquisitor, 2 Unleashers.
-- **31 science cards** of 12 types (see *Science*).
+- **32 science cards** of 13 types (see *Science*).
 - **60 body-part cards** of 29 variants (see *Body parts*).
 - **Worker tiles**: per colour, 1 Scientist and 3 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
 - **Money (not printed)**: use coins, poker chips, or pencil and paper. Money is unlimited.
@@ -48,7 +48,7 @@ Everything is public except the objective cards and the order of the two decks: 
 1. **Seats.** Sit in a circle. Each player takes a colour, its player sheet, and its Scientist and 3 Igors.
 2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other two Igors stay beside the sheet until hired. Each player takes **3 money**.
 3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the money.
-4. **Science.** Shuffle the 31 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
+4. **Science.** Shuffle the 32 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
 5. **Body parts.** Shuffle the 60 body-part cards into a face-down deck on the village board, leaving room for a discard pile beside it.
 6. **Objectives.** Build the objective deck for your player count, shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
 
@@ -103,7 +103,7 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 |---|---|---|
 | **Practice medicine** | Hospital | Gain 3 money, plus 1 if you hold Medical Expertise. |
 | **Conduct research** | University | Pay 2. Take any science card from the market. Refill the market from the deck at once. With Public Lectures, suspicion −1. You may publish the card. |
-| **Buy specimens** | Anatomical supplier | Pay 2. Draw 3 body parts, show them, and keep one. Discard the other two. |
+| **Buy specimens** | Anatomical supplier | Pay 2. Draw 3 body parts (4 with Resurrectionist Contacts), show them, and keep one. Discard the rest. |
 | **Donate to charity** | Town hall | Pay 3. Suspicion −2, and 1 more with Parish Benefactor, to a minimum of 0. Only allowed while suspicion is above 0. |
 | **Hire an Igor** | Tavern | Pay 4. Take one of your reserve Igors; it can act at once. At most 3 Igors each. |
 | **Garrison the watch** | Watch house | Igors only. No cost and no immediate effect. Until dawn, you may try to subdue monsters, your own included (see *Control*). |
@@ -129,7 +129,7 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 
 **Conduct experiments.** You need 2 parts in your hand and at least one card in the science deck. Discard the parts, then draw 2 science cards, or as many as remain, show them to everyone, and keep them all. Then raise suspicion. Then you may publish any of them (see *Science*).
 
-**Buy specimens.** You may look at all three before choosing; everyone sees them too.
+**Buy specimens.** You may look at every part you drew before choosing; everyone sees them too.
 
 **Transmutation.** Scientists and Igors alike may transmute. You need at least 1 part in your hand. Discard first, then draw: if the deck is empty, the discard pile, including the part you just discarded, is shuffled to form a new deck. Suspicion doesn't change.
 

@@ -25,7 +25,7 @@ Scientists and Igors may take every action, with two exceptions: **Garrison the 
 |---|---|---|---:|---|
 | medicine | Practice medicine | Hospital | unlimited | Gain 3 money, +1 per Medical Expertise card held. |
 | research | Conduct research | University | 2/3 | Pay 2. Take any science card from the market (spec 023). |
-| specimens | Buy specimens | Anatomical supplier | 2/3 | Pay 2. Draw 3 body parts and keep one (spec 024). |
+| specimens | Buy specimens | Anatomical supplier | 2/3 | Pay 2. Draw 3 body parts, +1 per Resurrectionist Contacts card held, and keep one (spec 024). |
 | charity | Donate to charity | Town hall | 2/3 | Buy 1 unit: pay 3, suspicion −2 (more with Parish Benefactor), minimum 0. Only legal while suspicion is above 0. |
 | hire | Hire an Igor | Tavern | 2/3 | Pay 4. Gain one Igor, who can act at once. At most three Igors per player, counting the starting one. |
 | garrison | Garrison the watch | Watch house | 3 | Igors only. No cost or immediate effect. Lets the player try to subdue monsters this round (spec 025). |
@@ -47,7 +47,7 @@ A night action that raises suspicion has a configured `suspicion` amount, a non-
 
 ## Details
 
-**Specimens.** The player draws up to 3 cards from the body-part deck (spec 024), all public, and must keep one with `PICK_PART` (spec 011) before play moves on. The others are discarded. It needs a card in the deck or discard pile.
+**Specimens.** The player draws up to 3 cards, or 4 with Resurrectionist Contacts, from the body-part deck (spec 024), all public, and must keep one with `PICK_PART` (spec 011) before play moves on. The others are discarded. It needs a card in the deck or discard pile.
 
 **Graves.** The player draws up to 2 cards from the body-part deck into their hand, then suspicion rises. It needs a card in the deck or discard pile.
 

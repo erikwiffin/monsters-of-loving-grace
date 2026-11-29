@@ -81,7 +81,7 @@ test('action tiles show a slot per capacity, marking slots used only at higher p
 test('disabled components are left out and the rest repack onto fewer pages', () => {
   const sections = buildSections();
   const full = paginate(sections, all);
-  assert.equal(itemsOf(full, 'science').length, 31);
+  assert.equal(itemsOf(full, 'science').length, Object.values(DEFAULT_CONFIG.science).reduce((a, d) => a + d.copies, 0));
   const only = new Set(['science:galvanism']);
   const some = paginate(sections, (id) => only.has(id));
   assert.equal(some.length, 1);
@@ -89,7 +89,7 @@ test('disabled components are left out and the rest repack onto fewer pages', ()
   assert.deepEqual(paginate(sections, () => false), []);
   const fewer = paginate(sections, (id) => id !== 'science:galvanism');
   assert.ok(fewer.length <= full.length);
-  assert.equal(itemsOf(fewer, 'science').length, 31 - DEFAULT_CONFIG.science.galvanism.copies);
+  assert.equal(itemsOf(fewer, 'science').length, itemsOf(full, 'science').length - DEFAULT_CONFIG.science.galvanism.copies);
 });
 
 test('pages are packed: no grid page overflows, and neighbouring sections share pages', () => {

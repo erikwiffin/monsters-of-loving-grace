@@ -29,7 +29,7 @@ export function actionText(id, def, cfg) {
   switch (id) {
     case 'medicine': return `Gain ${def.gain} money.${has(cfg, 'medicineBonus') ? ' +1 with Medical Expertise.' : ''}`;
     case 'research': return `Pay ${def.cost}: take any science card from the market.${has(cfg, 'researchCalm') ? ' Public Lectures: suspicion −1.' : ''}`;
-    case 'specimens': return `Pay ${def.cost}: draw ${def.draw} body parts, keep one, discard the rest.`;
+    case 'specimens': return `Pay ${def.cost}: draw ${def.draw} body parts, keep one, discard the rest.${has(cfg, 'specimensBonus') ? ' +1 with Resurrectionist Contacts.' : ''}`;
     case 'hire': return `Pay ${def.cost}: hire an Igor who can work at once (max ${cfg.maxIgors} Igors).`;
     case 'charity': return (def.maxUnits || 1) > 1
       ? `Pay ${def.cost} per unit, up to ${def.maxUnits} units: suspicion −${def.reduction} per unit${has(cfg, 'charityBonus') ? ', −1 more with Parish Benefactor' : ''}.`
