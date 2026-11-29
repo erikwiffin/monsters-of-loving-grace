@@ -1,41 +1,4 @@
 {
- "W": 30,
- "DECK": 0,
- "DISC": 30,
- "TRAY": 60,
- "SCIDECK": 90,
- "MARKET": 105,
- "PUB": 120,
- "FRESH": 135,
- "POOL": 150,
- "SUSP": 160,
- "MONSTER": 162,
- "ROUND": 164,
- "HAND": 540,
- "SHEET": 570,
- "BODY": 600,
- "S_MONEY": 13,
- "S_SCIHOME": 15,
- "S_IGORHOME": 16,
- "S_OBJ": 18,
- "S_PASSED": 20,
- "S_STABLE": 22,
- "S_OWNED": 24,
- "S_PREP": 26,
- "ACT": [
-  180,
-  210,
-  240,
-  270,
-  300,
-  330,
-  360,
-  390,
-  420,
-  450,
-  480,
-  510
- ],
  "actions": [
   "medicine",
   "research",
@@ -50,251 +13,424 @@
   "transmute",
   "rest"
  ],
- "roles": [
-  "Prometheus",
-  "Visionary",
-  "Inquisitor",
-  "Unleasher"
- ],
- "vthreshold": 10,
- "suspicionMax": 10,
- "marketSize": 4,
  "parts": [
   {
    "id": "ordinary_arm",
+   "piece": "OrdinaryArm",
    "type": "arm",
+   "copies": 5,
    "vit": 1,
-   "copies": 5
+   "hum": 0
   },
   {
    "id": "labourer_arm",
+   "piece": "LabourerArm",
    "type": "arm",
+   "copies": 2,
    "vit": 3,
-   "copies": 2
+   "hum": 0
   },
   {
    "id": "blacksmith_arm",
+   "piece": "BlacksmithArm",
    "type": "arm",
+   "copies": 1,
    "vit": 4,
-   "copies": 1
+   "hum": -4
   },
   {
    "id": "surgeon_arm",
+   "piece": "SurgeonArm",
    "type": "arm",
+   "copies": 1,
    "vit": 1,
-   "copies": 1
+   "hum": 4
   },
   {
    "id": "strangler_arm",
+   "piece": "StranglerArm",
    "type": "arm",
+   "copies": 2,
    "vit": 2,
-   "copies": 2
+   "hum": -6
   },
   {
    "id": "damaged_arm",
+   "piece": "DamagedArm",
    "type": "arm",
+   "copies": 4,
    "vit": -1,
-   "copies": 4
+   "hum": 0
   },
   {
    "id": "withered_arm",
+   "piece": "WitheredArm",
    "type": "arm",
+   "copies": 3,
    "vit": -2,
-   "copies": 3
+   "hum": 0
   },
   {
    "id": "gangrenous_arm",
+   "piece": "GangrenousArm",
    "type": "arm",
+   "copies": 2,
    "vit": -3,
-   "copies": 2
+   "hum": 0
   },
   {
    "id": "ordinary_leg",
+   "piece": "OrdinaryLeg",
    "type": "leg",
+   "copies": 5,
    "vit": 1,
-   "copies": 5
+   "hum": 0
   },
   {
    "id": "athlete_leg",
+   "piece": "AthleteLeg",
    "type": "leg",
+   "copies": 2,
    "vit": 3,
-   "copies": 2
+   "hum": 0
   },
   {
    "id": "highwayman_leg",
+   "piece": "HighwaymanLeg",
    "type": "leg",
+   "copies": 1,
    "vit": 3,
-   "copies": 1
+   "hum": -6
   },
   {
    "id": "soldier_leg",
+   "piece": "SoldierLeg",
    "type": "leg",
+   "copies": 2,
    "vit": 2,
-   "copies": 2
+   "hum": -4
   },
   {
    "id": "dancer_leg",
+   "piece": "DancerLeg",
    "type": "leg",
+   "copies": 1,
    "vit": 1,
-   "copies": 1
+   "hum": 4
   },
   {
    "id": "frail_leg",
+   "piece": "FrailLeg",
    "type": "leg",
+   "copies": 4,
    "vit": -1,
-   "copies": 4
+   "hum": 0
   },
   {
    "id": "lame_leg",
+   "piece": "LameLeg",
    "type": "leg",
+   "copies": 3,
    "vit": -2,
-   "copies": 3
+   "hum": 0
   },
   {
    "id": "crushed_leg",
+   "piece": "CrushedLeg",
    "type": "leg",
+   "copies": 2,
    "vit": -3,
-   "copies": 2
+   "hum": 0
   },
   {
    "id": "ordinary_chest",
+   "piece": "OrdinaryChest",
    "type": "chest",
+   "copies": 3,
    "vit": 2,
-   "copies": 3
+   "hum": 0
   },
   {
    "id": "robust_chest",
+   "piece": "RobustChest",
    "type": "chest",
+   "copies": 1,
    "vit": 4,
-   "copies": 1
+   "hum": 0
   },
   {
    "id": "prizefighter_chest",
+   "piece": "PrizefighterChest",
    "type": "chest",
+   "copies": 1,
    "vit": 4,
-   "copies": 1
+   "hum": -6
   },
   {
    "id": "priest_chest",
+   "piece": "PriestChest",
    "type": "chest",
+   "copies": 1,
    "vit": 1,
-   "copies": 1
+   "hum": 6
   },
   {
    "id": "scarred_chest",
+   "piece": "ScarredChest",
    "type": "chest",
+   "copies": 2,
    "vit": -1,
-   "copies": 2
+   "hum": 0
   },
   {
    "id": "consumptive_chest",
+   "piece": "ConsumptiveChest",
    "type": "chest",
+   "copies": 2,
    "vit": -3,
-   "copies": 2
+   "hum": 0
   },
   {
    "id": "ordinary_head",
+   "piece": "OrdinaryHead",
    "type": "head",
+   "copies": 3,
    "vit": 0,
-   "copies": 3
+   "hum": 0
   },
   {
    "id": "scholar_brain",
+   "piece": "ScholarBrain",
    "type": "head",
+   "copies": 1,
    "vit": 0,
-   "copies": 1
+   "hum": 6
   },
   {
    "id": "poet_brain",
+   "piece": "PoetBrain",
    "type": "head",
+   "copies": 1,
    "vit": 0,
-   "copies": 1
+   "hum": 4
   },
   {
    "id": "saint_brain",
+   "piece": "SaintBrain",
    "type": "head",
+   "copies": 1,
    "vit": 0,
-   "copies": 1
+   "hum": 8
   },
   {
    "id": "criminal_brain",
+   "piece": "CriminalBrain",
    "type": "head",
+   "copies": 2,
    "vit": 0,
-   "copies": 2
+   "hum": -6
   },
   {
    "id": "madman_brain",
+   "piece": "MadmanBrain",
    "type": "head",
+   "copies": 1,
    "vit": 2,
-   "copies": 1
+   "hum": -8
   },
   {
    "id": "drunkard_brain",
+   "piece": "DrunkardBrain",
    "type": "head",
+   "copies": 1,
    "vit": -1,
-   "copies": 1
+   "hum": -4
   }
  ],
  "science": [
   {
    "id": "anatomy",
+   "piece": "ComparativeAnatomy",
    "copies": 5,
-   "vit": 1
+   "text": "Vitality +1.",
+   "kind": "vitality",
+   "vit": 1,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "galvanism",
+   "piece": "GalvanicMastery",
    "copies": 4,
-   "vit": 2
+   "text": "Vitality +2.",
+   "kind": "vitality",
+   "vit": 2,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "voltaic",
+   "piece": "VoltaicPile",
    "copies": 2,
-   "vit": 3
+   "text": "Vitality +3.",
+   "kind": "vitality",
+   "vit": 3,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "sentiment",
+   "piece": "SentimentalEducation",
    "copies": 4,
-   "vit": 0
+   "text": "Humanity +d4.",
+   "kind": "humanity",
+   "vit": 0,
+   "hum": 4,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "philosophy",
+   "piece": "MoralPhilosophy",
    "copies": 4,
-   "vit": 0
+   "text": "Humanity +d6.",
+   "kind": "humanity",
+   "vit": 0,
+   "hum": 6,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "theology",
+   "piece": "NaturalTheology",
    "copies": 2,
-   "vit": 0
+   "text": "Humanity +d8.",
+   "kind": "humanity",
+   "vit": 0,
+   "hum": 8,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "restraint",
+   "piece": "RestrainingApparatus",
    "copies": 3,
-   "vit": 0
+   "text": "Control +3.",
+   "kind": "control",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 3,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "mesmerism",
+   "piece": "Mesmerism",
    "copies": 3,
-   "vit": 0
+   "text": "Control +d6.",
+   "kind": "control",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 6,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "medicine",
+   "piece": "MedicalExpertise",
    "copies": 1,
-   "vit": 0
+   "text": "+1 money from Practice medicine.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 1,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "lectures",
+   "piece": "PublicLectures",
    "copies": 1,
-   "vit": 0
+   "text": "When you conduct research, suspicion −1.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 1,
+   "subdue": 0
   },
   {
    "id": "benefactor",
+   "piece": "ParishBenefactor",
    "copies": 1,
-   "vit": 0
+   "text": "Your charity removes 1 more suspicion per unit.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 1,
+   "calm": 0,
+   "subdue": 0
   },
   {
    "id": "neurology",
+   "piece": "NeuralConditioning",
    "copies": 1,
-   "vit": 0
+   "text": "You may subdue your own monster without a garrison.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "subdue": 1
   }
- ]
+ ],
+ "vthreshold": 10,
+ "suspicionMax": 10,
+ "marketSize": 4,
+ "maxIgors": 3
 }

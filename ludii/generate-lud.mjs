@@ -1,467 +1,542 @@
 #!/usr/bin/env node
-// Generates ludii/monsters-of-loving-grace.lud from the engine's default
-// configuration (src/engine/data.js), so the Ludii port uses the same part and
-// science catalogues, prices and thresholds as the real engine.
+// Writes ludii/monsters-of-loving-grace.lud from the engine's configuration.
 //
 //   node ludii/generate-lud.mjs [--config overrides.json] [output.lud]
 //
-// --config takes the same overrides as createGame / bin/simulate.mjs (spec 010),
-// so a tuned configuration can be exported to Ludii too. playerCount is ignored:
-// the .lud offers 3-6 players as a Ludii option.
-//
-// The Ludii board is a 36 x 30 "dashboard" grid. Every number in the game
-// (money, cards held, deck contents, suspicion) is the count of a Token
-// stacked on one dashboard site, so the rules can address player data by
-// arithmetic on site indices. See the layout table below.
+// The rules below are hand-written Ludii; only the catalogue (pieces, card
+// effects, deck contents) and the numbers (prices, capacities, thresholds) are
+// filled in from src/engine/data.js, so the port stays in step with the engine.
+// --config takes the same overrides as bin/simulate.mjs; playerCount only picks
+// the default, because the .lud offers 3-6 players as an option.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolveConfig } from '../src/engine/index.js';
 
 const args = process.argv.slice(2);
 const ci = args.indexOf('--config');
-const overrides = ci >= 0 ? JSON.parse(readFileSync(args.splice(ci, 2)[1], 'utf8')) : {};
-const C = resolveConfig(overrides);
+const C = resolveConfig(ci >= 0 ? JSON.parse(readFileSync(args.splice(ci, 2)[1], 'utf8')) : {});
 
 // ---------------------------------------------------------------- catalogue
-const PARTS = Object.entries(C.partVariants).map(([id, v], i) => {
-  const vit = v.effects.find((e) => e.attribute === 'vitality');
-  const hum = v.effects.find((e) => e.attribute === 'humanity');
-  return { id, i, name: v.name, type: v.type, copies: v.copies,
-    vit: vit ? vit.amount : 0, die: hum ? hum.die : 0, sign: hum ? hum.sign : 0 };
+const camel = (s) => s.split(/[_\s]+/).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+const TYPE_CODE = { arm: 1, leg: 2, chest: 3, head: 4 };
+const PARTS = Object.entries(C.partVariants)
+  .map(([id, v]) => {
+    const vit = v.effects.find((e) => e.attribute === 'vitality');
+    const hum = v.effects.find((e) => e.attribute === 'humanity');
+    return { id, piece: camel(id), type: v.type, copies: v.copies, vit: vit ? vit.amount : 0, hum: hum ? hum.sign * hum.die : 0 };
+  })
+  .sort((a, b) => TYPE_CODE[a.type] - TYPE_CODE[b.type]);
+const SCI = Object.entries(C.science).map(([id, s]) => {
+  const fx = (kind, attr) => s.effects.find((e) => e.kind === kind && (!attr || e.attribute === attr));
+  const ctl = fx('control');
+  return {
+    id, piece: camel(s.name), copies: s.copies, text: s.text, kind: s.kind,
+    vit: fx('resurrection', 'vitality')?.amount ?? 0,
+    hum: fx('resurrection', 'humanity')?.die ?? 0,
+    ctlBonus: ctl && ctl.op === 'fixed' ? ctl.amount : 0,
+    ctlDie: ctl && ctl.op === 'die' ? ctl.die : 0,
+    medicine: fx('medicineBonus')?.amount ?? 0,
+    charity: fx('charityBonus')?.amount ?? 0,
+    calm: fx('researchCalm')?.amount ?? 0,
+    subdue: fx('subdueOwn') ? 1 : 0,
+  };
 });
-const SCI = Object.entries(C.science).map(([id, s], i) => ({ id, i, ...s, effects: s.effects }));
-const TYPES = Object.entries(C.partTypes).map(([id, t]) => ({ id, slots: t.slots.length }));
-const ROLES = ['Prometheus', 'Visionary', 'Inquisitor', 'Unleasher'];
-const ACTIONS = Object.entries(C.actions).map(([id, a], i) => ({ id, i, ...a }));
-const act = (id) => ACTIONS.find((a) => a.id === id);
-const sciIdx = (kind) => SCI.filter((s) => s.effects.some((e) => e.kind === kind));
+const A = C.actions;
+const ACTIONS = Object.keys(A);
+const VTH = C.resurrection.thresholds.vitality, HTH = C.resurrection.thresholds.humanity;
+const SMAX = C.suspicionMax, CTL = C.control;
+const total = (xs) => xs.reduce((n, x) => n + x.copies, 0);
+if (total(PARTS) > 60 || total(SCI) > 60 || PARTS.length > 30 || SCI.length > 12 || ACTIONS.length > 12) throw new Error('catalogue too large for the board layout');
+if (A.charity.maxUnits > 1) throw new Error('charity maxUnits > 1 is not supported by the Ludii port');
+const maxCopies = Math.max(...SCI.filter((s) => s.hum || s.ctlDie).map((s) => s.copies));
 
-if (PARTS.length > 30 || SCI.length > 15 || ACTIONS.length > 12) throw new Error('catalogue too large for the dashboard layout');
-const VTH = C.resurrection.thresholds.vitality;
-const HTH = C.resurrection.thresholds.humanity;
-const SMAX = C.suspicionMax;
-const CTL = C.control;
-
-// ---------------------------------------------------------------- layout
-const W = 30, ROWS = 36;
-const DECK = 0, DISC = 30, TRAY = 60, SCIDECK = 90, MARKET = 105, PUB = 120, FRESH = 135;
-const POOL = 150, SUSP = 160, MONSTER = 162, ROUND = 164;
-const ACT = (a) => 180 + W * a; // one dashboard row per action space; one site per worker slot
-// Player p's block starts at 540 + 90(p-1): a hand row, a sheet row and a body row.
-const HAND = 540, SHEET = 570, BODY = 600;
-const S_MONEY = 13, S_SCIHOME = 15, S_IGORHOME = 16, S_OBJ = 18, S_PASSED = 20, S_STABLE = 22, S_OWNED = 24, S_PREP = 26;
-
-// Player-relative site: P is a Ludii integer expression for the player.
-const ps = (P, site) => (/^\d+$/.test(P) ? String(site + 90 * (Number(P) - 1)) : `(+ ${site} (* 90 (- ${P} 1)))`);
-const NOP = '(set Var "Nop" 0)';
-const setCnt = (s, n) => `(if (is Empty ${s}) (if (> ${n} 0) (add (piece "Token") (to ${s}) count:${n})) (set Count at:${s} ${n}))`;
-const setCntP = (s, n, pc) => `(if (is Empty ${s}) (if (> ${n} 0) (add (piece ${pc}) (to ${s}) count:${n})) (set Count at:${s} ${n}))`;
-const add1 = (s) => setCnt(s, `(+ (count at:${s}) 1)`);
-const sub1 = (s) => setCnt(s, `(- (count at:${s}) 1)`);
-const money = (P) => `(count at:${ps(P, SHEET + S_MONEY)})`;
-const addMoney = (P, d) => setCnt(ps(P, SHEET + S_MONEY), `(+ ${money(P)} ${d})`);
-const hand = (P, v) => ps(P, HAND + v);
-const body = (P, v) => ps(P, BODY + v);
-const sheet = (P, col) => ps(P, SHEET + col);
-const cnt = (s) => `(count at:${s})`;
-const sum = (xs) => (xs.length === 0 ? '0' : xs.length === 1 ? xs[0] : `(+ {${xs.join(' ')}})`);
-const roll = (d) => `(value Random (range 1 ${d}))`;
-const sroll = (d, sign) => (sign > 0 ? roll(d) : `(- 0 ${roll(d)})`);
-// (and ...) evaluates every part against the same state; (seq ...) applies its
-// parts one after another. Deep (then ...) chains are avoided: Ludii's compiler
-// walks a nested consequence twice per level, which is exponential in depth.
-const and = (xs, then) => (then ? `(seq {(and {${xs.join(' ')} ${NOP}}) ${then}})` : `(and {${xs.join(' ')} ${NOP}})`);
-const seq = (...xs) => `(seq {${xs.filter(Boolean).join(' ')}})`;
-const N = '(count Players)';
-
-// Science held by P, including published copies (spec 023).
-const sci = (P, k) => `(+ ${cnt(sheet(P, k))} ${cnt(PUB + k)})`;
-const sciSum = (P, kind, f) => sum(sciIdx(kind).map((s) => f(s, sci(P, s.i))));
-const sciAmount = (P, kind) => sciSum(P, kind, (s, n) => `(* ${s.effects.find((e) => e.kind === kind).amount ?? 1} ${n})`);
-
-// Tier-keyed capacities and counts ({3: 2, 5: 3} -> 2 below five players).
-function tier(spec, unlimited) {
-  if (spec === null) return unlimited;
+// ---------------------------------------------------------------- helpers
+const tier = (spec) => {
   if (typeof spec === 'number') return String(spec);
-  const keys = Object.keys(spec).map(Number).sort((a, b) => b - a);
-  let e = String(spec[keys[keys.length - 1]]);
-  for (const k of keys.slice(0, -1).reverse()) e = `(if (>= ${N} ${k}) ${spec[k]} ${e})`;
-  return e;
-}
-const maxWorkers = 1 + C.maxIgors;
-const capOf = (a) => tier(a.capacity, a.phase === 'day' ? `(* ${maxWorkers} ${N})` : N);
-const slotsOf = (a) => (a.capacity === null ? (a.phase === 'day' ? maxWorkers * 6 : 6)
-  : typeof a.capacity === 'number' ? a.capacity : Math.max(...Object.values(a.capacity)));
-
-// ---------------------------------------------------------------- random draws
-// Drawing the top card of a shuffled, hidden deck is equivalent to drawing
-// uniformly from the cards that remain, so a deck is stored as a count per
-// variant and a draw picks variant v with probability count(v) / total.
-const pick = (R, base, n) => {
-  let e = String(n - 1);
-  for (let k = n - 2; k >= 0; k--) e = `(if (<= ${R} ${sum(Array.from({ length: k + 1 }, (_, j) => cnt(base + j)))}) ${k} ${e})`;
-  return e;
+  const keys = Object.keys(spec).map(Number).sort((a, b) => a - b);
+  return keys.slice(1).reduce((e, k) => `(if (>= (count Players) ${k}) ${spec[k]} ${e})`, String(spec[keys[0]]));
 };
-// Draw one body part into the row starting at destBase (an expression), then run cont.
-function drawPart(destBase, cont) {
-  const reshuffle = PARTS.map((p) => `(if (> ${cnt(DISC + p.i)} 0) (and ${setCnt(`${DECK + p.i}`, `${cnt(DISC + p.i)}`)} ${setCnt(`${DISC + p.i}`, `0`)}))`);
-  return seq(`(if (= ("DeckTotal") 0) ${and(reshuffle)})`, `(set Var "R" ${roll('(max 1 ("DeckTotal"))')})`, '(set Var "V" ("PickPart"))',
-    `(if (> ("DeckTotal") 0) (and ${sub1(`(var "V")`)} ${add1(`(+ ${destBase} (var "V"))`)}))`, cont);
-}
-function drawSci(destBase, cont) {
-  return seq(`(set Var "R" ${roll('(max 1 ("SciDeckTotal"))')})`, '(set Var "V" ("PickSci"))',
-    `(if (> ("SciDeckTotal") 0) (and ${sub1(`(+ ${SCIDECK} (var "V"))`)} ${add1(`(+ ${destBase} (var "V"))`)}))`, cont);
-}
-
-// ---------------------------------------------------------------- vitality
-// Best total Vitality from k more parts of a type in P's hand (variants sorted
-// by Vitality, highest first); -100 when the hand holds too few.
-function bestOf(P, vs, k) {
-  if (k === 0) return '0';
-  if (vs.length === 0) return '-100';
-  const [h, ...rest] = vs;
-  const c = cnt(hand(P, h.i));
-  if (k === 1) return `(if (> ${c} 0) ${h.vit} ${bestOf(P, rest, 1)})`;
-  return `(if (> ${c} 1) ${2 * h.vit} (if (= ${c} 1) (+ ${h.vit} ${bestOf(P, rest, 1)}) ${bestOf(P, rest, 2)}))`;
-}
-const ofType = (t) => PARTS.filter((p) => p.type === t);
-const placed = (P, t) => sum(ofType(t).map((p) => cnt(body(P, p.i))));
-function feasible(P) {
-  const parts = [
-    sum(PARTS.filter((p) => p.vit !== 0).map((p) => `(* ${p.vit} ${cnt(body(P, p.i))})`)),
-    sciAmount(P, 'resurrection-vitality'),
-  ];
-  for (const t of TYPES) {
-    const vs = [...ofType(t.id)].sort((a, b) => b.vit - a.vit);
-    const need = `(- ${t.slots} ${placed(P, t.id)})`;
-    let e = bestOf(P, vs, t.slots);
-    for (let k = t.slots - 1; k >= 0; k--) e = `(if (= ${need} ${k}) ${bestOf(P, vs, k)} ${e})`;
-    parts.push(e);
-  }
-  return `(>= ${sum(parts)} ${VTH})`;
-}
-// Vitality science uses a kind not in data.js; map it here.
-for (const s of SCI) for (const e of s.effects) if (e.kind === 'resurrection') e.kind = `resurrection-${e.attribute}`;
-
-// ---------------------------------------------------------------- rolls
-function humanityRoll(P) {
-  const terms = [roll(C.resurrection.baseDie)];
-  for (const p of PARTS.filter((x) => x.die)) {
-    const slots = TYPES.find((t) => t.id === p.type).slots;
-    for (let k = 1; k <= slots; k++) terms.push(`(if (>= ${cnt(body(P, p.i))} ${k}) ${sroll(p.die, p.sign)} 0)`);
-  }
-  for (const s of sciIdx('resurrection-humanity')) {
-    const e = s.effects[0];
-    for (let k = 1; k <= s.copies; k++) terms.push(`(if (>= ${sci(P, s.i)} ${k}) ${sroll(e.die, e.sign)} 0)`);
-  }
-  return sum(terms);
-}
-function controlRoll(P) {
-  const terms = [roll(CTL.baseDie)];
-  for (const s of sciIdx('control')) {
-    const e = s.effects[0];
-    if (e.op === 'fixed') terms.push(`(* ${e.amount} ${sci(P, s.i)})`);
-    else for (let k = 1; k <= s.copies; k++) terms.push(`(if (>= ${sci(P, s.i)} ${k}) ${sroll(e.die, e.sign)} 0)`);
-  }
-  return sum(terms);
-}
-
-// ---------------------------------------------------------------- suspicion
-// Every change is clamped to [0, max]; the mob check is the end rule.
-const addSusp = (delta, cont) => seq(`(set Var "Susp" (max 0 (min ${SMAX} (+ (var "Susp") ${delta}))))`, setCnt(`${SUSP}`, `(var "Susp")`),
-  /^\d+$/.test(String(delta)) ? `(if (>= (var "Susp") ${SMAX}) ("Reveal"))` : '', cont);
-// Game over: every objective, and the card nobody was dealt, is shown to all (spec 020).
-const over = (code) => `(and (set Var "Over" ${code}) ("Reveal"))`;
-
-// ---------------------------------------------------------------- turn flow
-const M = '(mover)';
-const seat = (base, off) => `(+ 1 (% (+ (- ${base} 1) ${off}) ${N}))`;
-const toFirst = '(set NextPlayer (player (var "First")))';
-const occVars = ACTIONS.map((a) => `(set Var "Occ${a.i}" 0)`);
-const endDay = and(['(set Var "Ph" 1)', '(set Var "Idle" 0)',
-  `(forEach Player (and (if (is Occupied ${sheet('(player)', S_PASSED)}) (remove ${sheet('(player)', S_PASSED)})) (if (is Empty ${sheet('(player)', S_SCIHOME)}) (add (piece (+ (id "Scientist" P1) (- (player) 1))) (to ${sheet('(player)', S_SCIHOME)})))))`], toFirst);
-const endNight = and(['(set Var "Ph" 2)', '(set Var "Idle" 0)', '(set Var "RSeat" 0)', '(set Var "Mon" 0)',
-  `(forEach Player (if (is Occupied ${sheet('(player)', S_PASSED)}) (remove ${sheet('(player)', S_PASSED)})))`], toFirst);
-const idleInc = seq('(set Var "Idle" (+ (var "Idle") 1))', `(if (>= (var "Idle") ${N}) (if (= (var "Ph") 0) ${endDay} ${endNight}))`);
-const passMark = `(move Pass (then ${and([`${add1(`${sheet(M, S_PASSED)}`)}`], idleInc)}))`;
-const passSkip = `(move Pass (then ${idleInc}))`;
-
-// Action effects (spec 022), run as the consequence of a placement.
-const draws = (n, dest, cont) => (n === 0 ? cont : drawPart(dest, draws(n - 1, dest, cont)));
-const handRow = hand(M, 0);
-const effects = {
-  medicine: `${addMoney(`${M}`, `(+ ${act('medicine').gain} ${sciAmount(M, 'medicineBonus')})`)}`,
-  research: and([`${addMoney(`${M}`, `-${act('research').cost}`)}`, '(set Var "Step" 2)', '(moveAgain)']),
-  specimens: and([`${addMoney(`${M}`, `-${act('specimens').cost}`)}`, '(set Var "Step" 1)', '(moveAgain)', draws(act('specimens').draw, TRAY, NOP)]),
-  charity: and([`${addMoney(`${M}`, `-${act('charity').cost}`)}`, addSusp(`(- 0 (+ ${act('charity').reduction} ${sciAmount(M, 'charityBonus')}))`)]),
-  hire: and([`${addMoney(`${M}`, `-${act('hire').cost}`)}`, `${setCntP(`${sheet(M, S_IGORHOME)}`, `(+ ${cnt(sheet(M, S_IGORHOME))} 1)`, `(id "Igor" Mover)`)}`, `${add1(`${sheet(M, S_OWNED)}`)}`]),
-  garrison: NOP,
-  prepare: and(['(set Var "Step" 7)', '(moveAgain)']),
-  sell: and(['(set Var "Step" 4)', `(set Var "Need" ${act('sell').parts})`, '(moveAgain)']),
-  experiment: and(['(set Var "Step" 5)', `(set Var "Need" ${act('experiment').parts})`, '(moveAgain)']),
-  graves: draws(act('graves').parts, handRow, addSusp(act('graves').suspicion)),
-  transmute: and(['(set Var "Step" 6)', `(set Var "Need" ${act('transmute').parts})`, '(moveAgain)']),
-  rest: `(set Var "Rester" ${M})`,
+const cap = (a) => (a.capacity === null ? (a.phase === 'day' ? `(* ${1 + C.maxIgors} (count Players))` : '(count Players)') : tier(a.capacity));
+const run = (start, n) => (n === 1 ? String(start) : `(sites {${start}..${start + n - 1}})`);
+const deck = (cards, start) => cards.map((c) => { const s = run(start, c.copies); start += c.copies; return `(place "${c.piece}" ${s})`; });
+const map = (name, rows, value) => {
+  const pairs = rows.map((r) => `(pair (id "${r.piece}") ${value(r)})`);
+  const lines = [];
+  for (let i = 0; i < pairs.length; i += 4) lines.push(pairs.slice(i, i + 4).join(' '));
+  return `(map "${name}" {\n            ${lines.join('\n            ')}\n        })`;
 };
-const legal = {
-  medicine: 'True',
-  research: `(and (>= ${money(`${M}`)} ${act('research').cost}) (> ("MarketTotal") 0))`,
-  specimens: `(and (>= ${money(`${M}`)} ${act('specimens').cost}) (> (+ ("DeckTotal") ("DiscTotal")) 0))`,
-  charity: `(and (>= ${money(`${M}`)} ${act('charity').cost}) (> (var "Susp") 0))`,
-  hire: `(and (>= ${money(`${M}`)} ${act('hire').cost}) (< ${cnt(sheet(M, S_OWNED))} ${C.maxIgors}))`,
-  garrison: 'True',
-  prepare: '("Feasible" (mover))',
-  sell: `(>= ("HandTotal" ${M}) ${act('sell').parts})`,
-  experiment: `(and (>= ("HandTotal" ${M}) ${act('experiment').parts}) (> ("SciDeckTotal") 0))`,
-  graves: '(> (+ ("DeckTotal") ("DiscTotal")) 0)',
-  transmute: `(>= ("HandTotal" ${M}) ${act('transmute').parts})`,
-  rest: 'True',
-};
-function placements(phase) {
-  const moves = [];
-  for (const a of ACTIONS.filter((x) => x.phase === phase)) {
-    const workers = [];
-    if (a.scientist !== false) workers.push(S_SCIHOME);
-    if (a.igor !== false) workers.push(S_IGORHOME);
-    for (const w of workers) {
-      const from = sheet(M, w);
-      moves.push(`
-            (if (and {(is Occupied ${from}) (< (var "Occ${a.i}") ${capOf(a)}) ${legal[a.id]}})
-              (move (from ${from}) (to (+ ${ACT(a.i)} (var "Occ${a.i}")))
-                (then ${and([`(set Var "Occ${a.i}" (+ (var "Occ${a.i}") 1))`, '(set Var "Idle" 0)', `(set Var "Act" ${a.i})`, '(set Var "Step" 8)', '(moveAgain)'])})))`);
-    }
-  }
-  return `(if (is Empty ${sheet(M, S_PASSED)}) (or {${moves.join('')}
-          }))`;
+const repeat = (n, s) => Array(n).fill(s).join(' ');
+function placement(id, cond, effect) {
+  const a = A[id];
+  const who = a.scientist === false ? 'IgorOnly' : a.igor === false ? 'ScientistOnly' : 'Anyone';
+  return `("${who}" ${ACTIONS.indexOf(id)} ${cap(a)}   // ${a.name}\n                ${cond}\n                ${effect})`;
 }
 
-// Sub-steps: choices that complete an action, taken by the same player.
-const perPart = (f) => PARTS.map(f).join('\n            ');
-const perSci = (f) => SCI.map(f).join('\n            ');
-const trayDiscard = and([...PARTS.map((p) => `(if (> ${cnt(TRAY + p.i)} 0) (and ${setCnt(`${DISC + p.i}`, `(+ ${cnt(DISC + p.i)} ${cnt(TRAY + p.i)})`)} ${setCnt(`${TRAY + p.i}`, `0`)}))`), '(set Var "Step" 0)']);
-const keepFresh = and([...SCI.map((s) => `(if (> ${cnt(FRESH + s.i)} 0) (and ${setCnt(`${sheet(M, s.i)}`, `(+ ${cnt(sheet(M, s.i))} ${cnt(FRESH + s.i)})`)} ${setCnt(`${FRESH + s.i}`, `0`)}))`), '(set Var "Step" 0)']);
-const publishable = (s) => C.publishScience === true || (Array.isArray(C.publishScience) && C.publishScience.includes(s.kind));
-const toPublish = and(['(set Var "Step" 3)', '(moveAgain)']);
-// One generic move over a row: "to" is computed from the chosen "from" site.
-const rowMove = (region, to, then) => `(move (from ${region} if:(is Occupied (from))) (to ${to}) (then ${then}))`;
-const handRegion = (P) => `(sites Row (+ ${HAND / W} (* 3 (- ${P} 1))))`;
-const list = (base, n) => `(sites {${Array.from({ length: n }, (_, k) => base + k).join(' ')}})`;
-const discardStep = (finish) => rowMove(handRegion(M), `(+ ${DISC} (- (from) ${hand(M, 0)}))`,
-  seq('(set Var "Need" (- (var "Need") 1))', `(if (= (var "Need") 0) ${finish} (moveAgain))`));
-const prepareStep = (() => {
-  const typeMove = (t) => `(do ${rowMove(`(sites {${ofType(t).map((p) => hand(M, p.i)).join(' ')}})`, `(+ (from) ${BODY - HAND})`,
-    `(if (= ("BodyTotal" ${M}) 6) (and ${add1(sheet(M, S_PREP))} (set Var "Step" 0)) (moveAgain))`)} ifAfterwards:("Feasible" ${M}))`;
-  let e = typeMove(TYPES[TYPES.length - 1].id);
-  for (let i = TYPES.length - 2; i >= 0; i--) e = `(if (< ${placed(M, TYPES[i].id)} ${TYPES[i].slots})
-          ${typeMove(TYPES[i].id)} ${e})`;
-  return e;
-})();
-
-// Step 8: the placed action's effect, as a forced follow-up move by the same player.
-const effectStep = (() => {
-  let e = NOP;
-  for (const a of [...ACTIONS].reverse()) e = `(if (= (var "Act") ${a.i}) ${effects[a.id]} ${e})`;
-  return `(move Pass (then ${seq('(set Var "Step" 0)', e)}))`;
-})();
-const subSteps = `
-      (if (= (var "Step") 8) // apply the action just placed
-        ${effectStep}
-      (if (= (var "Step") 1) // Buy specimens: keep one of the drawn parts
-        ${rowMove(list(TRAY, PARTS.length), `(+ ${hand(M, 0)} (- (from) ${TRAY}))`, trayDiscard)}
-      (if (= (var "Step") 2) // Conduct research: take a market card, refill, then publishing
-        ${rowMove(list(MARKET, SCI.length), `(+ (from) ${FRESH - MARKET})`, drawSci(MARKET, addSusp(`(- 0 ${sciAmount(M, 'researchCalm')})`, toPublish)))}
-      (if (= (var "Step") 3) // Publish any of the cards just gained, one at a time, or keep the rest
-        (or
-            ${rowMove(`(sites {${SCI.filter(publishable).map((x) => FRESH + x.i).join(' ')}})`, `(+ (from) ${PUB - FRESH})`, '(if (= ("FreshTotal") 0) (set Var "Step" 0) (moveAgain))')}
-            (move Pass (then ${keepFresh})))
-      (if (= (var "Step") 4) // Sell parts: discard the chosen parts one by one
-        ${discardStep(and([`${addMoney(`${M}`, `${act('sell').gain}`)}`, '(set Var "Step" 0)'], addSusp(act('sell').suspicion)))}
-      (if (= (var "Step") 5) // Conduct experiments: discard, draw science, suspicion, then publishing
-        ${discardStep(Array.from({ length: act('experiment').cards }).reduce((cont) => drawSci(FRESH, cont), addSusp(act('experiment').suspicion, toPublish)))}
-      (if (= (var "Step") 6) // Transmutation: discard one part, then draw one
-        ${discardStep(drawPart(handRow, '(set Var "Step" 0)'))}
-        // Step 7, Prepare resurrection: lay out arms, legs, chest, head, keeping Vitality reachable
-        ${prepareStep}
-      )))))))`;
-
-// ---------------------------------------------------------------- resolution and dawn
-const resetRound = and([
-  `(set Var "First" (if (> (var "Rester") 0) (var "Rester") ${seat('(var "First")', 1)}))`,
-  '(set Var "Rester" 0)', '(set Var "Ph" 0)', '(set Var "Idle" 0)', '(set Var "Round" (+ (var "Round") 1))',
-  `${setCnt(`${ROUND}`, `(+ (var "Round") 1)`)}`, ...occVars,
-  `(forEach Site (sites {${ACTIONS.flatMap((a) => Array.from({ length: slotsOf(a) }, (_, k) => ACT(a.i) + k)).join(' ')}}) (if (is Occupied (site)) (remove (site))))`,
-  `(forEach Player (and (if (is Empty ${sheet('(player)', S_SCIHOME)}) (add (piece (+ (id "Scientist" P1) (- (player) 1))) (to ${sheet('(player)', S_SCIHOME)}))) ${setCntP(`${sheet('(player)', S_IGORHOME)}`, `${cnt(sheet('(player)', S_OWNED))}`, `(+ (id "Igor" P1) (- (player) 1))`)}))`,
-], toFirst);
-const dawn = `(if (< (var "Susp") ${SMAX}) (if (> (var "StableN") 0) ${over(3)} ${resetRound}))`;
-const advance = seq('(set Var "RSeat" (+ (var "RSeat") 1))', `(if (>= (var "RSeat") ${N}) ${dawn} (set NextPlayer (player ${seat('(var "First")', '(var "RSeat")')})))`);
-const chainNext = seq('(set Var "CIdx" (+ (var "CIdx") 1))', `(if (>= (var "CIdx") ${N}) ${over(2)} (set NextPlayer (player ${seat('(var "Creator")', '(var "CIdx")')})))`);
-const discardBody = PARTS.map((p) => `(if (> ${cnt(body(M, p.i))} 0) (and ${setCnt(`${DISC + p.i}`, `(+ ${cnt(DISC + p.i)} ${cnt(body(M, p.i))})`)} ${setCnt(`${body(M, p.i)}`, `0`)}))`);
-const rollHumanity = seq(`(set Var "Score" ("HumanityRoll" ${M}))`, and([...discardBody, `${setCnt(`${sheet(M, S_PREP)}`, `0`)}`,
-  `(if (>= (var "Score") ${HTH}) (and ${add1(`${sheet(M, S_STABLE)}`)} (set Var "StableN" (+ (var "StableN") 1))) (and {(set Var "Mon" 1) (set Var "Creator" ${M}) (set Var "CIdx" 0) (add (piece "Monster") (to ${MONSTER}))}))`],
-  `(if (= (var "Mon") 0) ${advance} (moveAgain))`));
-const garrisonSlots = Array.from({ length: slotsOf(act('garrison')) }, (_, k) => ACT(act('garrison').i) + k);
-const neuro = sciIdx('subdueOwn');
-const eligible = `(or {${garrisonSlots.map((s) => `(= (who at:${s}) ${M})`).join(' ')}${neuro.length ? ` (and (= (var "Creator") ${M}) (> ${sum(neuro.map((s) => sci(M, s.i)))} 0))` : ''}})`;
-const subdue = seq(`(set Var "Ctl" ("ControlRoll" ${M}))`, `(if (>= (var "Ctl") ${CTL.threshold}) ${and(['(remove ' + MONSTER + ')', '(set Var "Mon" 0)'], addSusp(CTL.subdueSuspicion, advance))} ${chainNext})`);
-const decline = addSusp(CTL.declineSuspicion, `(if (>= (var "Susp") ${SMAX}) ${over(2)} ${chainNext})`);
-
-// ---------------------------------------------------------------- setup
-const tierN = (spec) => tier(spec, '0');
-const unl = tierN(C.unleashers);
-const vis = `(if (>= ${N} ${C.visionaryMinPlayers}) 1 0)`;
-const roleCounts = [`(- (+ ${N} 1) (+ {1 ${unl} ${vis}}))`, vis, '1', unl];
-function deal(i, cont) {
-  return seq(`(set Var "R" ${roll('(max 1 ("PoolTotal"))')})`, `(set Var "V" ${pick('(var "R")', POOL, 4)})`,
-    `(if (<= ${i} ${N}) (and {${ROLES.map((r, k) => `(if (= (var "V") ${k}) (add (piece "${r}") (to ${sheet(String(i), S_OBJ)})))`).join(' ')} ${sub1(`(+ ${POOL} (var "V"))`)}}))`, cont);
+// Player blocks: player p's two rows start at site 600 + 60(p - 1).
+const block = (p) => 600 + 60 * (p - 1);
+function roleCounts(n) {
+  const unl = typeof C.unleashers === 'number' ? C.unleashers
+    : Number(Object.entries(C.unleashers).filter(([k]) => n >= Number(k)).sort((a, b) => b[0] - a[0])[0][1]);
+  const vis = n >= C.visionaryMinPlayers ? 1 : 0;
+  return { Prometheus: n - unl - vis, Visionary: vis, Inquisitor: 1, Unleasher: unl };
 }
-let setupChain = and(['(set Var "Ph" 0)'], toFirst);
-for (let k = 0; k < C.marketSize; k++) setupChain = drawSci(MARKET, setupChain);
-for (let i = 6; i >= 1; i--) setupChain = deal(i, setupChain);
-const initVars = ['Act', 'Rester', 'Idle', 'Step', 'Need', 'Susp', 'Over', 'RSeat', 'Mon', 'Creator', 'CIdx', 'StableN', 'Score', 'Ctl', 'Round'].map((v) => `(set Var "${v}" 0)`);
-const hide = `(forEach Player (and {${ROLES.map((_, k) => `(set Hidden What at:${POOL + k} to:Player) (set Hidden Count at:${POOL + k} to:Player)`).join(' ')}
-          (forEach Value min:1 max:${N} (if (!= (value) (player)) (set Hidden What at:${sheet('(value)', S_OBJ)} to:Player)))}))`;
-const setup = and([...initVars, ...occVars, `(set Var "First" ${roll(N)})`, ...roleCounts.map((e, k) => `${setCnt(`${POOL + k}`, `${e}`)}`), `${setCnt(`${ROUND}`, `1`)}`, hide], setupChain);
-
-// ---------------------------------------------------------------- winners
-const isRole = (P, r) => `(= (what at:${sheet(P, S_OBJ)}) (id "${r}"))`;
-const won = (P) => `(if (= (var "Over") 2) (if ${isRole(P, 'Unleasher')} 1 0)
-                 (if (= (var "Over") 3)
-                   (if (= (var "StableN") 1) (if (and (> ${cnt(sheet(P, S_STABLE))} 0) ${isRole(P, 'Prometheus')}) 1 0) (if ${isRole(P, 'Visionary')} 1 0))
-                   (if ${isRole(P, 'Inquisitor')} 1 0)))`;
-
-function startFor(n) {
-  const items = [
-    ...PARTS.map((p) => `(place "Token" ${DECK + p.i} count:${p.copies})`),
-    ...SCI.map((s) => `(place "Token" ${SCIDECK + s.i} count:${s.copies})`),
-  ];
-  for (let p = 1; p <= n; p++) {
-    const P = String(p);
-    items.push(`(place "Scientist${p}" ${sheet(P, S_SCIHOME)})`, `(place "Igor${p}" ${sheet(P, S_IGORHOME)} count:${C.startingIgors})`,
-      `(place "Token" ${sheet(P, S_OWNED)} count:${C.startingIgors})`, `(place "Token" ${sheet(P, S_MONEY)} count:${C.startingMoney})`);
-  }
-  return `(start {\n            ${items.join('\n            ')}\n          })`;
+function playerOption(n) {
+  let site = 196;
+  const pool = Object.entries(roleCounts(n)).filter(([, k]) => k > 0)
+    .map(([r, k]) => { const s = run(site, k); site += k; return `(place "${r}" ${s})`; }).join(' ');
+  const equip = Array.from({ length: n }, (_, k) => {
+    const p = k + 1, b = block(p);
+    return `(place "Scientist${p}" ${b + 45}) (place "Igor${p}" ${b + 46} count:${C.startingIgors}) (place "Coin" ${b + 43} count:${C.startingMoney})`;
+  }).join('\n            ');
+  const payoffs = Array.from({ length: n }, (_, k) => `(payoff P${k + 1} (toFloat ("Won" ${k + 1})))`).join(' ');
+  return `    (item "${n}" <${n}>
+        <(start {
+            ("Decks")
+            ${pool}
+            ${equip}
+        })>
+        <(payoffs {${payoffs}})>
+        "${n} players.")${n === C.playerCount ? '*' : ''}`;
 }
-const payoffsFor = (n) => `(payoffs {${Array.from({ length: n }, (_, k) => `
-            (payoff P${k + 1} (toFloat ${won(String(k + 1))}))`).join('')}})`;
-const playerItems = [3, 4, 5, 6].map((n) => `
-    (item "${n}" <${n}>
-      <
-          ${startFor(n)}
-      >
-      <
-          ${payoffsFor(n)}
-      >
-      "${n} players.")${n === C.playerCount ? '*' : ''}`).join('');
 
-// ---------------------------------------------------------------- text
-const partDoc = PARTS.map((p) => `//   col ${String(p.i).padStart(2)}  ${p.name.padEnd(24)} ${p.type.padEnd(5)} x${p.copies}  Vit ${p.vit >= 0 ? '+' : ''}${p.vit}${p.die ? `  Hum ${p.sign > 0 ? '+' : '-'}d${p.die}` : ''}`).join('\n');
-const sciDoc = SCI.map((s) => `//   col ${String(s.i).padStart(2)}  ${s.name.padEnd(24)} x${s.copies}  ${s.text}`).join('\n');
-const actDoc = ACTIONS.map((a) => `//   row ${6 + a.i} (sites ${ACT(a.i)}+)  ${a.phase.padEnd(5)} ${a.name}`).join('\n');
+// Science effects written out per card, e.g. (* 3 ("Holds" #1 "RestrainingApparatus")).
+const holds = (s) => `("Holds" #1 "${s.piece}")`;
+const times = (n, e) => (n === 1 ? e : `(* ${n} ${e})`);
+const sumOf = (terms) => (terms.length === 0 ? '0' : terms.length === 1 ? terms[0] : `(+ {${terms.join(' ')}})`);
+const sciBonus = (key) => sumOf(SCI.filter((s) => s[key]).map((s) => times(s[key], holds(s))));
+const sciDice = (key) => SCI.filter((s) => s[key]).map((s) => `("Rolls" ${holds(s)} ${s[key]})`);
+const sign = (x) => (x > 0 ? `+${x}` : String(x));
+const partTable = PARTS.map((p) => `//   ${p.piece.padEnd(18)} ${p.type.padEnd(5)} x${p.copies}   Vitality ${sign(p.vit).padEnd(3)}${p.hum ? ` Humanity ${p.hum > 0 ? '+' : '-'}d${Math.abs(p.hum)}` : ''}`).join('\n');
+const sciTable = SCI.map((s) => `//   ${s.piece.padEnd(22)} x${s.copies}   ${s.text}`).join('\n');
+const publishable = C.publishScience === true ? '("Occupied" ("Bench"))'
+  : `(forEach ("Occupied" ("Bench")) if:(= 1 (mapEntry "Publishable" (what at:(site)))))`;
 
+// ---------------------------------------------------------------- the game
 const lud = `// Monsters of Loving Grace, for the Ludii general game system.
-// GENERATED by ludii/generate-lud.mjs from src/engine/data.js. Do not edit by hand.
 //
-// DASHBOARD LAYOUT (a ${ROWS} x ${W} grid; site = row * ${W} + column)
-// Every quantity is the count of a Token on one site.
-//   row 0  (sites   0+)  body-part deck, one site per variant (hidden order = random draw)
-//   row 1  (sites  30+)  body-part discard pile, per variant
-//   row 2  (sites  60+)  specimens on offer (Buy specimens)
-//   row 3  (sites  90+)  science deck per type; (sites 105+) science market per type
-//   row 4  (sites 120+)  published science per type; (sites 135+) science just gained, awaiting publishing
-//   row 5  sites 150-153 objective cards not dealt (hidden); 160 suspicion; 162 pending monster; 164 round
-${actDoc}
-//   player p's block starts at site 540 + 90(p-1):
-//     +0..+28   hand: body parts held, per variant
-//     +30..+41  science held, per type        +43 money       +45 Scientist at home
-//     +46       Igors at home                  +48 objective (hidden from the others)
-//     +50       passed this phase              +52 stable Creature   +54 Igors owned   +56 resurrection prepared
-//     +60..+88  body slots of a prepared resurrection, per variant
+// Generated by ludii/generate-lud.mjs from the engine configuration: edit the
+// generator, not this file. The rules of record live in src/engine/ and specs/.
 //
-// BODY-PART VARIANTS (column within a part row)
-${partDoc}
-// SCIENCE TYPES (column within a science row)
-${sciDoc}
+// Each player is secretly Prometheus, the Visionary, the Inquisitor or an
+// Unleasher. By day workers earn money and buy body parts and science; by night
+// they rob graves, sell parts, experiment and prepare resurrections, raising
+// village suspicion. A resurrection's Humanity roll makes a stable Creature or a
+// monster, which garrisoned players may try to subdue.
+//
+// BODY PARTS (${total(PARTS)} cards)
+${partTable}
+// SCIENCE (${total(SCI)} cards; a card held, or published, always applies)
+${sciTable}
 
-(define "DeckTotal" ${sum(PARTS.map((p) => cnt(DECK + p.i)))})
-(define "DiscTotal" ${sum(PARTS.map((p) => cnt(DISC + p.i)))})
-(define "SciDeckTotal" ${sum(SCI.map((s) => cnt(SCIDECK + s.i)))})
-(define "MarketTotal" ${sum(SCI.map((s) => cnt(MARKET + s.i)))})
-(define "FreshTotal" ${sum(SCI.map((s) => cnt(FRESH + s.i)))})
-(define "PoolTotal" ${sum(ROLES.map((_, k) => cnt(POOL + k)))})
-(define "HandTotal" ${sum(PARTS.map((p) => cnt(hand('#1', p.i))))})
-(define "BodyTotal" ${sum(PARTS.map((p) => cnt(body('#1', p.i))))})
-(define "Reveal" (forEach Player (and {${ROLES.map((_, k) => `(set Hidden What at:${POOL + k} False to:Player) (set Hidden Count at:${POOL + k} False to:Player)`).join(' ')}
-  (forEach Value min:1 max:${N} (set Hidden What at:${sheet('(value)', S_OBJ)} False to:Player))})))
-(define "PickPart" ${pick('(var "R")', DECK, PARTS.length)})
-(define "PickSci" ${pick('(var "R")', SCIDECK, SCI.length)})
-(define "Feasible" ${feasible('#1')})
-(define "HumanityRoll" ${humanityRoll('#1')})
-(define "ControlRoll" ${controlRoll('#1')})
+//------------------------------------------------------------------------------
+// The board is a 32 x 30 grid of sites (site = 30 * row + column).
+//   rows 0-1    body-part deck: one card per site, drawn at random
+//   rows 2-3    discard pile: one card per site
+//   rows 4-5    science deck: one card per site, drawn at random
+//   row 6       180-183 science market, 185-187 specimens on offer,
+//               189-190 science just gained, 192 suspicion, 194 monster,
+//               196+ objective cards (hidden; the one left over is never dealt)
+//   row 7       published science, a stack per type
+//   rows 8-19   the action spaces, one row each, in this order:
+//               ${ACTIONS.map((id, i) => `${i} ${id}`).join(', ')}
+//   rows 20+    two rows per player p, from site 600 + 60(p - 1):
+//               +0..   hand of body parts, a stack per kind
+//               +30..  science held, a stack per type
+//               +43 money, +45 Scientist, +46 Igors, +48 objective (hidden),
+//               +50 passed, +52 stable Creature, +54..+59 body slots
+//               (arm, arm, leg, leg, chest, head)
+
+(define "PartDeck" (sites {0..59}))
+(define "DiscardPile" (sites {60..119}))
+(define "ScienceDeck" (sites {120..179}))
+(define "Market" (sites {180..183}))
+(define "Specimens" (sites {185..187}))
+(define "Bench" (sites {189 190}))
+(define "SuspicionSite" 192)
+(define "MonsterSite" 194)
+(define "ObjectivePool" (sites {196..202}))
+(define "Space" (sites Row (+ 8 #1)))
+(define "ActionSpaces" (sites {240..599}))
+
+(define "Block" (+ 600 (* 60 (- #1 1))))
+(define "HandRow" (sites Row (+ 20 (* 2 (- #1 1)))))
+(define "SheetRow" (sites Row (+ 21 (* 2 (- #1 1)))))
+(define "BodySlots" (forEach ("SheetRow" #1) if:(>= (column of:(site)) 24)))
+(define "HandSite" (+ ("Block" #1) (- #2 (id "${PARTS[0].piece}"))))
+(define "ScienceSite" (+ {("Block" #1) 30 (- #2 (id "${SCI[0].piece}"))}))
+(define "PublishedSite" (+ 210 (- #1 (id "${SCI[0].piece}"))))
+(define "Purse" (+ ("Block" #1) 43))
+(define "ScientistHome" (+ ("Block" #1) 45))
+(define "IgorHome" (+ ("Block" #1) 46))
+(define "ObjectiveSite" (+ ("Block" #1) 48))
+(define "PassedSite" (+ ("Block" #1) 50))
+(define "CreatureSite" (+ ("Block" #1) 52))
+
+(define "Decks"
+    ${deck(PARTS, 0).join('\n    ')}
+    ${deck(SCI, 120).join('\n    ')})
+
+//------------------------------------------------------------------------------
+// Quantities
+
+(define "Occupied" (intersection #1 (sites Occupied by:All)))
+(define "FirstEmpty" (regionSite (intersection #1 (sites Empty)) index:0))
+(define "Money" (count at:("Purse" #1)))
+(define "Suspicion" (count at:("SuspicionSite")))
+(define "Igors" (count Pieces #1 "Igor"))
+(define "PartsInHand" (count Pieces Shared in:("HandRow" #1)))
+(define "Garrisoned" (> (count Sites in:(intersection ("Space" ${ACTIONS.indexOf('garrison')}) (sites Occupied by:Mover))) 0))
+(define "Prepared" (= 6 (count Sites in:("Occupied" ("BodySlots" #1)))))
+(define "Seat" (+ 1 (% (+ (- #1 1) #2) (count Players))))
+// Copies of science card #2 that apply to player #1: held, or published.
+(define "Holds" (+ (count at:("ScienceSite" #1 (id #2))) (count at:("PublishedSite" (id #2)))))
+(define "ScienceVitality" ${sciBonus('vit')})
+(define "MedicineBonus" ${sciBonus('medicine')})
+(define "CharityBonus" ${sciBonus('charity')})
+(define "ResearchCalm" ${sciBonus('calm')})
+(define "SubdueOwn" ${sciBonus('subdue')})
+
+//------------------------------------------------------------------------------
+// Money, suspicion and cards
+
+(define "Gain" (add (piece "Coin") (to ("Purse" (mover))) count:#1))
+(define "Pay" (set Count at:("Purse" (mover)) (- ("Money" (mover)) #1)))
+(define "RaiseSuspicion"
+    (if (> (min #1 (- ${SMAX} ("Suspicion"))) 0)
+        (seq {
+            (add (piece "Unrest") (to ("SuspicionSite")) count:(min #1 (- ${SMAX} ("Suspicion"))))
+            (if (>= ("Suspicion") ${SMAX}) ("Reveal"))   // the mob forms: the game is over
+        })))
+(define "LowerSuspicion"
+    (if (is Occupied ("SuspicionSite"))
+        (set Count at:("SuspicionSite") (max 0 (- ("Suspicion") #1)))))
+
+// A shuffled, hidden deck is the same as drawing at random from the cards left.
+// When the part deck is empty, the discard pile becomes the new deck.
+(define "DrawPart"
+    (seq {
+        (if (= 0 (count Sites in:("Occupied" ("PartDeck"))))
+            (forEach Site ("Occupied" ("DiscardPile")) (fromTo (from (site)) (to (- (site) 60)))))
+        (fromTo (from (sites Random ("Occupied" ("PartDeck")) num:1)) (to #1))
+    }))
+(define "DrawScience" (fromTo (from (sites Random ("Occupied" ("ScienceDeck")) num:1)) (to #1)))
+(define "IntoHand" ("HandSite" (mover) (what at:(from))))
+(define "Discard" (if (is Occupied #1) (fromTo (from #1) (to ("FirstEmpty" ("DiscardPile"))) count:1)))
+
+//------------------------------------------------------------------------------
+// Vitality (spec 025) is a known total, which must reach ${VTH} when a body is
+// laid out. Ludii reads a map value of -1 as "no entry", so it is stored plus 10.
+
+(define "Vit" (- (mapEntry "Vitality" (what at:#1)) 10))
+(define "SlotsOfType" (forEach ("BodySlots" #1) if:(= (mapEntry "SlotType" (column of:(site))) #2)))
+(define "HandOfType" (forEach ("HandRow" #1) if:(and (is Occupied (site)) (= (mapEntry "PartType" (what at:(site))) #2))))
+(define "Need" (count Sites in:(intersection ("SlotsOfType" #1 #2) (sites Empty))))
+(define "BestOne" (max (results from:("HandOfType" #1 #2) to:0 ("Vit" (from)))))
+(define "BestTwo"
+    (max (results from:("HandOfType" #1 #2) to:("HandOfType" #1 #2)
+        (if (or (!= (from) (to)) (> (count at:(from)) 1)) (+ ("Vit" (from)) ("Vit" (to))) -100))))
+// The most Vitality the hand can still add to the empty slots of type #2.
+(define "Best"
+    (if (= ("Need" #1 #2) 0) 0
+        (if (= 0 (count Sites in:("HandOfType" #1 #2))) -100
+            (if (= ("Need" #1 #2) 1) ("BestOne" #1 #2) ("BestTwo" #1 #2)))))
+(define "CanStillLive"
+    (>= (+ {
+            (+ (results from:("Occupied" ("BodySlots" #1)) to:0 ("Vit" (from))))
+            ("ScienceVitality" #1)
+            ("Best" #1 1) ("Best" #1 2) ("Best" #1 3) ("Best" #1 4)
+        })
+        ${VTH}))
+(define "NextSlot" ("FirstEmpty" ("BodySlots" (mover))))
+
+//------------------------------------------------------------------------------
+// Dice. "Roll" rolls die #1, subtracting it when #1 is negative; "Rolls" rolls
+// it #1 times.
+
+(define "Roll" (if (> #1 0) (value Random (range 1 #1)) (if (< #1 0) (- 0 (value Random (range 1 (- 0 #1)))) 0)))
+(define "Rolls" (+ {${Array.from({ length: maxCopies }, (_, k) => `(if (> #1 ${k}) ("Roll" #2) 0)`).join(' ')}}))
+(define "HumanityRoll"
+    (+ {
+        (value Random (range 1 ${C.resurrection.baseDie}))
+        (+ (results from:("BodySlots" #1) to:0 ("Roll" (mapEntry "HumanityDie" (what at:(from))))))
+        ${sciDice('hum').join('\n        ')}
+    }))
+(define "ControlRoll"
+    (+ {(value Random (range 1 ${CTL.baseDie})) ${sciBonus('ctlBonus')} ${sciDice('ctlDie').join(' ')}}))
+
+//------------------------------------------------------------------------------
+// Placing a worker (specs 021, 022): #1 space, #2 the worker's home site,
+// #3 capacity, #4 condition, #5 effect.
+
+(define "Place"
+    (if (and {(is Occupied #2) (< (count Sites in:("Occupied" ("Space" #1))) #3) #4})
+        (move (from #2) (to ("FirstEmpty" ("Space" #1)))
+            (then (seq {(set Var "idle" 0) #5})))))
+(define "Anyone" (or ("Place" #1 ("ScientistHome" (mover)) #2 #3 #4) ("Place" #1 ("IgorHome" (mover)) #2 #3 #4)))
+(define "ScientistOnly" ("Place" #1 ("ScientistHome" (mover)) #2 #3 #4))
+(define "IgorOnly" ("Place" #1 ("IgorHome" (mover)) #2 #3 #4))
+// The action needs a further choice, step #1 below (discarding #2 parts).
+(define "Then" (seq {(set Var "step" #1) (moveAgain)}))
+(define "Discarding" (seq {(set Var "step" #1) (set Var "need" #2) (moveAgain)}))
+
+(define "DayActions"
+    (if (is Empty ("PassedSite" (mover)))
+        (or {
+            ${placement('medicine', 'True', `("Gain" (+ ${A.medicine.gain} ("MedicineBonus" (mover))))`)}
+            ${placement('research', `(and (>= ("Money" (mover)) ${A.research.cost}) (> (count Sites in:("Occupied" ("Market"))) 0))`,
+              `(seq {("Pay" ${A.research.cost}) ("Then" 1)})`)}
+            ${placement('specimens', `(and (>= ("Money" (mover)) ${A.specimens.cost}) (> (count Sites in:("Occupied" (union ("PartDeck") ("DiscardPile")))) 0))`,
+              `(seq {("Pay" ${A.specimens.cost}) ${repeat(A.specimens.draw, '("DrawPart" ("FirstEmpty" ("Specimens")))')} ("Then" 2)})`)}
+            ${placement('charity', `(and (>= ("Money" (mover)) ${A.charity.cost}) (> ("Suspicion") 0))`,
+              `(seq {("Pay" ${A.charity.cost}) ("LowerSuspicion" (+ ${A.charity.reduction} ("CharityBonus" (mover))))})`)}
+            ${placement('hire', `(and (>= ("Money" (mover)) ${A.hire.cost}) (< ("Igors" Mover) ${C.maxIgors}))`,
+              `(seq {("Pay" ${A.hire.cost}) (add (piece (id "Igor" Mover)) (to ("IgorHome" (mover))))})`)}
+            ${placement('garrison', 'True', '(set Var "idle" 0)')}
+        })))
+(define "NightActions"
+    (if (is Empty ("PassedSite" (mover)))
+        (or {
+            ${placement('prepare', '("CanStillLive" (mover))', '("Then" 3)')}
+            ${placement('sell', `(>= ("PartsInHand" (mover)) ${A.sell.parts})`, `("Discarding" 4 ${A.sell.parts})`)}
+            ${placement('experiment', `(and (>= ("PartsInHand" (mover)) ${A.experiment.parts}) (> (count Sites in:("Occupied" ("ScienceDeck"))) 0))`,
+              `("Discarding" 5 ${A.experiment.parts})`)}
+            ${placement('graves', '(> (count Sites in:("Occupied" (union ("PartDeck") ("DiscardPile")))) 0)',
+              `(seq {${repeat(A.graves.parts, '("DrawPart" ("IntoHand"))')} ("RaiseSuspicion" ${A.graves.suspicion})})`)}
+            ${placement('transmute', `(>= ("PartsInHand" (mover)) ${A.transmute.parts})`, `("Discarding" 6 ${A.transmute.parts})`)}
+            ${placement('rest', 'True', '(set Var "rester" (mover))')}
+        })))
+
+//------------------------------------------------------------------------------
+// Choices that complete an action, made by the same player straight away.
+
+(define "FromOccupied" (from ("Occupied" #1)))
+(define "AfterDiscard" (seq {(set Var "need" (- (var "need") 1)) (if (= (var "need") 0) #1 (moveAgain))}))
+(define "Keep" (if (is Occupied #1) (fromTo (from #1) (to ("ScienceSite" (mover) (what at:#1))))))
+(define "KeepAll" (seq {("Keep" 189) ("Keep" 190) (set Var "step" 0)}))
+(define "OfferPublishing" ${C.publishScience === false ? '("KeepAll")' : '("Then" 7)'})
+
+(define "FinishAction"
+    (if (= (var "step") 1)   // research: take a market card; the market refills
+        (move ("FromOccupied" ("Market")) (to ("FirstEmpty" ("Bench")))
+            (then (seq {
+                ("DrawScience" (last From))
+                ("LowerSuspicion" ("ResearchCalm" (mover)))
+                ("OfferPublishing")
+            })))
+    (if (= (var "step") 2)   // specimens: keep one, discard the rest
+        (move ("FromOccupied" ("Specimens")) (to ("IntoHand"))
+            (then (seq {("Discard" 185) ("Discard" 186) ("Discard" 187) (set Var "step" 0)})))
+    (if (= (var "step") 3)   // prepare: lay out arms, legs, chest and head, in slot order
+        (do (move (from (forEach ("HandRow" (mover)) if:(and (is Occupied (site))
+                        (= (mapEntry "PartType" (what at:(site))) (mapEntry "SlotType" (column of:("NextSlot")))))))
+                  (to ("NextSlot"))
+                  (then (if ("Prepared" (mover)) (set Var "step" 0) (moveAgain))))
+            ifAfterwards:("CanStillLive" (mover)))
+    (if (= (var "step") 4)   // sell: discard ${A.sell.parts} parts, gain ${A.sell.gain}
+        (move ("FromOccupied" ("HandRow" (mover))) (to ("FirstEmpty" ("DiscardPile")))
+            (then ("AfterDiscard" (seq {(set Var "step" 0) ("Gain" ${A.sell.gain}) ("RaiseSuspicion" ${A.sell.suspicion})}))))
+    (if (= (var "step") 5)   // experiment: discard ${A.experiment.parts} parts, draw ${A.experiment.cards} science
+        (move ("FromOccupied" ("HandRow" (mover))) (to ("FirstEmpty" ("DiscardPile")))
+            (then ("AfterDiscard" (seq {
+                ${repeat(A.experiment.cards, '("DrawScience" ("FirstEmpty" ("Bench")))')}
+                ("RaiseSuspicion" ${A.experiment.suspicion})
+                ("OfferPublishing")
+            }))))
+    (if (= (var "step") 6)   // transmutation: discard ${A.transmute.parts}, then draw
+        (move ("FromOccupied" ("HandRow" (mover))) (to ("FirstEmpty" ("DiscardPile")))
+            (then ("AfterDiscard" (seq {(set Var "step" 0) ${repeat(A.transmute.draw, '("DrawPart" ("IntoHand"))')}}))))
+    // step 7: publish the science just gained, a card at a time, or keep the rest
+    ${C.publishScience === false ? '(move Pass (then ("KeepAll")))' : `(or
+        (move (from ${publishable}) (to ("PublishedSite" (what at:(from))))
+            (then (if (= 0 (count Sites in:("Occupied" ("Bench")))) (set Var "step" 0) (moveAgain))))
+        (move Pass (then ("KeepAll"))))`}
+    )))))))
+
+//------------------------------------------------------------------------------
+// Turns (spec 021): place a worker, or pass for the rest of the phase. A player
+// with no legal placement is skipped without passing. When every seat in a row
+// has passed or been skipped, the phase ends.
+
+(define "EndOfPhase"
+    (seq {
+        (set Var "idle" 0)
+        (forEach Player (if (is Occupied ("PassedSite" (player))) (remove ("PassedSite" (player)))))
+        (if (= (var "phase") 0) ("ScientistsHome") (set Var "attempt" 0))
+        (set Var "phase" (+ (var "phase") 1))
+        (set NextPlayer (player (var "first")))
+    }))
+// (id "Scientist" Player) returns the player's number, not the piece, inside
+// (forEach Player ...), so each player's piece is found by offset.
+(define "ScientistsHome"
+    (forEach Player (if (is Empty ("ScientistHome" (player)))
+        (add (piece (+ (id "Scientist1") (- (player) 1))) (to ("ScientistHome" (player)))))))
+(define "Idle" (seq {(set Var "idle" (+ (var "idle") 1)) (if (>= (var "idle") (count Players)) ("EndOfPhase"))}))
+(define "Turn"
+    (if (!= (var "step") 0) ("FinishAction")
+        (if (can Move #1)
+            (or #1 (move Pass (then (seq {(add (piece "Passed") (to ("PassedSite" (mover)))) ("Idle")}))))
+            (move Pass (then ("Idle"))))))
+
+//------------------------------------------------------------------------------
+// Resolution (spec 025): each prepared body rolls Humanity, in initiative order.
+// A monster goes round the table from its creator until someone subdues it.
+
+(define "GameOver" (seq {(set Var "over" #1) ("Reveal")}))
+(define "Dawn"
+    (if (< ("Suspicion") ${SMAX})
+        (if (> (var "stable") 0) ("GameOver" 3)
+            (seq {
+                (set Var "first" (if (> (var "rester") 0) (var "rester") ("Seat" (var "first") 1)))
+                (set Var "rester" 0)
+                (set Var "phase" 0)
+                (forEach Player
+                    (if (is Occupied ("IgorHome" (player)))
+                        (set Count at:("IgorHome" (player)) ("Igors" Player))
+                        (add (piece (+ (id "Igor1") (- (player) 1))) (to ("IgorHome" (player))) count:("Igors" Player))))
+                (forEach Site ("Occupied" ("ActionSpaces")) (remove (site)))
+                ("ScientistsHome")
+                (set NextPlayer (player (var "first")))
+            }))))
+(define "NextAttempt"
+    (seq {
+        (set Var "attempt" (+ (var "attempt") 1))
+        (if (>= (var "attempt") (count Players)) ("Dawn") (set NextPlayer (player ("Seat" (var "first") (var "attempt")))))
+    }))
+(define "NextInChain"
+    (seq {
+        (set Var "chain" (+ (var "chain") 1))
+        (if (>= (var "chain") (count Players)) ("GameOver" 2)   // back to its creator: unleashed
+            (set NextPlayer (player ("Seat" (var "creator") (var "chain")))))
+    }))
+(define "Resurrect"
+    (move Pass (then (seq {
+        (if (>= ("HumanityRoll" (mover)) ${HTH})
+            (seq {(add (piece "Creature") (to ("CreatureSite" (mover)))) (set Var "stable" (+ (var "stable") 1))})
+            (seq {(add (piece "Monster") (to ("MonsterSite"))) (set Var "creator" (mover)) (set Var "chain" 0)}))
+        ("SpendBody")
+        (if (is Empty ("MonsterSite")) ("NextAttempt") (moveAgain))
+    }))))
+// The six parts are spent, whatever the outcome (spec 024).
+(define "SpendBody"
+    (seq {${[54, 55, 56, 57, 58, 59].map((k) => `("Discard" (+ ("Block" (mover)) ${k}))`).join(' ')}}))
+(define "CanSubdue" (or ("Garrisoned") (and (= (var "creator") (mover)) (> ("SubdueOwn" (mover)) 0))))
+(define "Subdue"
+    (move Select (from ("MonsterSite"))
+        (then (if (>= ("ControlRoll" (mover)) ${CTL.threshold})
+            (seq {(remove ("MonsterSite")) ("RaiseSuspicion" ${CTL.subdueSuspicion}) ("NextAttempt")})
+            ("NextInChain")))))
+(define "Decline"
+    (move Pass (then (seq {
+        ("RaiseSuspicion" ${CTL.declineSuspicion})
+        (if (>= ("Suspicion") ${SMAX}) ("GameOver" 2) ("NextInChain"))   // the mob cannot stop a monster
+    }))))
+
+//------------------------------------------------------------------------------
+// Objectives (spec 020)
+
+(define "Hide"
+    (forEach Player (seq {
+        (forEach Site ("ObjectivePool") (set Hidden What at:(site) to:Player))
+        (forEach Value min:1 max:(count Players)
+            (if (!= (value) (player)) (set Hidden What at:("ObjectiveSite" (value)) to:Player)))
+    })))
+// A dealt card keeps the hidden flags it had in the pool, so each player is then
+// shown their own objective.
+(define "ShowOwn" (forEach Player (set Hidden What at:("ObjectiveSite" (player)) False to:Player)))
+(define "Reveal"
+    (forEach Player (seq {
+        (forEach Site ("ObjectivePool") (set Hidden What at:(site) False to:Player))
+        (forEach Value min:1 max:(count Players) (set Hidden What at:("ObjectiveSite" (value)) False to:Player))
+    })))
+(define "Deal" (if (<= #1 (count Players)) (fromTo (from (sites Random ("Occupied" ("ObjectivePool")) num:1)) (to ("ObjectiveSite" #1)))))
+(define "Is" (= (what at:("ObjectiveSite" #1)) (id #2)))
+(define "Won"
+    (if (= (var "over") 2) ("Is" #1 "Unleasher")
+        (if (= (var "over") 3)
+            (if (= (var "stable") 1) (and ("Is" #1 "Prometheus") (is Occupied ("CreatureSite" #1))) ("Is" #1 "Visionary"))
+            ("Is" #1 "Inquisitor"))))   // otherwise the mob formed
+
+//------------------------------------------------------------------------------
 
 (game "Monsters of Loving Grace"
-  (players <Players:num>)
-  (equipment {
-    (board (rectangle ${ROWS} ${W}))
-    (piece "Token" Shared)
-    (piece "Scientist" Each)
-    (piece "Igor" Each)
-${ROLES.map((r) => `    (piece "${r}" Shared)`).join('\n')}
-    (piece "Monster" Shared)
-  })
-  (rules
-    (meta (passEnd NoEnd))
-    <Players:start>
-    phases:{
-      (phase "Setup"
-        (play (move Pass (then ${setup})))
-        (nextPhase (= (var "Ph") 0) "Day"))
-      (phase "Day"
-        (play
-          (if (!= (var "Step") 0)${subSteps}
-            (if (can Move ${placements('day')}) (or ${placements('day')} ${passMark}) ${passSkip})))
-        (nextPhase (= (var "Ph") 1) "Night"))
-      (phase "Night"
-        (play
-          (if (!= (var "Step") 0)${subSteps}
-            (if (can Move ${placements('night')}) (or ${placements('night')} ${passMark}) ${passSkip})))
-        (nextPhase (= (var "Ph") 2) "Resolution"))
-      (phase "Resolution"
-        (play
-          (if (= (var "Mon") 0)
-            (if (> ${cnt(sheet(M, S_PREP))} 0)
-              (move Pass (then ${rollHumanity}))  // the resolving player's Humanity roll
-              (move Pass (then ${advance})))       // nobody to resolve in this seat
-            (if ${eligible}
-              (or (move Select (from ${MONSTER}) (then ${subdue})) (move Pass (then ${decline})))
-              (move Pass (then ${chainNext})))))  // no garrison: skipped, no suspicion
-        (nextPhase (= (var "Ph") 0) "Day"))
-    }
-    (end (if (or (> (var "Over") 0) (>= (var "Susp") ${SMAX}))
-          <Players:payoffs>))
-  )
+    (players <Players:num>)
+    (equipment {
+        (board (rectangle 32 30))
+        ${PARTS.map((p) => `(piece "${p.piece}" Shared)`).join('\n        ')}
+        ${SCI.map((s) => `(piece "${s.piece}" Shared)`).join('\n        ')}
+        (piece "Prometheus" Shared) (piece "Visionary" Shared) (piece "Inquisitor" Shared) (piece "Unleasher" Shared)
+        (piece "Scientist" Each) (piece "Igor" Each)
+        (piece "Coin" Shared) (piece "Unrest" Shared) (piece "Passed" Shared) (piece "Creature" Shared) (piece "Monster" Shared)
+        ${map('PartType', PARTS, (p) => TYPE_CODE[p.type])}
+        (map "SlotType" {(pair 24 1) (pair 25 1) (pair 26 2) (pair 27 2) (pair 28 3) (pair 29 4)})
+        ${map('Vitality', PARTS, (r) => r.vit + 10)}
+        ${map('HumanityDie', PARTS, (r) => r.hum)}${Array.isArray(C.publishScience) ? `
+        ${map('Publishable', SCI, (s) => (C.publishScience.includes(s.kind) ? 1 : 0))}` : ''}
+    })
+    (rules
+        (meta (passEnd NoEnd))   // a round of passes is ordinary here, not the end of the game
+        <Players:start>
+        phases:{
+            (phase "Setup"
+                (play (move Pass (then (seq {
+                    ${['phase', 'step', 'need', 'idle', 'rester', 'attempt', 'creator', 'chain', 'stable', 'over'].map((v) => `(set Var "${v}" 0)`).join(' ')}
+                    (set Var "first" (value Random (range 1 (count Players))))
+                    ("Hide")
+                    ${[1, 2, 3, 4, 5, 6].map((p) => `("Deal" ${p})`).join(' ')}
+                    ("ShowOwn")
+                    ${repeat(C.marketSize, '("DrawScience" ("FirstEmpty" ("Market")))')}
+                    (set NextPlayer (player (var "first")))
+                }))))
+                (nextPhase "Day"))
+            (phase "Day" (play ("Turn" ("DayActions"))) (nextPhase (= (var "phase") 1) "Night"))
+            (phase "Night" (play ("Turn" ("NightActions"))) (nextPhase (= (var "phase") 2) "Resolution"))
+            (phase "Resolution"
+                (play
+                    (if (is Empty ("MonsterSite"))
+                        (if ("Prepared" (mover)) ("Resurrect") (move Pass (then ("NextAttempt"))))
+                        (if ("CanSubdue") (or ("Subdue") ("Decline")) (move Pass (then ("NextInChain"))))))
+                (nextPhase (= (var "phase") 0) "Day"))
+        }
+        (end (if (or (> (var "over") 0) (>= ("Suspicion") ${SMAX})) <Players:payoffs>))
+    )
 )
 
-(option "Players" <Players> args:{<num> <start> <payoffs>} {${playerItems}
+//------------------------------------------------------------------------------
+
+(option "Players" <Players> args:{<num> <start> <payoffs>} {
+${[3, 4, 5, 6].map(playerOption).join('\n')}
 })
 
 (metadata
-  (info {
-    (description "A hidden-role worker-placement game for 3-6 scientists racing to create life, or to see the village destroyed. Generated from the Monsters of Loving Grace engine configuration.")
-    (rules "Each player is secretly Prometheus, the Visionary, the Inquisitor or an Unleasher. By day, workers earn money, buy body parts and science; by night they rob graves, sell parts, experiment, and prepare resurrections, raising village suspicion. Each prepared body needs Vitality ${VTH}; its Humanity roll (d20 plus part and science dice) must reach ${HTH} or a monster is made, which garrisoned players may try to subdue (d20 plus control science, ${CTL.threshold} or more). Suspicion ${SMAX} forms the mob.")
-    (version "${process.env.LUDII_VERSION || '1.3.14'}")
-    (classification "experimental")
-  })
+    (info {
+        (description "A hidden-role worker-placement game for 3-6 scientists racing to create life, or to see the village destroyed.")
+        (rules "Each player is secretly Prometheus, the Visionary, the Inquisitor or an Unleasher. Workers take actions by day and by night; night work raises village suspicion. A prepared body needs Vitality ${VTH}; its Humanity roll (d20 plus part and science dice) must reach ${HTH}, or a monster is made, which garrisoned players may try to subdue (d20 plus control science, ${CTL.threshold} or more). Suspicion ${SMAX} forms the mob.")
+        (version "1.3.14")
+        (classification "experimental")
+    })
 )
 `;
 
+// ---------------------------------------------------------------- Ludii pitfalls
+// A define's name matches its quoted text anywhere, so it must not be reused as
+// any other string; and a quoted string that is a strict prefix of a piece name
+// does not parse.
+const code = lud.replace(/\/\/.*$/gm, '');
+const defines = [...code.matchAll(/^\(define "(\w+)"/gm)].map((m) => m[1]);
+for (const d of defines) {
+  const uses = code.split(`"${d}"`).length - 1, calls = code.split(`("${d}"`).length - 1;
+  if (uses !== calls + 1) throw new Error(`define "${d}" collides with a quoted string`);
+}
+for (const d of defines) if (code.split(`("${d}"`).length === 1) throw new Error(`define "${d}" is never used`);
+const pieces = [...lud.matchAll(/\(piece "(\w+)" (?:Shared|Each)\)/g)].map((m) => m[1]);
+const strings = new Set([...code.matchAll(/"(\w+)"/g)].map((m) => m[1]).filter((s) => !defines.includes(s)));
+for (const s of strings) {
+  if (!pieces.includes(s) && !['Igor', 'Scientist'].includes(s) && pieces.some((p) => p.startsWith(s))) throw new Error(`"${s}" is a prefix of a piece name`);
+}
+
 const out = args[0] || new URL('./monsters-of-loving-grace.lud', import.meta.url).pathname;
 writeFileSync(out, lud);
-// Layout and catalogue for test harnesses that inspect Ludii states.
 writeFileSync(out.replace(/\.lud$/, '.layout.json'), JSON.stringify({
-  W, DECK, DISC, TRAY, SCIDECK, MARKET, PUB, FRESH, POOL, SUSP, MONSTER, ROUND, HAND, SHEET, BODY,
-  S_MONEY, S_SCIHOME, S_IGORHOME, S_OBJ, S_PASSED, S_STABLE, S_OWNED, S_PREP, ACT: ACTIONS.map((a) => ACT(a.i)),
-  actions: ACTIONS.map((a) => a.id), roles: ROLES, vthreshold: VTH, suspicionMax: SMAX, marketSize: C.marketSize,
-  parts: PARTS.map((p) => ({ id: p.id, type: p.type, vit: p.vit, copies: p.copies })),
-  science: SCI.map((x) => ({ id: x.id, copies: x.copies, vit: (x.effects.find((e) => e.kind === 'resurrection-vitality') || {}).amount || 0 })),
+  actions: ACTIONS, parts: PARTS, science: SCI, vthreshold: VTH, suspicionMax: SMAX, marketSize: C.marketSize, maxIgors: C.maxIgors,
 }, null, 1));
-console.log(`wrote ${out} (${lud.length} bytes)`);
+console.log(`wrote ${out} (${lud.split('\n').length} lines, ${lud.length} bytes)`);
