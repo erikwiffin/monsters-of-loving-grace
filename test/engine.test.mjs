@@ -837,7 +837,7 @@ test('heuristic: the Unleasher never subdues; the Inquisitor subdues rather than
 
 test('heuristic: suspicion is shared, so only danger or idle money justifies charity; the Inquisitor blocks a scarce charity slot', () => {
   const decideDay = (objective, suspicion, config = {}) => {
-    const s = createGame({ playerCount: 3, startingMoney: 8, ...config }, 'h-charity');
+    const s = createGame({ playerCount: 4, startingMoney: 8, ...config }, 'h-charity');
     const pid = s.activePlayerId;
     s.objectives[pid] = objective;
     s.suspicion = suspicion;
@@ -846,6 +846,9 @@ test('heuristic: suspicion is shared, so only danger or idle money justifies cha
   };
   assert.equal(decideDay('prometheus', 3).actionId, 'medicine', 'no charity while the mob is far off');
   assert.equal(decideDay('prometheus', 9).actionId, 'charity', 'charity when the mob is near');
+  // With three players the mob is half of Prometheus's problem, so it pays down sooner.
+  assert.equal(decideDay('prometheus', 3, { playerCount: 3 }).actionId, 'charity', 'at three players, charity sooner');
+  assert.equal(decideDay('unleasher', 3, { playerCount: 3 }).actionId, 'medicine', 'but not the Unleasher');
   const scarce = { actions: { charity: { cost: 1, reduction: 1, maxUnits: 4, capacity: 1 } } };
   const inq = decideDay('inquisitor', 6, scarce);
   assert.equal(inq.actionId, 'charity', 'the Inquisitor takes the only charity slot');
