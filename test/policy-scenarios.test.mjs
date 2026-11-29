@@ -189,3 +189,14 @@ test('heuristic: an Inquisitor near the mob robs graves at night', () => {
   const { cmds } = playPhase(s, pid, 'heuristic');
   assert.ok(placed(cmds, 'graves').length >= 1, JSON.stringify(cmds));
 });
+
+test('heuristic: a Visionary with a body worth joining keeps its Igors home by day', () => {
+  // Its Igors are its spare night turns: without them, it must commit before
+  // rivals prepare. With the market empty, only routine day work competes.
+  const { s, pid } = scenario({ phase: 'day', objective: 'visionary', money: 10, hand: GOOD_HAND, edit: (st) => { st.market = []; } });
+  const { cmds, s: night } = playPhase(s, pid, 'heuristic');
+  assert.equal(night.phase, 'night');
+  const me = getPlayerView(night, pid, { includeEvents: false }).players.find((p) => p.id === pid);
+  assert.ok(me.workers.filter((w) => w.kind === 'igor' && w.availableNow).length >= 1, JSON.stringify(cmds));
+  assert.equal(placed(cmds, 'medicine').filter((c) => c.workerId.startsWith('igor')).length, 0, JSON.stringify(cmds));
+});
