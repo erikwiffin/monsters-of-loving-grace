@@ -31,7 +31,7 @@ An experimental port of the game to the [Ludii](https://ludii.games/) general ga
 | Dice | Logged rolls match the exact odds: z = −0.22 over 1,315 Humanity rolls and 1.11 over 192 control rolls. |
 | Hidden information | Each player sees only their own objective. Everything is revealed at the end. |
 | Config overrides | Generated and played with `publishScience` set to a list and to `false`, and with other values changed. |
-| Ludii UCT | Measured on the first version of the port: at 100 iterations per move, UCT won 10 of 12 games against random players and Honest UCT won 7 of 12. A rerun on this version is in progress. |
+| Ludii UCT | Plays the game. In 3-player games against two random players, at 100 iterations per move, UCT won 5 of 6 and Honest UCT 2 of 6. A random player would win about 1 in 3, so playing honestly costs it most of its edge. The samples are small. |
 
 Random-play outcome rates can't be compared with `bin/simulate.mjs --policy random`, because the two random policies choose very differently.
 
