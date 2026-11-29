@@ -99,6 +99,7 @@ function validateConfig(cfg) {
       if (!SCIENCE_KINDS.has(e.kind)) throw new Error(`science ${id}: unknown effect kind ${e.kind}`);
       if (e.kind === 'resurrection') validateResurrectionEffect(e, `science ${id}`, true);
       else if (e.kind === 'control') validateControlEffect(e, `science ${id}`);
+      else if (e.kind === 'unlockAction') { if (!cfg.actions[e.action] || !cfg.actions[e.action].unlock) throw new Error(`science ${id}: unlockAction must name an action marked unlock`); }
       else if (e.kind !== 'subdueOwn' && !(Number.isInteger(e.amount) && e.amount > 0)) throw new Error(`science ${id}: amount must be a positive integer`);
     }
   }
@@ -121,7 +122,7 @@ function validateConfig(cfg) {
 }
 
 // Science effect kinds (spec 023). Every effect is positive.
-const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus', 'igorLimit']);
+const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus', 'igorLimit', 'unlockAction']);
 
 /** Vitality is a whole number; Humanity is a die. Science effects must be positive. */
 function validateResurrectionEffect(e, where, positive) {
@@ -255,6 +256,11 @@ function scienceBonus(s, pid, kind) {
 }
 
 const hasAbility = (s, pid, kind) => scienceEffects(s, pid, (e) => e.kind === kind).length > 0;
+
+/** Whether a science card unlocking an action space applies to a player (spec 023). */
+export function unlocked(s, pid, actionId) {
+  return scienceEffects(s, pid, (e) => e.kind === 'unlockAction' && e.action === actionId).length > 0;
+}
 
 /** The most Igors a player may employ: the configured limit plus their science. */
 export function maxIgorsFor(s, pid) {
@@ -429,6 +435,14 @@ function addWorker(s, w) {
   s.workerOrder.push(w.id);
 }
 
+/** Removes a worker from the game: it leaves its owner's workers, but stays on record for the spaces it occupied. */
+function destroyWorker(s, w, reason) {
+  w.destroyed = true;
+  w.active = false;
+  s.workerOrder.splice(s.workerOrder.indexOf(w.id), 1);
+  emit(s, 'WORKER_DESTROYED', { playerId: w.ownerId, workerId: w.id, kind: w.kind, reason });
+}
+
 /** A night action's flat suspicion, added after its other effects (spec 022). */
 function actionSuspicion(s, p, def, actionId) {
   if (def.suspicion > 0) changeSuspicion(s, def.suspicion, actionId, p.id);
@@ -538,7 +552,8 @@ export const HANDLERS = {
       changeMoney(s, p, -cost, 'hire');
       p.igorsHired += 1;
       // A hired Igor can act at once, later this day or tonight.
-      const id = `igor-${p.id}-${igorCount(s, p) + 1}`;
+      // IDs are never reused, even after an Igor is sacrificed.
+      const id = `igor-${p.id}-${s.config.startingIgors + p.igorsHired}`;
       addWorker(s, { id, kind: 'igor', ownerId: p.id, active: true });
       emit(s, 'IGOR_HIRED', { playerId: p.id, workerId: id, cost, availableFromRound: s.round });
     },
@@ -665,6 +680,20 @@ export const HANDLERS = {
       });
     },
   },
+  sacrifice: {
+    // Unlocked by science: the placed Igor is destroyed, its owner draws
+    // parts, then suspicion rises (spec 022).
+    choiceKeys: [],
+    positive: ['parts'],
+    prereq: (s) => (partsAvailable(s) ? null : err('NO_PARTS', 'There are no body parts left to draw.')),
+    apply(s, p, w, def) {
+      destroyWorker(s, w, 'sacrifice');
+      const parts = drawParts(s, def.parts);
+      p.hand.push(...parts);
+      emit(s, 'PARTS_GAINED', { playerId: p.id, source: 'sacrifice', parts: clone(parts) });
+      actionSuspicion(s, p, def, 'sacrifice');
+    },
+  },
   rest: {
     // The resting player goes first next round (spec 021).
     choiceKeys: [],
@@ -696,6 +725,7 @@ function placementError(s, p, w, actionId) {
   if (!workerAvailable(s, w)) return err('WORKER_USED', 'That worker has already acted.');
   if (w.kind === 'igor' && !def.igor) return err('IGOR_NOT_PERMITTED', 'Igors may not take that action.');
   if (w.kind === 'scientist' && def.scientist === false) return err('SCIENTIST_NOT_PERMITTED', 'Only an Igor may take that action.');
+  if (def.unlock && !unlocked(s, p.id, actionId)) return err('NOT_UNLOCKED', `${def.name} needs the science card that unlocks it.`);
   const cap = capacityFor(s.config, actionId);
   if (cap != null && occupancyOf(s, actionId).length >= cap) return err('SPACE_FULL', `${def.location} is full.`);
   return HANDLERS[actionId].prereq(s, p, w, def);
@@ -1517,6 +1547,7 @@ function publicPlayer(s, p) {
     hand: clone(p.hand), body: clone(p.body), bodyComplete: bodyComplete(p),
     science: clone(p.science), scienceCounts: counts, igorsHired: p.igorsHired,
     maxIgors: maxIgorsFor(s, p.id),
+    unlockedActions: Object.keys(s.config.actions).filter((id) => s.config.actions[id].unlock && unlocked(s, p.id, id)),
     specimensDraw: specimensDraw(s, p.id),
     nextIgorCost: igorCount(s, p) < maxIgorsFor(s, p.id) ? nextIgorCost(s) : null,
     passed: p.passed,

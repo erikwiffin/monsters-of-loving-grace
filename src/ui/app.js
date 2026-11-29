@@ -519,6 +519,7 @@ function choiceModal() {
       if (units.length > 1) body += `<label class="sel">Units <select name="units">${units.map((u) => `<option value="${u}">${u} — pay ${u * def.cost}, suspicion −${u * def.reduction}</option>`).join('')}</select></label>`;
       break;
     }
+    case 'sacrifice': body += `<p>Your ${workerLabel(w)} will be destroyed for good. You may hire another later.</p>`; break;
     case 'hire': body += `<p>Cost: <b>${def.cost}</b> money. You have ${p.money}. The Igor can work straight away.</p>`; break;
     default: break;
   }

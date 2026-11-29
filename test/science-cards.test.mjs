@@ -88,3 +88,31 @@ test('Loyal Retainers: its holder may employ a fourth Igor; print-and-play has a
   assert.ok(p);
   playsLegally('retainers');
 });
+
+test('Willing Subject unlocks Sacrifice an Igor: Igors only; the Igor is destroyed, 4 parts drawn, no suspicion; it may be rehired', () => {
+  const night = (cfg) => passAllUntil(createGame({ startingMoney: 20, ...cfg }, 'sacrifice'), (x) => x.phase === 'night');
+  const pid = night({}).activePlayerId;
+  const igor = `igor-${pid}-1`;
+  const place = (st, w) => dispatch(st, { type: 'PLACE_MEEPLE', playerId: pid, workerId: w, actionId: 'sacrifice' });
+  assert.equal(place(night({}), igor).error.code, 'NOT_UNLOCKED');
+  assert.ok(!enumerateLegalCommands(night({}), pid).some((c) => c.actionId === 'sacrifice'));
+  let s = night({ grantedScience: { [pid]: ['subject'] } });
+  assert.equal(s.activePlayerId, pid);
+  assert.equal(place(s, `scientist-${pid}`).error.code, 'SCIENTIST_NOT_PERMITTED');
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: igor, actionId: 'sacrifice' });
+  assert.equal(player(s, pid).hand.length, 4);
+  assert.equal(s.suspicion, 0);
+  assert.ok(s.workers[igor].destroyed);
+  const view = getPublicView(s);
+  assert.ok(!view.players.find((x) => x.id === pid).workers.some((w) => w.id === igor));
+  assert.deepEqual(view.occupancy.night.sacrifice, [igor]);
+  assert.ok(s.events.some((e) => e.type === 'WORKER_DESTROYED' && e.workerId === igor));
+  // Next day the Igor is gone and may be replaced, under a fresh ID.
+  s = passAllUntil(s, (x) => x.phase === 'day' && x.activePlayerId === pid);
+  assert.ok(!s.workers[igor].active);
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: `scientist-${pid}`, actionId: 'hire' });
+  assert.ok(s.workers[`igor-${pid}-2`] && !s.workers[`igor-${pid}-2`].destroyed);
+  assert.equal(serialize(replay(getReplayRecord(s))), serialize(s));
+  assert.ok(deserialize(serialize(s)));
+  playsLegally('subject');
+});

@@ -25,7 +25,7 @@ export const LAYOUTS = {
   flow: null,
   sheet: { cols: 1, rowHeight: 264 },
   half: { cols: 1, rowHeight: 132 },
-  actions: { cols: 2, rowHeight: 44, byColumn: true },
+  actions: { cols: 2, rowHeight: 37, byColumn: true },
   card: { cols: 3, rowHeight: 88 },
   part: { cols: 6, rowHeight: 42 },
   worker: { cols: 5, rowHeight: 38 },

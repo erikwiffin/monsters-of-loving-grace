@@ -5,7 +5,7 @@ Each action space has a phase, a capacity, a worker permission and an effect. An
 ## Design principle: day is steady, night is risky
 
 - **Day actions** generally cost money and never raise suspicion. They have a medium expected value with low variance: the player chooses what they get, from cards they can see or a few they draw.
-- **Night actions** are generally free but raise suspicion by exactly 1. They have a slightly higher expected value and a much higher variance: the player takes what the decks give them, sight unseen. **Ruling:** transmutation, a low-value night action, is the exception: it leaves suspicion alone.
+- **Night actions** are generally free but raise suspicion by exactly 1. They have a slightly higher expected value and a much higher variance: the player takes what the decks give them, sight unseen. **Ruling:** transmutation, a low-value night action, is the exception: it leaves suspicion alone. **Ruling:** sacrificing an Igor, unlocked by science, is the other: it costs a worker instead. With any suspicion it let the Inquisitor raise suspicion privately and uncontested, and simulations had it win almost every game it held the card.
 
 Night mirrors day: rob graves mirrors buy specimens (random parts versus a chosen one), sell mirrors medicine (money), and experiment mirrors research (science cards). A night action that costs parts gives more to compensate. Sweeps (spec 016) should keep an Igor's night work worth about as much as its day work.
 
@@ -17,7 +17,11 @@ A capacity is unlimited (`null`), a number, or tiers keyed by each tier's smalle
 
 ## Worker permissions
 
-Scientists and Igors may take every action, with two exceptions: **Garrison the watch** is for Igors only, and **Prepare resurrection** is for Scientists only.
+Scientists and Igors may take every action, with three exceptions: **Garrison the watch** and **Sacrifice an Igor** are for Igors only, and **Prepare resurrection** is for Scientists only.
+
+## Unlocked spaces
+
+Some spaces are unlocked by science (spec 023): only a player to whom a card unlocking the space applies, held or published, may place a worker there. The space is on the board, and printed, from the start.
 
 ## Day actions
 
@@ -39,6 +43,7 @@ Scientists and Igors may take every action, with two exceptions: **Garrison the 
 | experiment | Conduct experiments | Private laboratory | 2/3 | Discard exactly 2 chosen body parts. Draw 2 science cards from the deck and keep both. Suspicion +1. |
 | graves | Rob graves | Graveyard | 2/3 | Draw 2 body parts. Suspicion +1. |
 | transmute | Transmutation | Alchemist's cellar | 2/3 | Discard exactly 1 chosen body part, then draw 1. No suspicion. |
+| sacrifice | Sacrifice an Igor | Dissecting room | 2/3 | Igors only; unlocked by Willing Subject. The placed Igor is destroyed. Draw 4 body parts. No suspicion. |
 | rest | Rest | Home | 1 | The player goes first next round (spec 021). |
 
 ## Suspicion from actions
@@ -60,6 +65,8 @@ A night action that raises suspicion has a configured `suspicion` amount, a non-
 **Transmutation.** The player discards 1 part from their hand, then draws 1 into it (spec 024). Discard comes first, so a reshuffle may return that part. It needs 1 part in hand.
 
 **Hire.** **Ruling:** a hired Igor can act at once, by day or that night, and may itself hire.
+
+**Sacrifice.** The Igor placed leaves the game for good, and no longer counts towards its owner's Igors, who may hire another. Then the player draws up to 4 parts into their hand. Suspicion is unchanged. It needs a card in the deck or discard pile.
 
 **Prepare.** The player chooses six parts from their hand: two arms, two legs, a chest and a head. Their Vitality total, plus the player's Vitality science, must be at least the threshold when the Scientist is placed (spec 025). The parts leave the hand at once for the player's body slots, where they can't be changed. Preparing is public and binding.
 

@@ -202,11 +202,11 @@ test('everyone starts with an Igor; hired Igors act at once; an Igor acts once p
   assert.ok(legal.some((c) => c.workerId === sci(pid)), 'Scientist refreshes for night');
 });
 
-test('Igors may take every action except prepare; only Igors garrison; three Igors at most', () => {
+test('Igors may take every action except prepare; only Igors garrison or sacrifice; three Igors at most', () => {
   const cfg = createGame({}, 'perms').config.actions;
   for (const [id, a] of Object.entries(cfg)) {
     assert.equal(a.igor, id !== 'prepare', id);
-    assert.equal(a.scientist !== false, id !== 'garrison', id);
+    assert.equal(a.scientist !== false, !['garrison', 'sacrifice'].includes(id), id);
   }
   let s = createGame({ playerCount: 3, startingMoney: 30 }, 'max-igors');
   const pid = s.activePlayerId;

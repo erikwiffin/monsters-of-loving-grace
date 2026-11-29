@@ -76,6 +76,12 @@ const placements = (batch) => {
   for (const r of batch) for (const [id, a] of Object.entries(r.economy.actions)) out[id] = (out[id] || 0) + a.placements;
   return Object.fromEntries(Object.entries(out).map(([id, k]) => [id, r3(k / batch.length)]));
 };
+// Every role's win rate in a batch: a card one role exploits shows up here.
+const roleRates = (batch) => {
+  const dealt = {}; const won = {};
+  for (const r of batch) for (const [pid, o] of Object.entries(r.objectives)) { dealt[o] = (dealt[o] || 0) + 1; if (r.winners.includes(pid)) won[o] = (won[o] || 0) + 1; }
+  return Object.fromEntries(Object.keys(dealt).sort().map((o) => [o, r3((won[o] || 0) / dealt[o])]));
+};
 const rounds = (batch) => r3(batch.reduce((a, r) => a + r.rounds, 0) / batch.length);
 const reasons = (batch) => batch.reduce((a, r) => ({ ...a, [r.terminalReason || 'truncated']: (a[r.terminalReason || 'truncated'] || 0) + 1 }), {});
 
@@ -92,6 +98,7 @@ const report = {
   },
   featured: {
     takenInGames: r3(taken / games),
+    winRateByObjective: { baseline: roleRates(baseline), featured: roleRates(featured) },
     takenByObjective: takenBy,
     holderWinRate: holderSeats ? r3(holderWins / holderSeats) : null,
     appliedPerGame: r3(applied / games),

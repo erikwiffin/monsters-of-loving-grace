@@ -361,8 +361,16 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // that Igor would have earned at night.
       const freeIgors = me.workers.filter((w) => w.kind === 'igor' && w.availableNow).length;
       const capOf = (id) => { const c = (view.capacities || {})[id]; return c == null ? 3 : c; };
+      // What an Igor still earns: medicine over the rounds likely left, as for hiring.
+      const igorWorth = () => (cfg.actions.medicine ? cfg.actions.medicine.gain : 2) * Math.min(Math.max(0, W.expectedRounds - view.round), 5) * W.hireValue;
+      // Sacrificing an Igor (unlocked by science): its parts, less the suspicion and the Igor.
+      const sacrificeValue = () => {
+        const sc = cfg.actions.sacrifice;
+        return sc.parts * randomPartValue() - riskCost(sc) - igorWorth();
+      };
       const nightJobs = () => {
         const jobs = [];
+        if (cfg.actions.sacrifice && (me.unlockedActions || []).includes('sacrifice')) jobs.push(sacrificeValue());
         const slots = (id) => Math.max(1, Math.round(capOf(id) / 2));
         const g = cfg.actions.graves;
         const gravesValue = g ? (cfg.actions.graves.parts * randomPartValue()) - riskCost(g) : 0;
@@ -410,6 +418,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           }
           case 'graves':
             return def.parts * randomPartValue() - susCost - sciTax;
+          case 'sacrifice':
+            return sacrificeValue() - sciTax;
           case 'sell': {
             if (moneyIdle && me.hand.length < 15 && !feed(c.choices.partIds)) return -0.5;
             return def.gain * moneyValue + feed(c.choices.partIds) - lossValue(c.choices.partIds) - susCost - sciTax;

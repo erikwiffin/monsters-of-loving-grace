@@ -48,7 +48,7 @@ function economyMetrics(state) {
   }
   return {
     actions,
-    igors: Object.fromEntries(state.players.map((p) => [p.id, Object.values(state.workers).filter((w) => w.ownerId === p.id && w.kind === 'igor').length])),
+    igors: Object.fromEntries(state.players.map((p) => [p.id, Object.values(state.workers).filter((w) => w.ownerId === p.id && w.kind === 'igor' && !w.destroyed).length])),
     moneyLeft: Object.fromEntries(state.players.map((p) => [p.id, p.money])),
     initialOrder: firstRound || [],
   };

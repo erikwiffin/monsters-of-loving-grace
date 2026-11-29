@@ -23,7 +23,7 @@ At the start of night, everyone's pass status resets and the turn returns to the
 Each worker has a stable ID. There are two kinds.
 
 - **Scientist** (`scientist-pN`): every player has one from the start. It acts once by day and once by night, refreshing for the night. It may take any action.
-- **Igor** (`igor-pN-k`): every player starts with one Igor (`igor-pN-1`), available from round 1. More are hired at the Tavern for a flat price, up to three Igors per player in all, or four with Loyal Retainers (spec 023), by any worker. There are no wages. A newly hired Igor can act at once (spec 022). An Igor acts once per full round, in either day or night. An Igor used by day can't act that night; one left unused by day may act at night. There is no advance assignment. Igors may take every action except Prepare resurrection (spec 022).
+- **Igor** (`igor-pN-k`): every player starts with one Igor (`igor-pN-1`), available from round 1. More are hired at the Tavern for a flat price, up to three Igors per player in all, or four with Loyal Retainers (spec 023), by any worker. There are no wages. A newly hired Igor can act at once (spec 022). An Igor acts once per full round, in either day or night. An Igor used by day can't act that night; one left unused by day may act at night. There is no advance assignment. Igors may take every action except Prepare resurrection (spec 022). **Ruling:** an Igor placed on Sacrifice an Igor is destroyed (spec 022); no other rule removes a worker, and a worker's ID is never reused.
 
 ## Resurrection resolution
 
