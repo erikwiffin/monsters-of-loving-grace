@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 507970b7 -->
+<!-- rules-fingerprint: 636b7b60 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -39,7 +39,7 @@ The game is played in rounds. Each round has four phases:
 
 There is no last round. The game ends only when a Creature becomes stable, the mob forms, or a monster is unleashed.
 
-**Day and night.** Day actions generally cost money and never raise suspicion: you choose what you get. Night actions are generally free, but each risky one raises suspicion by exactly 1, and you take what the decks give you. Transmutation is the quiet exception: free and random, but the village never notices it. So is sacrificing an Igor, which costs you the Igor instead.
+**Day and night.** Day actions generally cost money and never raise suspicion: you choose what you get. Night actions are generally free, but each risky one raises suspicion by exactly 1, and you take what the decks give you. Transmutation is the quiet exception: free and random, but the village never notices it. So are the spaces science unlocks: sacrificing an Igor and stealing letters.
 
 Everything is public except the objective cards and the order of the two decks: money, hands of parts, science, workers and suspicion are all open for everyone to see. There is no trading between players.
 
@@ -117,13 +117,13 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 | **Conduct experiments** | Private laboratory | Discard exactly 2 parts from your hand. Draw 2 science cards from the top of the deck and keep both. Suspicion +1. You may publish either or both. |
 | **Rob graves** | Graveyard | Draw 2 body parts into your hand. Suspicion +1. |
 | **Transmutation** | Alchemist's cellar | Free. Discard exactly 1 part from your hand, then draw 1 body part into your hand. No suspicion. |
-| **Steal letters** | Post office | Only with Purloined Letters. Name another player whose objective you haven't seen: they show you their objective card, secretly. Suspicion +1. |
+| **Steal letters** | Post office | Only with Purloined Letters. Name another player whose objective you haven't seen: they show you their objective card, secretly. No suspicion. |
 | **Sacrifice an Igor** | Dissecting room | Igors only, and only with Willing Subject. The Igor is destroyed: return it to your reserve. Draw 4 body parts into your hand. No suspicion. |
 | **Rest** | Home | You will go first next round. |
 
 ### Details
 
-**Suspicion.** Rob graves, sell parts, conduct experiments and steal letters each raise suspicion by exactly 1, after their other effects. Any rise can form the mob at once.
+**Suspicion.** Rob graves, sell parts and conduct experiments each raise suspicion by exactly 1, after their other effects. Any rise can form the mob at once.
 
 **Rob graves.** Draw both parts first, then raise suspicion.
 
@@ -206,7 +206,7 @@ You may try to subdue any number of monsters over a game. Body parts never affec
 
 Suspicion is one shared track from 0 to 10. Only these raise it:
 
-- robbing graves, selling parts, conducting experiments or stealing letters (+1 each);
+- robbing graves, selling parts or conducting experiments (+1 each);
 - subduing a monster (+1);
 - letting a monster pass when you could have tried (+2).
 

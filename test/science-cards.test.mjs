@@ -117,7 +117,7 @@ test('Willing Subject unlocks Sacrifice an Igor: Igors only; the Igor is destroy
   playsLegally('subject');
 });
 
-test('Purloined Letters unlocks Steal letters: see one other objective privately, suspicion +1, never the same player twice', () => {
+test('Purloined Letters unlocks Steal letters: see one other objective privately, no suspicion, never the same player twice', () => {
   const night = (cfg) => passAllUntil(createGame(cfg, 'letters'), (x) => x.phase === 'night');
   const pid = night({}).activePlayerId;
   const sci = `scientist-${pid}`;
@@ -126,7 +126,7 @@ test('Purloined Letters unlocks Steal letters: see one other objective privately
   const target = s.players.find((p) => p.id !== pid).id;
   assert.equal(dispatch(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci, actionId: 'letters', choices: { targetPlayerId: pid } }).error.code, 'INVALID_TARGET');
   s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci, actionId: 'letters', choices: { targetPlayerId: target } });
-  assert.equal(s.suspicion, 1);
+  assert.equal(s.suspicion, 0);
   assert.deepEqual(getPlayerView(s, pid).private.knownObjectives, { [target]: s.objectives[target] });
   // Nobody else learns it: not the target, not the public log.
   for (const other of s.players.filter((p) => p.id !== pid)) {

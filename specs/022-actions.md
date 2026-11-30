@@ -5,7 +5,7 @@ Each action space has a phase, a capacity, a worker permission and an effect. An
 ## Design principle: day is steady, night is risky
 
 - **Day actions** generally cost money and never raise suspicion. They have a medium expected value with low variance: the player chooses what they get, from cards they can see or a few they draw.
-- **Night actions** are generally free but raise suspicion by exactly 1. They have a slightly higher expected value and a much higher variance: the player takes what the decks give them, sight unseen. **Ruling:** transmutation, a low-value night action, is the exception: it leaves suspicion alone. **Ruling:** sacrificing an Igor, unlocked by science, is the other: it costs a worker instead. With any suspicion it let the Inquisitor raise suspicion privately and uncontested, and simulations had it win almost every game it held the card.
+- **Night actions** are generally free but raise suspicion by exactly 1. They have a slightly higher expected value and a much higher variance: the player takes what the decks give them, sight unseen. **Ruling:** transmutation, a low-value night action, is the exception: it leaves suspicion alone. **Ruling:** the spaces unlocked by science are exceptions too: they leave suspicion alone. With any suspicion they let the Inquisitor raise it privately and uncontested, and simulations had it win most games in which the card appeared.
 
 Night mirrors day: rob graves mirrors buy specimens (random parts versus a chosen one), sell mirrors medicine (money), and experiment mirrors research (science cards). A night action that costs parts gives more to compensate. Sweeps (spec 016) should keep an Igor's night work worth about as much as its day work.
 
@@ -43,7 +43,7 @@ Some spaces are unlocked by science (spec 023): only a player to whom a card unl
 | experiment | Conduct experiments | Private laboratory | 2/3 | Discard exactly 2 chosen body parts. Draw 2 science cards from the deck and keep both. Suspicion +1. |
 | graves | Rob graves | Graveyard | 2/3 | Draw 2 body parts. Suspicion +1. |
 | transmute | Transmutation | Alchemist's cellar | 2/3 | Discard exactly 1 chosen body part, then draw 1. No suspicion. |
-| letters | Steal letters | Post office | 1 | Unlocked by Purloined Letters. Choose another player whose objective you have not seen, and see it privately (spec 020). Suspicion +1. |
+| letters | Steal letters | Post office | 1 | Unlocked by Purloined Letters. Choose another player whose objective you have not seen, and see it privately (spec 020). No suspicion. |
 | sacrifice | Sacrifice an Igor | Dissecting room | 1 | Igors only; unlocked by Willing Subject. The placed Igor is destroyed. Draw 4 body parts. No suspicion. |
 | rest | Rest | Home | 1 | The player goes first next round (spec 021). |
 

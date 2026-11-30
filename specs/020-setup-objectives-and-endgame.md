@@ -52,11 +52,11 @@ When the game ends for any reason, every objective, including the unseen card, i
 
 Only these things raise suspicion:
 
-- robbing graves, selling parts, conducting experiments or stealing letters, which each add exactly 1 (spec 022);
+- robbing graves, selling parts or conducting experiments, which each add exactly 1 (spec 022);
 - subduing a monster (+1 per subdue);
 - declining to subdue a monster when able to (+2 per player who declines).
 
-Only these things lower it: donating to charity and conducting research with Public Lectures (specs 022 and 023). **Ruling:** there is no free night action that lowers suspicion; transmutation and sacrificing an Igor leave it unchanged.
+Only these things lower it: donating to charity and conducting research with Public Lectures (specs 022 and 023). **Ruling:** there is no free night action that lowers suspicion; transmutation and the spaces science unlocks leave it unchanged.
 
 **Ruling:** a stable Creature adds no suspicion. A subdue destroys the monster before its +1 is added, so a mob formed by a subdue is an ordinary mob, won by the Inquisitor (spec 025).
 

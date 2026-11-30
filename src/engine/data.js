@@ -96,8 +96,10 @@ export const DEFAULT_CONFIG = {
     // No suspicion: with any, it was a private suspicion engine that won
     // the Inquisitor every game it held the card.
     sacrifice: { phase: 'night', name: 'Sacrifice an Igor', location: 'Dissecting room', capacity: 1, igor: true, scientist: false, unlock: true, parts: 4 },
-    // Unlocked by Purloined Letters: look at another player's objective.
-    letters: { phase: 'night', name: 'Steal letters', location: 'Post office', capacity: 1, igor: true, unlock: true, suspicion: 1 },
+    // Unlocked by Purloined Letters: look at another player's objective. No
+    // suspicion, like Sacrifice an Igor: with any, it was a private suspicion
+    // engine for the Inquisitor.
+    letters: { phase: 'night', name: 'Steal letters', location: 'Post office', capacity: 1, igor: true, unlock: true },
     rest: { phase: 'night', name: 'Rest', location: 'Home', capacity: 1, igor: true },
   },
   partTypes: {
@@ -165,7 +167,7 @@ export const DEFAULT_CONFIG = {
     retainers: { name: 'Loyal Retainers', kind: 'other', copies: 1, text: 'You may employ 1 more Igor.', effects: [{ kind: 'igorLimit', amount: 1 }] },
     nerve: { name: 'Steady Nerve', kind: 'other', copies: 1, text: 'When your control roll fails, you may reroll any of its dice, once.', effects: [{ kind: 'rerollControl' }] },
     subject: { name: 'Willing Subject', kind: 'other', copies: 1, text: 'You may use Sacrifice an Igor: the Igor is destroyed and you draw 4 body parts.', effects: [{ kind: 'unlockAction', action: 'sacrifice' }] },
-    purloined: { name: 'Purloined Letters', kind: 'other', copies: 1, text: 'You may use Steal letters: look at another player\'s secret objective. Suspicion +1.', effects: [{ kind: 'unlockAction', action: 'letters' }] },
+    purloined: { name: 'Purloined Letters', kind: 'other', copies: 1, text: 'You may use Steal letters: look at another player\'s secret objective.', effects: [{ kind: 'unlockAction', action: 'letters' }] },
     spark: { name: 'Second Spark', kind: 'other', copies: 1, text: 'When your Humanity roll fails, you may reroll any of its dice, once.', effects: [{ kind: 'rerollHumanity' }] },
     contacts: { name: 'Resurrectionist Contacts', kind: 'other', copies: 1, text: 'Buy specimens draws 1 more body part.', effects: [{ kind: 'specimensBonus', amount: 1 }] },
   },

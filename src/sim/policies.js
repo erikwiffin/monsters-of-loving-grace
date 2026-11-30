@@ -99,9 +99,11 @@ export const DEFAULT_WEIGHTS = {
   publishScale: 1, // multiplies what publishing a card is worth (effect-values.js PUBLISH_PRICE)
   publishWant: 0, // share of that worth added to gaining the card
   publishPrice: null, // per-quantity overrides of this role's PUBLISH_PRICE
-  // Seeing a rival's objective. The heuristic doesn't yet act on what it
-  // sees, so this is small: it mostly weighs the suspicion.
+  // Seeing a rival's objective, per unseen rival who could be the Unleasher:
+  // the heuristic then counts on no help from a known Unleasher in a control chain.
   lettersValue: 0.5,
+  // Multiplies what an Igor is worth when weighing its sacrifice.
+  sacrificeIgorScale: 1,
   // Keeping from rivals a card that unlocks a space raising suspicion: per
   // point it raises. Any rival may be the Inquisitor, who uses it at will.
   denyRousing: 8, // 8 brought the Inquisitor with Purloined Letters in the market from 0.51 to 0.28 (0.25 without the card)
@@ -162,6 +164,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       W = { ...objectiveWeights(objective, view.players.length), ...weights };
       const wantsSuspicion = objective === 'inquisitor';
       const wantsMonster = objective === 'unleasher';
+      // Rivals' objectives seen with Steal letters.
+      const known = view.private.knownObjectives || {};
       const rivals = view.players.filter((p) => p.id !== me.id);
       const T = cfg.resurrection.thresholds.vitality;
 
@@ -285,7 +289,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           // An unleashing loses for the Inquisitor. It declines (adding suspicion)
           // only if another player able to subdue, not the creator, comes after
           // it, and never if declining would bring the mob (which frees the monster).
-          const otherHunter = k.upcoming.some((pid) => pid !== k.creatorId);
+          // A rival known to be the Unleasher won't subdue it.
+          const otherHunter = k.upcoming.some((pid) => pid !== k.creatorId && known[pid] !== 'unleasher');
           doSubdue = !otherHunter || declineBringsMob;
         } else doSubdue = true;
         const chosen = legal.find((c) => c.subdue === doSubdue) || legal[0];
@@ -337,7 +342,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
 
       // Resurrection: chance that a monster of mine is never subdued. Each
       // player able to try (garrisoned, or me with Neural Conditioning) might.
-      const canTry = (p) => p.garrisoned || (p.id === me.id && p.subdueOwn);
+      // A rival known to be the Unleasher never subdues (Steal letters).
+      const canTry = (p) => (p.garrisoned || (p.id === me.id && p.subdueOwn)) && known[p.id] !== 'unleasher';
       const pUnleashed = () => {
         let escape = 1;
         for (const p of view.players) if (canTry(p)) escape *= 1 - (p.id === me.id && wantsMonster ? 0 : 0.8) * p.controlChance;
@@ -388,7 +394,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // Sacrificing an Igor (unlocked by science): its parts, less the suspicion and the Igor.
       const sacrificeValue = () => {
         const sc = cfg.actions.sacrifice;
-        return sc.parts * randomPartValue() - riskCost(sc) - igorWorth();
+        return sc.parts * randomPartValue() - riskCost(sc) - igorWorth() * W.sacrificeIgorScale;
       };
       const nightJobs = () => {
         const jobs = [];
@@ -443,7 +449,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           case 'sacrifice':
             return sacrificeValue() - sciTax;
           case 'letters':
-            return W.lettersValue - susCost - sciTax;
+            // Worth more while the Unleasher is still unknown, to a role that fears it.
+            return (wantsMonster || Object.values(known).includes('unleasher') ? 0 : W.lettersValue) - susCost - sciTax;
           case 'sell': {
             if (moneyIdle && me.hand.length < 15 && !feed(c.choices.partIds)) return -0.5;
             return def.gain * moneyValue + feed(c.choices.partIds) - lossValue(c.choices.partIds) - susCost - sciTax;
