@@ -509,6 +509,25 @@ test('rest: the resting player goes first next round; otherwise first player rot
   assert.equal(s.firstPlayerIndex, (before + 1) % 3, 'nobody rested: rotate one seat');
 });
 
+test('a player whose turn comes with no legal placement passes automatically and gets no further turn that phase', () => {
+  let s = createGame({ playerCount: 3, startingMoney: 0, actions: { medicine: { capacity: 1 } } }, 'autopass');
+  const a = s.activePlayerId;
+  const others = s.players.filter((p) => p.id !== a).map((p) => p.id);
+  // The others' Igors are spent and they have no Francs: once medicine is full, nothing is legal for them.
+  for (const pid of others) s.workers[`igor-${pid}-1`].usedThisRound = true;
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: a, workerId: sci(a), actionId: 'medicine' });
+  assert.equal(s.activePlayerId, a, 'the others are passed over');
+  for (const pid of others) {
+    assert.equal(player(s, pid).passed, true);
+    assert.ok(s.events.some((e) => e.type === 'TURN_PASSED' && e.playerId === pid && e.automatic && e.phase === 'day'), 'the automatic pass is logged');
+  }
+  // A placement opening up later does not bring them back this phase.
+  player(s, others[0]).money = 10;
+  s = ok(s, { type: 'PASS_TURN', playerId: a });
+  assert.equal(s.phase, 'night', 'the day ends without another turn for anyone who passed');
+  assert.ok(!s.events.some((e) => e.phase === 'day' && e.type === 'WORKER_PLACED' && e.playerId === others[0]));
+});
+
 // ---------------------------------------------------------------------------
 // Preparing and resolving resurrections (spec 025)
 // ---------------------------------------------------------------------------

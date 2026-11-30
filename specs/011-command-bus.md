@@ -51,7 +51,7 @@ A rejected command returns `{ ok: false, error }`, where `error` is a structured
 
 ## Acceptance and automatic progression
 
-An accepted command returns `{ ok: true, state, events }`, with a new state and the ordered domain events produced. The command is appended to the state's command log, without its `seq`. The engine then automatically processes every forced transition and system outcome until it reaches the next player decision or a terminal result. This includes resolving dice, ending phases when nobody can act, skipping players with no legal placement, resolving resurrections, checking objectives at dawn and starting the next round. No acknowledgement from the UI and no "advance phase" command is ever needed. At any moment, `state.activePlayerId` names the only player who may act, or is `null` once the game has ended.
+An accepted command returns `{ ok: true, state, events }`, with a new state and the ordered domain events produced. The command is appended to the state's command log, without its `seq`. The engine then automatically processes every forced transition and system outcome until it reaches the next player decision or a terminal result. This includes resolving dice, ending phases when nobody can act, passing for players whose turn comes up with no legal placement, resolving resurrections, checking objectives at dawn and starting the next round. No acknowledgement from the UI and no "advance phase" command is ever needed. At any moment, `state.activePlayerId` names the only player who may act, or is `null` once the game has ended.
 
 Terminal states reject all gameplay commands with `GAME_OVER`.
 

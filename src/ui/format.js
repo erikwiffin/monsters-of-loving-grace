@@ -5,6 +5,8 @@ export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 
 const ATTR = { vitality: 'Vitality', humanity: 'Humanity' };
 export const attrName = (a) => ATTR[a] || a;
+/** An amount of Francs, the game's currency: 2 → "2 fr.". */
+export const fr = (n) => `${n} fr.`;
 const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 
 export function effectText(e) {
@@ -35,16 +37,16 @@ export function actionText(id, def, cfg) {
 
 function baseActionText(id, def, cfg) {
   switch (id) {
-    case 'medicine': return `Gain ${def.gain} money.${has(cfg, 'medicineBonus') ? ' +1 with Medical Expertise.' : ''}`;
-    case 'research': return `Pay ${def.cost}: take any science card from the market.${has(cfg, 'researchCalm') ? ' Public Lectures: suspicion −1.' : ''}`;
-    case 'specimens': return `Pay ${def.cost}: draw ${def.draw} body parts, keep one, discard the rest.${has(cfg, 'specimensBonus') ? ' +1 with Resurrectionist Contacts.' : ''}`;
-    case 'hire': return `Pay ${def.cost}: hire an Igor who can work at once (max ${cfg.maxIgors} Igors${has(cfg, 'igorLimit') ? ', +1 with Loyal Retainers' : ''}).`;
+    case 'medicine': return `Gain ${fr(def.gain)}.${has(cfg, 'medicineBonus') ? ' +1 with Medical Expertise.' : ''}`;
+    case 'research': return `Pay ${fr(def.cost)}: take any science card from the market.${has(cfg, 'researchCalm') ? ' Public Lectures: suspicion −1.' : ''}`;
+    case 'specimens': return `Pay ${fr(def.cost)}: draw ${def.draw} body parts, keep one, discard the rest.${has(cfg, 'specimensBonus') ? ' +1 with Resurrectionist Contacts.' : ''}`;
+    case 'hire': return `Pay ${fr(def.cost)}: hire an Igor who can work at once (max ${cfg.maxIgors} Igors${has(cfg, 'igorLimit') ? ', +1 with Loyal Retainers' : ''}).`;
     case 'charity': return (def.maxUnits || 1) > 1
-      ? `Pay ${def.cost} per unit, up to ${def.maxUnits} units: suspicion −${def.reduction} per unit${has(cfg, 'charityBonus') ? ', −1 more with Parish Benefactor' : ''}.`
-      : `Pay ${def.cost}: suspicion −${def.reduction}.${has(cfg, 'charityBonus') ? ' −1 more with Parish Benefactor.' : ''}`;
+      ? `Pay ${fr(def.cost)} per unit, up to ${def.maxUnits} units: suspicion −${def.reduction} per unit${has(cfg, 'charityBonus') ? ', −1 more with Parish Benefactor' : ''}.`
+      : `Pay ${fr(def.cost)}: suspicion −${def.reduction}.${has(cfg, 'charityBonus') ? ' −1 more with Parish Benefactor.' : ''}`;
     case 'garrison': return 'Lets you try to subdue monsters this round, your own included.';
     case 'graves': return `Draw ${def.parts} body parts.${plusSuspicion(def)}`;
-    case 'sell': return `Discard ${def.parts} parts: gain ${def.gain} money.${plusSuspicion(def)}`;
+    case 'sell': return `Discard ${def.parts} parts: gain ${fr(def.gain)}.${plusSuspicion(def)}`;
     case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night.`;
     case 'experiment': return `Discard ${def.parts} parts: draw ${def.cards} science cards and keep them.${plusSuspicion(def)}`;
     case 'transmute': return `Discard ${def.parts} part${def.parts === 1 ? '' : 's'}: draw ${def.draw} new one${def.draw === 1 ? '' : 's'} at random.${plusSuspicion(def)}`;
@@ -76,8 +78,8 @@ export function describeEvent(e, ctx) {
     case 'ROUND_STARTED': return `<span class="log-round">Round ${e.round}</span> — ${n(e.firstPlayerId)} leads.`;
     case 'PHASE_STARTED': return { day: '☀ Day breaks.', night: '☾ Night falls.', resolution: '⚡ Resurrections resolve.', dawn: '🌅 Dawn.' }[e.phase] || null;
     case 'WORKER_PLACED': return `${n(e.playerId)} sends ${e.workerKind === 'scientist' ? 'their Scientist' : 'an Igor'} to the ${esc(e.location)} (${esc(cfg.actions[e.actionId].name.toLowerCase())}).`;
-    case 'TURN_PASSED': return `${n(e.playerId)} passes for the ${e.phase}.`;
-    case 'MONEY_CHANGED': return `${n(e.playerId)} ${e.delta >= 0 ? 'gains' : 'pays'} ${Math.abs(e.delta)} money (now ${e.balance}).`;
+    case 'TURN_PASSED': return e.automatic ? `${n(e.playerId)} has nothing left to do and passes for the ${e.phase}.` : `${n(e.playerId)} passes for the ${e.phase}.`;
+    case 'MONEY_CHANGED': return `${n(e.playerId)} ${e.delta >= 0 ? 'gains' : 'pays'} ${fr(Math.abs(e.delta))} (now ${fr(e.balance)}).`;
     case 'SCIENCE_DRAWN': return `${n(e.playerId)} draws ${e.cards.map((k) => esc(scienceName(cfg, k.type))).join(', ')} from the science deck.`;
     case 'SPECIMENS_DRAWN': return `${n(e.playerId)} draws specimens: ${e.parts.map((p) => esc(variantName(cfg, p.variantId))).join(', ')}.`;
     case 'RESURRECTION_PREPARED': return `${n(e.playerId)} lays out a body (Vitality ${e.vitality}) and prepares a resurrection.`;
@@ -90,7 +92,7 @@ export function describeEvent(e, ctx) {
     case 'SCIENCE_KEPT': return `${n(e.playerId)} keeps their new science to themselves.`;
     case 'MARKET_REFILLED': return `New science in the market: ${esc(scienceName(cfg, e.scienceType))} (${e.deckRemaining} left in deck).`;
     case 'MARKET_DECK_EMPTY': return 'The science deck is exhausted.';
-    case 'IGOR_HIRED': return `${n(e.playerId)} hires an Igor for ${e.cost}.`;
+    case 'IGOR_HIRED': return `${n(e.playerId)} hires an Igor for ${fr(e.cost)}.`;
     case 'SUSPICION_CHANGED': return `Suspicion ${e.delta >= 0 ? 'rises' : 'falls'} ${e.delta >= 0 ? '+' : '−'}${Math.abs(e.delta)} → <b>${e.value}/${e.max}</b> (${REASONS[e.reason] || e.reason}${e.playerId ? `, ${n(e.playerId)}` : ''}).`;
     case 'RESURRECTIONS_ANNOUNCED': return e.playerIds.length ? `Attempting resurrection: ${e.playerIds.map(n).join(', ')}.` : null;
     case 'RESURRECTION_STARTED': return `${n(e.playerId)} throws the switch…`;

@@ -1,6 +1,6 @@
 # 021 — Round structure and workers
 
-A round is made up of four phases: day, night, resurrection resolution and dawn. Day is for legitimate activity that costs or earns money; night is generally free but raises suspicion (spec 022).
+A round is made up of four phases: day, night, resurrection resolution and dawn. Day is for legitimate activity that costs or earns Francs, the game's currency; night is generally free but raises suspicion (spec 022).
 
 ## Initiative
 
@@ -8,11 +8,11 @@ Each round has a first player. Initiative order runs from the first player clock
 
 ## Day and night
 
-Day and night follow the same procedure. Starting with the first player and going round the table, the active player either places one eligible unused worker on a legal action space, resolving its effect immediately, or passes. Play then moves to the next seat. This continues until every player has passed or has no legal placement.
+Day and night follow the same procedure. Starting with the first player and going round the table, the active player either places one eligible unused worker on a legal action space, resolving its effect immediately, or passes. Play then moves to the next seat. This continues until every player has passed.
 
 - Passing is irrevocable for the rest of that phase. A player may pass the day while keeping unused Igors for the night.
-- A player with no legal placement at the moment is skipped automatically; they don't have to pass. If another player's action later makes one of their placements legal, they get another turn.
-- The phase ends automatically when nobody who hasn't passed has a legal placement.
+- **Ruling:** a player whose turn comes up with no legal placement passes automatically, and the pass is logged. Like any pass, it lasts for the rest of the phase: they get no further turn even if another player's action later makes one of their placements legal.
+- The phase ends automatically once every player has passed.
 - Passing is always allowed when it is your turn.
 - There are no free actions: everything a player does by day or night is a placement.
 

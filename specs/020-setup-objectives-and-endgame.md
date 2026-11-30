@@ -4,7 +4,7 @@ Each player is a scientist competing to create life or to fulfil a secret ambiti
 
 ## Setup
 
-- Each player starts with 3 money, one Scientist, one Igor, no body parts, no science cards and no Creature.
+- Each player starts with 3 Francs, one Scientist, one Igor, no body parts, no science cards and no Creature.
 - Village suspicion starts at 0.
 - The body-part deck (spec 024) and the science deck (spec 023) are shuffled separately.
 - The starting player is chosen at random.
