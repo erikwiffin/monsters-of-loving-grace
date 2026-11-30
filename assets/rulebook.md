@@ -48,16 +48,17 @@ Everything is public except the objective cards and the order of the two decks: 
 3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the Francs. Set the two padlocked spaces, *Sacrifice an Igor* and *Steal letters*, aside: each joins the action board the first time someone gains the science card that unlocks it.
 4. **Science.** Shuffle the 37 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
 5. **Body parts.** Shuffle the 60 body-part cards into a face-down deck on the village board, leaving room for a discard pile beside it.
-6. **Objectives.** Build the objective deck for your player count, shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
-
-   | Players | Prometheus | Visionary | Inquisitor | Unleasher | Cards |
-   |---|---:|---:|---:|---:|---:|
-   | 3 | 2 | — | 1 | 1 | 4 |
-   | 4 | 2 | 1 | 1 | 1 | 5 |
-   | 5 | 3 | 1 | 1 | 1 | 6 |
-   | 6 | 3 | 1 | 1 | 2 | 7 |
-
+6. **Objectives.** Build the objective deck for your player count (see the table below), shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
 7. **First player.** Choose a first player at random and give them an object to show it.
+
+| Players | Prometheus | Visionary | Inquisitor | Unleasher | Cards |
+|---|---:|---:|---:|---:|---:|
+| 3 | 2 | — | 1 | 1 | 4 |
+| 4 | 2 | 1 | 1 | 1 | 5 |
+| 5 | 3 | 1 | 1 | 1 | 6 |
+| 6 | 3 | 1 | 1 | 2 | 7 |
+
+<!-- page-break -->
 
 ## Objectives
 

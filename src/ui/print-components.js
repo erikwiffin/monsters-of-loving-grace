@@ -4,6 +4,7 @@
 
 import * as E from '../engine/index.js';
 import { esc, actionText, effectText, fr } from './format.js';
+import { PAGE_BREAK } from './markdown.js';
 
 export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 3;
@@ -263,7 +264,7 @@ export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
   const seats = range(MAX_PLAYERS);
   return [
     { id: 'rulebook', name: 'Rulebook', layout: 'flow', components: [
-      { id: 'rulebook', name: 'Rulebook', copies: 1, render: () => `<div class="pp-rulebook">${rulebookHtml}</div>` },
+      { id: 'rulebook', name: 'Rulebook', copies: 1, render: () => rulebookHtml.split(PAGE_BREAK).map((part) => `<div class="pp-rulebook">${part}</div>`).join('') },
     ] },
     { id: 'village', name: 'Village board', layout: 'sheet', components: [
       { id: 'village-board', name: 'Village board', copies: 1, render: () => villageBoard(cfg) },

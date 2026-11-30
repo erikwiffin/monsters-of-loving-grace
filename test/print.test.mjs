@@ -172,6 +172,7 @@ Some **bold**, *italic* and \`code\` with <script>.
   assert.match(html, /<ol><li>first<\/li><li>second<\/li><\/ol>/);
   assert.match(html, /<th>A<\/th><th style="text-align:right">B<\/th>/);
   assert.match(html, /<blockquote><p>note<\/p><\/blockquote>/);
+  assert.equal(renderMarkdown('a\n\n<!-- page-break -->\n\nb'), '<p>a</p>\n<div class="page-break"></div>\n<p>b</p>');
   assert.match(renderMarkdown('![A logo](logo.png)', { base: 'assets/' }), /<img src="assets\/logo.png" alt="A logo">/);
   assert.match(renderMarkdown('![x](https://example.com/a.png)', { base: 'assets/' }), /src="https:\/\/example.com\/a.png"/);
   assert.doesNotMatch(renderMarkdown('![x](javascript:alert(1))'), /<img/);
