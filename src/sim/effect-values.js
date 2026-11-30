@@ -30,7 +30,7 @@ export function effectMean(e) {
 /** Units of an effect: mean points, uses, or its amount. */
 export function effectUnits(e) {
   if (e.kind === 'resurrection' || e.kind === 'control') return effectMean(e);
-  if (e.kind === 'subdueOwn') return 1;
+  if (e.kind === 'subdueOwn' || e.kind.startsWith('reroll')) return 1;
   return e.amount ?? 1;
 }
 
@@ -51,6 +51,23 @@ export const EFFECT_IMPACT = {
   researchCalm: { calm: 1.5 },
   charityBonus: { calm: 1 },
   subdueOwn: { hunting: 1 },
+  // A better pick from each specimens bought, over the purchases to come:
+  // a better body, so it is worth nothing to a role that builds none.
+  specimensBonus: { vitality: 0.4, humanity: 0.4 },
+  // One more Igor may be hired: worth some medicine over the rounds left,
+  // less its price.
+  igorLimit: { money: 3 },
+  // A new action space, by default: about as much as a few nights' work.
+  unlockAction: { money: 2 },
+  // Spaces measured with bin/card-check.mjs: granted to a seat, neither card
+  // moved its win rate beyond noise (Willing Subject +0.003, Purloined
+  // Letters +0.006, standard errors 0.019), so each is worth little.
+  'unlockAction:sacrifice': { money: 0.3 },
+  'unlockAction:letters': { money: 0.3 },
+  // A second chance at a failed Humanity roll: about two points of Humanity.
+  rerollHumanity: { humanity: 2 },
+  // A second chance at a failed control roll: about three points of control.
+  rerollControl: { control: 3 },
 };
 
 /** Layer 2: what one unit of each quantity is worth to a role itself. */
@@ -127,6 +144,7 @@ const priceOf = (objective, q) => {
 /** The layer-1 key of an effect. */
 export function impactKey(e) {
   if (e.kind === 'resurrection') return `${e.kind}:${e.attribute}`;
+  if (e.kind === 'unlockAction' && EFFECT_IMPACT[`${e.kind}:${e.action}`]) return `${e.kind}:${e.action}`;
   return e.kind;
 }
 

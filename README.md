@@ -160,12 +160,14 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 | `PASS_TURN` | — (gives up all remaining placements this day/night) |
 | `PICK_PART` | `partId` — after buying specimens, the drawn part to keep; the only legal command until made |
 | `PUBLISH_SCIENCE` | `cardIds` — after research or experiments, the new cards to publish (none to all); the only legal command until made |
+| `REROLL_DICE` | `dice: [0, 2]` — die indices (possibly none) of a failed roll to reroll once, with Second Spark or Steady Nerve; the only legal command until made |
 | `SUBDUE_MONSTER` | `subdue: boolean` — only for the player currently deciding in a monster's control chain |
 | `PLACE_MEEPLE` | `workerId`, `actionId`, `choices` (below) |
 
 | `actionId` | `choices` |
 |---|---|
-| `medicine`, `hire`, `charity`, `garrison`, `graves`, `specimens`, `rest` | `{}` (or omitted) |
+| `medicine`, `hire`, `charity`, `garrison`, `graves`, `specimens`, `sacrifice`, `rest` | `{}` (or omitted) |
+| `letters` | `{ targetPlayerId: 'p3' }`: another player whose objective you have not seen (only with Purloined Letters) |
 | `research` | `{ researchCardId: 'card-17' }`: any market card |
 | `prepare` | `{ partIds: [...] }`: six parts from your hand, a full set whose Vitality meets the threshold |
 | `sell` | `{ partIds: ['part-3', 'part-9'] }`: exactly the configured number of parts from your hand |
@@ -174,7 +176,7 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 
 - **Worker IDs:**
   - Scientists are `scientist-p1`.
-  - Igors are `igor-p1-1`, `igor-p1-2` and so on.
+  - Igors are `igor-p1-1`, `igor-p1-2` and so on. A sacrificed Igor's ID is never reused.
 - **Choice constraints** returned by `getLegalCommands` take these forms:
   - `{ type: 'enum', values }`
   - `{ type: 'subset', min, max, values, perPartType?, minVitality?, vitalityBonus? }`
@@ -200,7 +202,16 @@ node bin/simulate.mjs --games 50 --players 4 --policy heuristic,random,random,he
 
 # balance experiment with config overrides, one JSON line per game
 node bin/simulate.mjs --games 500 --config overrides.json --jsonl --max-rounds 100
+
+# make a rare card show up: deal it into every starting market, or to one seat per game
+node bin/simulate.mjs --games 200 --feature neurology
+node bin/simulate.mjs --games 200 --grant neurology
+
+# is a card overpowered? baseline, featured and granted batches on the same seeds
+node bin/card-check.mjs --card neurology --games 600
 ```
+
+A single-copy science card shows up in few games, so a plain batch says little about it. The configuration hooks `featuredScience` (science types dealt into the starting market) and `grantedScience` (`{ "p1": ["type"] }`, dealt at setup) make sure it shows up; both are empty by default and never used in real games. Objectives are dealt before the science deck, so a game with a hook has the same objectives as the same seed without it. `card-check` compares the grantee's win rate, overall and by objective, with the same seat's win rate in the default game, and reports the standard error of the difference: the baseline is the game without the card, so the featured batch also shows what the card does to every role.
 
 Each game result records:
 

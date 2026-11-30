@@ -16,6 +16,9 @@ export function chanceAtLeast(effects, threshold) {
   return p;
 }
 
+/** With a Humanity reroll, at least the chance of rerolling every die after a failure. */
+export const withReroll = (p, science) => (science && science.kinds && science.kinds.rerollHumanity ? 1 - (1 - p) ** 2 : p);
+
 export const dieMean = (e) => (e.op === 'die' ? e.sign * (e.die + 1) / 2 : e.amount);
 
 /** A part variant's Vitality and its Humanity dice. */
@@ -125,7 +128,7 @@ export function planBody(cfg, hand, science, { sign = 1, exact = true } = {}) {
   let pStable = 0;
   if (exact) {
     const dice = [{ op: 'die', die: cfg.resurrection.baseDie, sign: 1 }, ...best.stats.flatMap((x) => x.humanity), ...science.humanity];
-    pStable = chanceAtLeast(dice, H);
+    pStable = withReroll(chanceAtLeast(dice, H), science);
   }
   return { ids: best.parts.map((x) => x.id), vitality: best.vitality, humanityMean: best.humanityMean, pStable, ok: best.ok, missing: 0 };
 }
@@ -136,7 +139,7 @@ export function bodyOdds(cfg, parts, science) {
   const dice = [{ op: 'die', die: cfg.resurrection.baseDie, sign: 1 }, ...stats.flatMap((x) => x.humanity), ...science.humanity];
   return {
     vitality: science.vitality + stats.reduce((a, x) => a + x.vitality, 0),
-    pStable: chanceAtLeast(dice, cfg.resurrection.thresholds.humanity),
+    pStable: withReroll(chanceAtLeast(dice, cfg.resurrection.thresholds.humanity), science),
   };
 }
 

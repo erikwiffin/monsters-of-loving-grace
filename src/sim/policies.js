@@ -99,6 +99,14 @@ export const DEFAULT_WEIGHTS = {
   publishScale: 1, // multiplies what publishing a card is worth (effect-values.js PUBLISH_PRICE)
   publishWant: 0, // share of that worth added to gaining the card
   publishPrice: null, // per-quantity overrides of this role's PUBLISH_PRICE
+  // Seeing a rival's objective, per unseen rival who could be the Unleasher:
+  // the heuristic then counts on no help from a known Unleasher in a control chain.
+  lettersValue: 0.5,
+  // Multiplies what an Igor is worth when weighing its sacrifice.
+  sacrificeIgorScale: 1,
+  // Keeping from rivals a card that unlocks a space raising suspicion: per
+  // point it raises. Any rival may be the Inquisitor, who uses it at will.
+  denyRousing: 8, // 8 brought the Inquisitor with Purloined Letters in the market from 0.51 to 0.28 (0.25 without the card)
 };
 
 /**
@@ -156,6 +164,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       W = { ...objectiveWeights(objective, view.players.length), ...weights };
       const wantsSuspicion = objective === 'inquisitor';
       const wantsMonster = objective === 'unleasher';
+      // Rivals' objectives seen with Steal letters.
+      const known = view.private.knownObjectives || {};
       const rivals = view.players.filter((p) => p.id !== me.id);
       const T = cfg.resurrection.thresholds.vitality;
 
@@ -201,7 +211,9 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // Taking a card from the market also keeps it from rivals: worth what
       // that card would cost this player in a rival's hands.
       const deny = {};
-      for (const t of Object.keys(cfg.science)) deny[t] = Math.max(0, scienceWorth(cfg, t, objective).harm) * W.denyScale;
+      // Suspicion a card's unlocked spaces raise per use.
+      const rousing = (t) => cfg.science[t].effects.filter((e) => e.kind === 'unlockAction').reduce((a, e) => a + ((cfg.actions[e.action] || {}).suspicion || 0), 0);
+      for (const t of Object.keys(cfg.science)) deny[t] = Math.max(0, scienceWorth(cfg, t, objective).harm) * W.denyScale + (wantsSuspicion ? 0 : rousing(t) * W.denyRousing);
       // Publishing: what every rival gaining each card is worth to this role.
       const pubValue = (t) => publishWorth(cfg, t, objective, W.publishPrice) * W.publishScale;
       // A card worth publishing is also worth gaining, to give it to the table.
@@ -252,6 +264,20 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         for (const c of legal) if (value(c) > value(best)) best = c;
         return report('pick', legal.map((c) => ({ command: c, score: value(c), parts: { gain: value(c) } })), best);
       }
+      if (view.reroll) {
+        // A failed roll (spec 025): reroll the dice that give the best chance
+        // of success, keeping the rest; an Unleasher wanting a monster keeps all.
+        const k = view.reroll;
+        const fixed = k.fixed.reduce((a, f) => a + f.amount, 0);
+        const chance = (c) => {
+          const kept = k.dice.reduce((a, d, i) => a + (c.dice.includes(i) ? 0 : d.value), fixed);
+          return chanceAtLeast(c.dice.map((i) => ({ op: 'die', die: k.dice[i].die, sign: k.dice[i].sign })), k.threshold - kept);
+        };
+        const want = k.purpose === 'humanity' && wantsMonster ? -1 : 1;
+        let best = legal[0];
+        for (const c of legal) if (want * chance(c) > want * chance(best)) best = c;
+        return report('reroll', legal.map((c) => ({ command: c, score: chance(c), parts: { chance: chance(c) } })), best);
+      }
       if (view.phase === 'resolution' && view.control) {
         // A monster is loose in the control chain (spec 025). A failed try costs
         // nothing; a success adds a little suspicion; a decline adds more.
@@ -263,7 +289,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           // An unleashing loses for the Inquisitor. It declines (adding suspicion)
           // only if another player able to subdue, not the creator, comes after
           // it, and never if declining would bring the mob (which frees the monster).
-          const otherHunter = k.upcoming.some((pid) => pid !== k.creatorId);
+          // A rival known to be the Unleasher won't subdue it.
+          const otherHunter = k.upcoming.some((pid) => pid !== k.creatorId && known[pid] !== 'unleasher');
           doSubdue = !otherHunter || declineBringsMob;
         } else doSubdue = true;
         const chosen = legal.find((c) => c.subdue === doSubdue) || legal[0];
@@ -295,11 +322,11 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // Money matters less the more of it a player already holds.
       let moneyValue = W.moneyScale * (me.money < 4 ? 1.5 : me.money < 10 ? 1 : me.money < 20 ? 0.5 : 0.2);
       if (wantsSuspicion) {
-        const canHire = cfg.actions.hire && me.workers.filter((w) => w.kind === 'igor').length < cfg.maxIgors;
+        const canHire = cfg.actions.hire && me.workers.filter((w) => w.kind === 'igor').length < (me.maxIgors ?? cfg.maxIgors);
         moneyValue = canHire && me.money < cfg.actions.hire.cost ? 0.8 : 0.3;
       }
       const igorCount = me.workers.filter((w) => w.kind === 'igor').length;
-      const canHireMore = !!cfg.actions.hire && igorCount < cfg.maxIgors;
+      const canHireMore = !!cfg.actions.hire && igorCount < (me.maxIgors ?? cfg.maxIgors);
       const wantedCards = (view.market || []).filter((k) => (want[k.type] || 0) > 0.5).length;
       const plan = wantsSuspicion ? null : planBody(cfg, me.hand, mySci, { sign });
       const partsWanted = plan ? Math.min(3, plan.missing + (plan.ok ? 0 : 1)) : 0;
@@ -315,7 +342,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
 
       // Resurrection: chance that a monster of mine is never subdued. Each
       // player able to try (garrisoned, or me with Neural Conditioning) might.
-      const canTry = (p) => p.garrisoned || (p.id === me.id && p.subdueOwn);
+      // A rival known to be the Unleasher never subdues (Steal letters).
+      const canTry = (p) => (p.garrisoned || (p.id === me.id && p.subdueOwn)) && known[p.id] !== 'unleasher';
       const pUnleashed = () => {
         let escape = 1;
         for (const p of view.players) if (canTry(p)) escape *= 1 - (p.id === me.id && wantsMonster ? 0 : 0.8) * p.controlChance;
@@ -361,8 +389,16 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // that Igor would have earned at night.
       const freeIgors = me.workers.filter((w) => w.kind === 'igor' && w.availableNow).length;
       const capOf = (id) => { const c = (view.capacities || {})[id]; return c == null ? 3 : c; };
+      // What an Igor still earns: medicine over the rounds likely left, as for hiring.
+      const igorWorth = () => (cfg.actions.medicine ? cfg.actions.medicine.gain : 2) * Math.min(Math.max(0, W.expectedRounds - view.round), 5) * W.hireValue;
+      // Sacrificing an Igor (unlocked by science): its parts, less the suspicion and the Igor.
+      const sacrificeValue = () => {
+        const sc = cfg.actions.sacrifice;
+        return sc.parts * randomPartValue() - riskCost(sc) - igorWorth() * W.sacrificeIgorScale;
+      };
       const nightJobs = () => {
         const jobs = [];
+        if (cfg.actions.sacrifice && (me.unlockedActions || []).includes('sacrifice')) jobs.push(sacrificeValue());
         const slots = (id) => Math.max(1, Math.round(capOf(id) / 2));
         const g = cfg.actions.graves;
         const gravesValue = g ? (cfg.actions.graves.parts * randomPartValue()) - riskCost(g) : 0;
@@ -405,11 +441,16 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           }
           case 'specimens': {
             // Draw several, keep the best for this hand.
-            const best = wantsSuspicion ? spare : expectedMax(variantValues(), def.draw);
+            const best = wantsSuspicion ? spare : expectedMax(variantValues(), def.draw + bonus('specimensBonus'));
             return best - def.cost * moneyValue * W.spendFactor - sciTax;
           }
           case 'graves':
             return def.parts * randomPartValue() - susCost - sciTax;
+          case 'sacrifice':
+            return sacrificeValue() - sciTax;
+          case 'letters':
+            // Worth more while the Unleasher is still unknown, to a role that fears it.
+            return (wantsMonster || Object.values(known).includes('unleasher') ? 0 : W.lettersValue) - susCost - sciTax;
           case 'sell': {
             if (moneyIdle && me.hand.length < 15 && !feed(c.choices.partIds)) return -0.5;
             return def.gain * moneyValue + feed(c.choices.partIds) - lossValue(c.choices.partIds) - susCost - sciTax;

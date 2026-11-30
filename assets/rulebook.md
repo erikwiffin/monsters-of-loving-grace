@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: bc57a758 -->
+<!-- rules-fingerprint: 636b7b60 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -17,12 +17,12 @@ The print view prints everything except the dice and money.
 
 - **Rulebook** (this document).
 - **Village board**: the suspicion track (0–10), spaces for the science deck, the four-card market and published science, and spaces for the body-part deck and its discard pile.
-- **Action board**: one page with the 6 day spaces on the left and the 6 night spaces on the right. If a single space changes, reprint it and glue it over the old one.
+- **Action board**: one page with the 6 day spaces on the left and the 8 night spaces on the right. If a single space changes, reprint it and glue it over the old one.
 - **6 player sheets**, one per colour, each with six body slots and a summary of the rules.
 - **7 objective cards**: 3 Prometheus, 1 Visionary, 1 Inquisitor, 2 Unleashers.
-- **31 science cards** of 12 types (see *Science*).
+- **37 science cards** of 18 types (see *Science*).
 - **60 body-part cards** of 29 variants (see *Body parts*).
-- **Worker tiles**: per colour, 1 Scientist and 3 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
+- **Worker tiles**: per colour, 1 Scientist and 4 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
 - **Money (not printed)**: use coins, poker chips, or pencil and paper. Money is unlimited.
 - **Markers (not printed)**: use a coin or any small object to mark suspicion on the village board, and any object to show who is first player.
 - Everything prints single-sided. Use card stock or opaque sleeves so the decks don't show through from the back.
@@ -39,16 +39,16 @@ The game is played in rounds. Each round has four phases:
 
 There is no last round. The game ends only when a Creature becomes stable, the mob forms, or a monster is unleashed.
 
-**Day and night.** Day actions generally cost money and never raise suspicion: you choose what you get. Night actions are generally free, but each risky one raises suspicion by exactly 1, and you take what the decks give you. Transmutation is the quiet exception: free and random, but the village never notices it.
+**Day and night.** Day actions generally cost money and never raise suspicion: you choose what you get. Night actions are generally free, but each risky one raises suspicion by exactly 1, and you take what the decks give you. Transmutation is the quiet exception: free and random, but the village never notices it. So are the spaces science unlocks: sacrificing an Igor and stealing letters.
 
 Everything is public except the objective cards and the order of the two decks: money, hands of parts, science, workers and suspicion are all open for everyone to see. There is no trading between players.
 
 ## Setup
 
-1. **Seats.** Sit in a circle. Each player takes a colour, its player sheet, and its Scientist and 3 Igors.
-2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other two Igors stay beside the sheet until hired. Each player takes **3 money**.
+1. **Seats.** Sit in a circle. Each player takes a colour, its player sheet, and its Scientist and 4 Igors.
+2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other Igors stay beside the sheet until hired. Each player takes **3 money**.
 3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the money.
-4. **Science.** Shuffle the 31 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
+4. **Science.** Shuffle the 37 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
 5. **Body parts.** Shuffle the 60 body-part cards into a face-down deck on the village board, leaving room for a discard pile beside it.
 6. **Objectives.** Build the objective deck for your player count, shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
 
@@ -78,7 +78,7 @@ At most one player can win, except that two Unleashers win together. If the role
 
 - **Scientist.** Acts once by day and once again by night. A Scientist may take any action except *Garrison the watch*.
 - **Igor.** Acts **once per round**, by day or by night, but not both. An Igor used by day stays used at night; one left unused by day may work at night. An Igor may take any action except *Prepare resurrection*. Only Igors may garrison the watch.
-- **Hiring.** Each player starts with one Igor and may hire more at the Tavern, up to **3 Igors** in all. A newly hired Igor can act straight away, the same day or that night. Igors have no wages.
+- **Hiring.** Each player starts with one Igor and may hire more at the Tavern, up to **3 Igors** in all, or 4 with Loyal Retainers. A newly hired Igor can act straight away, the same day or that night. Igors have no wages.
 
 ## Day and night
 
@@ -103,9 +103,9 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 |---|---|---|
 | **Practice medicine** | Hospital | Gain 3 money, plus 1 if you hold Medical Expertise. |
 | **Conduct research** | University | Pay 2. Take any science card from the market. Refill the market from the deck at once. With Public Lectures, suspicion −1. You may publish the card. |
-| **Buy specimens** | Anatomical supplier | Pay 2. Draw 3 body parts, show them, and keep one. Discard the other two. |
+| **Buy specimens** | Anatomical supplier | Pay 2. Draw 3 body parts (4 with Resurrectionist Contacts), show them, and keep one. Discard the rest. |
 | **Donate to charity** | Town hall | Pay 3. Suspicion −2, and 1 more with Parish Benefactor, to a minimum of 0. Only allowed while suspicion is above 0. |
-| **Hire an Igor** | Tavern | Pay 4. Take one of your reserve Igors; it can act at once. At most 3 Igors each. |
+| **Hire an Igor** | Tavern | Pay 4. Take one of your reserve Igors; it can act at once. At most 3 Igors each, 4 with Loyal Retainers. |
 | **Garrison the watch** | Watch house | Igors only. No cost and no immediate effect. Until dawn, you may try to subdue monsters, your own included (see *Control*). |
 
 ## Night actions
@@ -117,6 +117,8 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 | **Conduct experiments** | Private laboratory | Discard exactly 2 parts from your hand. Draw 2 science cards from the top of the deck and keep both. Suspicion +1. You may publish either or both. |
 | **Rob graves** | Graveyard | Draw 2 body parts into your hand. Suspicion +1. |
 | **Transmutation** | Alchemist's cellar | Free. Discard exactly 1 part from your hand, then draw 1 body part into your hand. No suspicion. |
+| **Steal letters** | Post office | Only with Purloined Letters. Name another player whose objective you haven't seen: they show you their objective card, secretly. No suspicion. |
+| **Sacrifice an Igor** | Dissecting room | Igors only, and only with Willing Subject. The Igor is destroyed: return it to your reserve. Draw 4 body parts into your hand. No suspicion. |
 | **Rest** | Home | You will go first next round. |
 
 ### Details
@@ -129,11 +131,15 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 
 **Conduct experiments.** You need 2 parts in your hand and at least one card in the science deck. Discard the parts, then draw 2 science cards, or as many as remain, show them to everyone, and keep them all. Then raise suspicion. Then you may publish any of them (see *Science*).
 
-**Buy specimens.** You may look at all three before choosing; everyone sees them too.
+**Buy specimens.** You may look at every part you drew before choosing; everyone sees them too.
 
 **Transmutation.** Scientists and Igors alike may transmute. You need at least 1 part in your hand. Discard first, then draw: if the deck is empty, the discard pile, including the part you just discarded, is shuffled to form a new deck. Suspicion doesn't change.
 
 **Prepare resurrection.** See *Preparing* below. Preparing is public and binding.
+
+**Steal letters.** Only a player who holds Purloined Letters, or with it published, may use this space. It has a single slot. Say aloud whose letters you steal. That player shows you their objective card so nobody else sees it, then takes it back. You may not steal the same player's letters twice, and never see the set-aside card.
+
+**Sacrifice an Igor.** Only a player who holds Willing Subject, or with it published, may use this space. It has a single slot. The sacrificed Igor no longer counts towards your Igors, so you may hire it again later.
 
 **Rest.** Only one player can rest each round.
 
@@ -178,7 +184,7 @@ The six parts stay on your sheet until resolution. They can't be sold, discarded
 
 When night ends, everyone who prepared announces it, then attempts resolve one at a time in initiative order, starting with the first player. If nobody prepared, skip to dawn.
 
-Each attempt is **one roll**: a **d20**, plus every Humanity die on the six parts and on your science cards. Positive dice are added, negative dice subtracted. **20 or more** succeeds. There are no automatic results on a natural 1 or 20, and no rerolls.
+Each attempt is **one roll**: a **d20**, plus every Humanity die on the six parts and on your science cards. Positive dice are added, negative dice subtracted. **20 or more** succeeds. There are no automatic results on a natural 1 or 20, and no rerolls, except with **Second Spark**: if your roll fails, you may pick up any of its dice, the d20 included, and roll them once more. Keep the rest; the new total stands.
 
 Either way, discard the six parts. Then:
 
@@ -191,7 +197,7 @@ When a monster is created, a **control chain** begins with its creator and goes 
 
 - Only players with an **Igor on Garrison the watch** this round may try, **the creator included**. (Neural Conditioning lets its holder try to subdue their own monster without one.) Anyone else is skipped, and being skipped adds no suspicion.
 - Every player who may try chooses, openly:
-  - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. Then suspicion +1. The chain ends and resolution continues. A failed roll adds nothing, and the chain moves on.
+  - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. With **Steady Nerve**, if your control roll fails you may roll any of its dice once more, keeping the rest; the new total stands. Then suspicion +1. The chain ends and resolution continues. A failed roll adds nothing, and the chain moves on.
   - **Let it pass.** Suspicion +2, and the chain moves on. This applies to the creator too.
 
 You may try to subdue any number of monsters over a game. Body parts never affect control rolls. If the chain gets back to the creator without anyone subduing the monster, it is **unleashed** and the game ends at once.

@@ -13,7 +13,7 @@ Every science card is one of four kinds. Each kind has a strong identity, and th
 | Vitality | Adds a fixed positive number to the holder's Vitality total (spec 025) | Several of each |
 | Humanity | Adds a positive die (d4, d6, d8, …) to the holder's Humanity roll | Several of each |
 | Control | Adds a positive fixed number or a positive die to the holder's control rolls | Several of each |
-| Other | Makes an action better, or unlocks something new | One of each |
+| Other | Makes an action better, or unlocks something new, such as an action space only its holder may use | One of each |
 
 ## Default catalogue
 
@@ -31,8 +31,14 @@ Every science card is one of four kinds. Each kind has a strong identity, and th
 | lectures | Public Lectures | Other | 1 | When the holder conducts research, suspicion falls by 1, to a minimum of 0, after the card is taken |
 | benefactor | Parish Benefactor | Other | 1 | Each charity unit the holder buys removes 1 more suspicion |
 | neurology | Neural Conditioning | Other | 1 | The holder may try to subdue their *own* monster without a garrisoned Igor (spec 025) |
+| retainers | Loyal Retainers | Other | 1 | The holder may employ one more Igor: four by default (spec 021) |
+| purloined | Purloined Letters | Other | 1 | Unlocks Steal letters for the holder (spec 022) |
+| spark | Second Spark | Other | 1 | When the holder's Humanity roll fails, they may reroll any of its dice once (spec 025) |
+| nerve | Steady Nerve | Other | 1 | When the holder's control roll fails, they may reroll any of its dice once (spec 025) |
+| subject | Willing Subject | Other | 1 | Unlocks Sacrifice an Igor for the holder (spec 022) |
+| contacts | Resurrectionist Contacts | Other | 1 | Buy specimens draws 1 more body part for the holder: 4 by default (spec 022) |
 
-The deck holds 31 cards. Effects are defined as data (spec 010), not scripts, and every copy count is configuration. A type with no cards in the deck is never seen.
+The deck holds 37 cards. Effects are defined as data (spec 010), not scripts, and every copy count is configuration. A type with no cards in the deck is never seen.
 
 ## Market and deck
 
@@ -59,5 +65,6 @@ A player may hold any number of cards, including several copies of the same type
 - With Restraining Apparatus and Mesmerism, each control roll is d20 + 3 + d6.
 - Holding one Moral Philosophy, with two more published, the player adds three d6 to the Humanity roll.
 - With Neural Conditioning published, every player may subdue their own monster without a garrison.
+- With Willing Subject published, every player may sacrifice an Igor.
 
 Cards of the Other kind are singletons, so no player holds two of them. Every card a player holds is public, kept face up beside their player sheet, and shown for every player. Published cards are public too, face up on the village board.

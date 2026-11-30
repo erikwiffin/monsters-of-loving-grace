@@ -25,10 +25,10 @@ export const LAYOUTS = {
   flow: null,
   sheet: { cols: 1, rowHeight: 264 },
   half: { cols: 1, rowHeight: 132 },
-  actions: { cols: 2, rowHeight: 44, byColumn: true },
+  actions: { cols: 2, rowHeight: 33, byColumn: true },
   card: { cols: 3, rowHeight: 88 },
   part: { cols: 6, rowHeight: 42 },
-  worker: { cols: 4, rowHeight: 38 },
+  worker: { cols: 5, rowHeight: 38 },
 };
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -173,7 +173,7 @@ const KIND_NAMES = { vitality: 'Vitality', humanity: 'Humanity', control: 'Contr
 
 function scienceCard(cfg, id) {
   const r = cfg.science[id];
-  return `<div class="pp-card pp-research pp-kind-${esc(r.kind)}"><div class="pp-kind">${esc(KIND_NAMES[r.kind] || 'Science')}</div><h3>${esc(r.name)}</h3><p>${esc(r.text)}</p><p class="pp-small">Applies for as long as you hold it. Every card you hold applies.</p><div class="pp-foot">${brand}</div></div>`;
+  return `<div class="pp-card pp-research pp-kind-${esc(r.kind)}"><div class="pp-kind">${esc(KIND_NAMES[r.kind] || 'Science')}</div><h3>${esc(r.name)}</h3><p>${esc(r.text)}</p><div class="pp-foot">${brand}</div></div>`;
 }
 
 function partCard(cfg, id) {
@@ -258,7 +258,7 @@ export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
         render: () => partCard(cfg, id),
       })) },
     { id: 'workers', name: 'Workers', layout: 'worker', components: seats.map((seat) => ({
-      id: `workers:${seat + 1}`, name: `${SEAT_NAMES[seat]} workers`, copies: 1 + cfg.maxIgors,
+      id: `workers:${seat + 1}`, name: `${SEAT_NAMES[seat]} workers`, copies: 1 + E.mostIgors(cfg),
       render: (i) => workerTile(seat, i === 0 ? 'scientist' : 'igor'),
     })) },
   ];
@@ -285,6 +285,7 @@ export function paginate(sections, enabled) {
   const pages = [];
   let page = null;
   const used = (p) => p.blocks.reduce((h, b) => h + blockHeight(b.layout, b.cells), 0);
+  const lastSection = sections.filter((s) => s.components.some((c) => enabled(c.id))).at(-1);
   for (const s of sections) {
     const comps = s.components.filter((c) => enabled(c.id));
     if (!comps.length) continue;
@@ -292,6 +293,15 @@ export function paginate(sections, enabled) {
       pages.push({ layout: 'flow', blocks: [{ layout: s.layout, sections: [s.id], items: comps.map((c) => c.render(0)) }] });
       page = null;
       continue;
+    }
+    // The last section starts a fresh page rather than split across two,
+    // when it fits on one: splitting it could never save a page.
+    if (s === lastSection && page) {
+      const cells = comps.flatMap((c) => range(c.copies).map(() => ({ column: c.column })));
+      const own = blockHeight(s.layout, cells);
+      const last = page.blocks.at(-1);
+      const extra = last && last.layout === s.layout ? blockHeight(s.layout, [...last.cells, ...cells]) - blockHeight(s.layout, last.cells) : own;
+      if (own <= PAGE_HEIGHT && used(page) + extra > PAGE_HEIGHT) page = null;
     }
     for (const c of comps) {
       for (const i of range(c.copies)) {

@@ -62,6 +62,15 @@ function validateConfig(cfg) {
   if (typeof pub !== 'boolean' && !(Array.isArray(pub) && pub.every((k) => ['vitality', 'humanity', 'control', 'other'].includes(k)))) {
     throw new Error('publishScience must be true, false or a list of science kinds');
   }
+  if (!Array.isArray(cfg.featuredScience) || !isPlainObject(cfg.grantedScience)) throw new Error('featuredScience must be a list and grantedScience an object');
+  const asked = {};
+  for (const t of [...cfg.featuredScience, ...Object.values(cfg.grantedScience).flat()]) asked[t] = (asked[t] || 0) + 1;
+  for (const [pid, types] of Object.entries(cfg.grantedScience)) {
+    if (!/^p[1-9]$/.test(pid) || Number(pid.slice(1)) > n || !Array.isArray(types)) throw new Error(`grantedScience: ${pid} must be a player of this game, with a list of science types`);
+  }
+  for (const [t, k] of Object.entries(asked)) {
+    if (!cfg.science[t] || cfg.science[t].copies < k) throw new Error(`featured or granted science ${t}: not enough copies in the deck`);
+  }
   const rc = cfg.resurrection;
   if (!ALLOWED_DICE.includes(rc.baseDie)) throw new Error('resurrection.baseDie must be a supported die');
   for (const attr of ['vitality', 'humanity']) {
@@ -90,7 +99,8 @@ function validateConfig(cfg) {
       if (!SCIENCE_KINDS.has(e.kind)) throw new Error(`science ${id}: unknown effect kind ${e.kind}`);
       if (e.kind === 'resurrection') validateResurrectionEffect(e, `science ${id}`, true);
       else if (e.kind === 'control') validateControlEffect(e, `science ${id}`);
-      else if (e.kind !== 'subdueOwn' && !(Number.isInteger(e.amount) && e.amount > 0)) throw new Error(`science ${id}: amount must be a positive integer`);
+      else if (e.kind === 'unlockAction') { if (!cfg.actions[e.action] || !cfg.actions[e.action].unlock) throw new Error(`science ${id}: unlockAction must name an action marked unlock`); }
+      else if (e.kind !== 'subdueOwn' && !REROLL_KINDS.has(e.kind) && !(Number.isInteger(e.amount) && e.amount > 0)) throw new Error(`science ${id}: amount must be a positive integer`);
     }
   }
   for (const [id, a] of Object.entries(cfg.actions)) {
@@ -112,7 +122,9 @@ function validateConfig(cfg) {
 }
 
 // Science effect kinds (spec 023). Every effect is positive.
-const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn']);
+// Rerolls: after a failed roll of that kind, the holder may reroll any of its dice once (spec 025).
+const REROLL_KINDS = new Set(['rerollHumanity', 'rerollControl']);
+const SCIENCE_KINDS = new Set(['resurrection', 'control', 'medicineBonus', 'researchCalm', 'charityBonus', 'subdueOwn', 'specimensBonus', 'igorLimit', 'unlockAction', 'rerollHumanity', 'rerollControl']);
 
 /** Vitality is a whole number; Humanity is a die. Science effects must be positive. */
 function validateResurrectionEffect(e, where, positive) {
@@ -246,6 +258,28 @@ function scienceBonus(s, pid, kind) {
 }
 
 const hasAbility = (s, pid, kind) => scienceEffects(s, pid, (e) => e.kind === kind).length > 0;
+
+/** Whether a science card unlocking an action space applies to a player (spec 023). */
+export function unlocked(s, pid, actionId) {
+  return scienceEffects(s, pid, (e) => e.kind === 'unlockAction' && e.action === actionId).length > 0;
+}
+
+/** The most Igors a player may employ: the configured limit plus their science. */
+export function maxIgorsFor(s, pid) {
+  return s.config.maxIgors + scienceBonus(s, pid, 'igorLimit');
+}
+
+/** The most Igors any player could ever employ under a configuration: every limit-raising card in the deck applying. */
+export function mostIgors(cfg) {
+  const extra = Object.values(cfg.science).reduce((a, d) => a + d.copies * d.effects.filter((e) => e.kind === 'igorLimit').reduce((b, e) => b + e.amount, 0), 0);
+  return cfg.maxIgors + extra;
+}
+
+/** How many parts a player draws when buying specimens: the action's number plus their science. */
+export function specimensDraw(s, pid) {
+  const def = s.config.actions.specimens;
+  return def ? def.draw + scienceBonus(s, pid, 'specimensBonus') : 0;
+}
 
 /** A player's Vitality from science: added to every body they prepare. */
 export function vitalityBonus(s, pid) {
@@ -403,6 +437,27 @@ function addWorker(s, w) {
   s.workerOrder.push(w.id);
 }
 
+/** Objectives a player has seen with Steal letters, by player (spec 020). Read from their private events. */
+export function knownObjectives(s, pid) {
+  const known = {};
+  for (const e of s.events) if (e.type === 'OBJECTIVE_SEEN' && e.playerId === pid) known[e.targetId] = e.objective;
+  return known;
+}
+
+/** The players whose objective a player could still steal letters to see. */
+function letterTargets(s, pid) {
+  const known = knownObjectives(s, pid);
+  return s.players.filter((x) => x.id !== pid && !(x.id in known)).map((x) => x.id);
+}
+
+/** Removes a worker from the game: it leaves its owner's workers, but stays on record for the spaces it occupied. */
+function destroyWorker(s, w, reason) {
+  w.destroyed = true;
+  w.active = false;
+  s.workerOrder.splice(s.workerOrder.indexOf(w.id), 1);
+  emit(s, 'WORKER_DESTROYED', { playerId: w.ownerId, workerId: w.id, kind: w.kind, reason });
+}
+
 /** A night action's flat suspicion, added after its other effects (spec 022). */
 function actionSuspicion(s, p, def, actionId) {
   if (def.suspicion > 0) changeSuspicion(s, def.suspicion, actionId, p.id);
@@ -495,7 +550,7 @@ export const HANDLERS = {
     prereq: (s, p, w, def) => needMoney(p, def.cost) || (partsAvailable(s) ? null : err('NO_PARTS', 'There are no body parts left to draw.')),
     apply(s, p, w, def) {
       if (def.cost) changeMoney(s, p, -def.cost, 'specimens');
-      const parts = drawParts(s, def.draw);
+      const parts = drawParts(s, specimensDraw(s, p.id));
       emit(s, 'SPECIMENS_DRAWN', { playerId: p.id, parts: clone(parts) });
       s.pendingPick = { playerId: p.id, actionId: 'specimens', parts: clone(parts) };
     },
@@ -504,7 +559,7 @@ export const HANDLERS = {
     choiceKeys: [],
     numbers: ['cost'],
     prereq(s, p, w, def) {
-      if (igorCount(s, p) >= s.config.maxIgors) return err('MAX_IGORS', 'You already employ the maximum number of Igors.');
+      if (igorCount(s, p) >= maxIgorsFor(s, p.id)) return err('MAX_IGORS', 'You already employ the maximum number of Igors.');
       return needMoney(p, def.cost);
     },
     apply(s, p, w, def) {
@@ -512,7 +567,8 @@ export const HANDLERS = {
       changeMoney(s, p, -cost, 'hire');
       p.igorsHired += 1;
       // A hired Igor can act at once, later this day or tonight.
-      const id = `igor-${p.id}-${igorCount(s, p) + 1}`;
+      // IDs are never reused, even after an Igor is sacrificed.
+      const id = `igor-${p.id}-${s.config.startingIgors + p.igorsHired}`;
       addWorker(s, { id, kind: 'igor', ownerId: p.id, active: true });
       emit(s, 'IGOR_HIRED', { playerId: p.id, workerId: id, cost, availableFromRound: s.round });
     },
@@ -639,6 +695,37 @@ export const HANDLERS = {
       });
     },
   },
+  letters: {
+    // Unlocked by science: the player privately sees another player's
+    // objective, then suspicion rises (spec 022).
+    // Only players whose objective this player has not yet seen.
+    choiceKeys: ['targetPlayerId'],
+    prereq: (s, p) => (letterTargets(s, p.id).length ? null : err('NO_TARGET', 'You have already seen every other player\'s objective.')),
+    checkChoices(s, p, w, def, c) {
+      return letterTargets(s, p.id).includes(c.targetPlayerId) ? null : err('INVALID_TARGET', 'Choose another player whose objective you have not seen.');
+    },
+    constraints: (s, p) => ({ targetPlayerId: { type: 'enum', values: letterTargets(s, p.id) } }),
+    apply(s, p, w, def, c) {
+      // Who looked at whom is public; what they saw is theirs alone.
+      emit(s, 'LETTERS_STOLEN', { playerId: p.id, targetId: c.targetPlayerId });
+      emit(s, 'OBJECTIVE_SEEN', { playerId: p.id, targetId: c.targetPlayerId, objective: s.objectives[c.targetPlayerId] }, [p.id]);
+      actionSuspicion(s, p, def, 'letters');
+    },
+  },
+  sacrifice: {
+    // Unlocked by science: the placed Igor is destroyed, its owner draws
+    // parts, then suspicion rises (spec 022).
+    choiceKeys: [],
+    positive: ['parts'],
+    prereq: (s) => (partsAvailable(s) ? null : err('NO_PARTS', 'There are no body parts left to draw.')),
+    apply(s, p, w, def) {
+      destroyWorker(s, w, 'sacrifice');
+      const parts = drawParts(s, def.parts);
+      p.hand.push(...parts);
+      emit(s, 'PARTS_GAINED', { playerId: p.id, source: 'sacrifice', parts: clone(parts) });
+      actionSuspicion(s, p, def, 'sacrifice');
+    },
+  },
   rest: {
     // The resting player goes first next round (spec 021).
     choiceKeys: [],
@@ -670,6 +757,7 @@ function placementError(s, p, w, actionId) {
   if (!workerAvailable(s, w)) return err('WORKER_USED', 'That worker has already acted.');
   if (w.kind === 'igor' && !def.igor) return err('IGOR_NOT_PERMITTED', 'Igors may not take that action.');
   if (w.kind === 'scientist' && def.scientist === false) return err('SCIENTIST_NOT_PERMITTED', 'Only an Igor may take that action.');
+  if (def.unlock && !unlocked(s, p.id, actionId)) return err('NOT_UNLOCKED', `${def.name} needs the science card that unlocks it.`);
   const cap = capacityFor(s.config, actionId);
   if (cap != null && occupancyOf(s, actionId).length >= cap) return err('SPACE_FULL', `${def.location} is full.`);
   return HANDLERS[actionId].prereq(s, p, w, def);
@@ -764,6 +852,11 @@ export function createGame(config = {}, seed) {
     for (let c = 0; c < cfg.science[type].copies; c++) s.deck.push({ id: `card-${++k}`, type });
   }
   shuffle(s.rng, s.deck);
+  // Playtesting hooks (spec 014): granted cards leave the deck for their
+  // players, then featured cards move to the top, to be dealt into the market.
+  const pull = (type) => s.deck.splice(s.deck.findIndex((c) => c.type === type), 1)[0];
+  const granted = Object.entries(cfg.grantedScience).map(([pid, types]) => [pid, types.map(pull)]);
+  s.deck.unshift(...cfg.featuredScience.map(pull));
   s.market = s.deck.splice(0, cfg.marketSize);
 
   for (const [variantId, v] of Object.entries(cfg.partVariants)) {
@@ -783,6 +876,7 @@ export function createGame(config = {}, seed) {
     partsDeckSize: s.partsDeck.length,
   });
   for (const p of s.players) emit(s, 'OBJECTIVE_ASSIGNED', { playerId: p.id, objective: s.objectives[p.id] }, [p.id]);
+  for (const [pid, cards] of granted) gainScience(s, getPlayer(s, pid), cards, 'setup');
   startRound(s);
   advance(s);
   return s;
@@ -897,6 +991,7 @@ function advance(s) {
     } else if (s.phase === 'resolution') {
       // Attempts resolve in initiative order; a monster pauses resolution
       // while players decide, one at a time, whether to subdue it.
+      if (s.reroll) { s.activePlayerId = s.reroll.playerId; return; }
       if (s.control) {
         const pid = nextController(s);
         if (pid) { s.activePlayerId = pid; return; }
@@ -976,8 +1071,39 @@ function resurrect(s, pid) {
   acc.dice.push({ source: { kind: 'base' }, die: rc.baseDie, sign: 1, result: base, value: base });
   rollEffects(s, humanityEffects(s, pid, body), acc);
   const score = acc.dice.reduce((a, d) => a + d.value, 0);
-  const humanity = { dice: acc.dice, threshold: rc.thresholds.humanity, score, success: score >= rc.thresholds.humanity };
+  const threshold = rc.thresholds.humanity;
   for (const d of acc.dice) emit(s, 'DIE_ROLLED', { playerId: pid, purpose: 'resurrection', attribute: 'humanity', source: d.source, die: d.die, sign: d.sign, result: d.result });
+  // A failed roll may be rerolled with science: resolution waits for the choice.
+  if (score < threshold && hasAbility(s, pid, 'rerollHumanity')) {
+    s.reroll = { playerId: pid, purpose: 'humanity', dice: acc.dice, fixed: [], score, threshold, vitality, consumed };
+    emit(s, 'REROLL_OFFERED', { playerId: pid, purpose: 'humanity', dice: clone(acc.dice), score, threshold });
+    return;
+  }
+  finishResurrection(s, pid, vitality, acc.dice, consumed);
+}
+
+/** Rerolls the chosen dice of a pending roll, then finishes it (spec 025). */
+function applyReroll(s, pid, indices) {
+  const k = s.reroll;
+  delete s.reroll;
+  const dice = k.dice.map((d) => ({ ...d }));
+  for (const i of [...indices].sort((a, b) => a - b)) {
+    const d = dice[i];
+    const result = rollDie(s.rng, d.die);
+    dice[i] = { ...d, result, value: d.sign * result, rerolledFrom: d.result };
+    emit(s, 'DIE_ROLLED', { playerId: pid, purpose: k.purpose === 'humanity' ? 'resurrection' : 'control', ...(k.purpose === 'humanity' ? { attribute: 'humanity' } : {}), source: d.source, die: d.die, sign: d.sign, result, reroll: true });
+  }
+  const score = dice.reduce((a, d) => a + d.value, 0) + k.fixed.reduce((a, f) => a + f.amount, 0);
+  emit(s, 'DICE_REROLLED', { playerId: pid, purpose: k.purpose, indices: [...indices], before: k.score, score, threshold: k.threshold });
+  if (k.purpose === 'humanity') finishResurrection(s, pid, k.vitality, dice, k.consumed);
+  else finishControl(s, pid, { dice, fixed: k.fixed });
+}
+
+function finishResurrection(s, pid, vitality, dice, consumed) {
+  const p = getPlayer(s, pid);
+  const rc = s.config.resurrection;
+  const score = dice.reduce((a, d) => a + d.value, 0);
+  const humanity = { dice, threshold: rc.thresholds.humanity, score, success: score >= rc.thresholds.humanity };
   emit(s, 'RESURRECTION_ROLLED', { playerId: pid, vitality: clone(vitality), humanity: clone(humanity) });
   discardParts(s, p, consumed, 'resurrection');
   const record = {
@@ -1027,7 +1153,9 @@ export function controlThreshold(s) {
 /** Exact chance that a player's control roll succeeds. Pure: consumes no RNG. */
 export function estimateControl(s, pid) {
   const cc = s.config.control;
-  return successChance([{ op: 'die', die: cc.baseDie, sign: 1 }, ...controlEffects(s, pid).map((x) => x.e)], cc.threshold);
+  const effects = [{ op: 'die', die: cc.baseDie, sign: 1 }, ...controlEffects(s, pid).map((x) => x.e)];
+  // With Steady Nerve, the best reroll after a failure counts (spec 025).
+  return hasAbility(s, pid, 'rerollControl') ? rerollChance(effects, cc.threshold).p : successChance(effects, cc.threshold);
 }
 
 // successChance is pure and called for every player against every creator on
@@ -1058,7 +1186,6 @@ function computeSuccessChance(effects, threshold) {
 }
 
 function attemptControl(s, pid) {
-  const k = s.control;
   const cc = s.config.control;
   const acc = { dice: [], fixed: [] };
   const base = rollDie(s.rng, cc.baseDie);
@@ -1066,8 +1193,21 @@ function attemptControl(s, pid) {
   rollEffects(s, controlEffects(s, pid), acc);
   const score = acc.dice.reduce((a, d) => a + d.value, 0) + acc.fixed.reduce((a, f) => a + f.amount, 0);
   const threshold = cc.threshold;
-  const success = score >= threshold;
   for (const d of acc.dice) emit(s, 'DIE_ROLLED', { playerId: pid, purpose: 'control', source: d.source, die: d.die, sign: d.sign, result: d.result });
+  // A failed control roll may be rerolled with science: the chain waits for the choice.
+  if (score < threshold && hasAbility(s, pid, 'rerollControl')) {
+    s.reroll = { playerId: pid, purpose: 'control', dice: acc.dice, fixed: acc.fixed, score, threshold };
+    emit(s, 'REROLL_OFFERED', { playerId: pid, purpose: 'control', dice: clone(acc.dice), fixed: clone(acc.fixed), score, threshold });
+    return;
+  }
+  finishControl(s, pid, acc);
+}
+
+function finishControl(s, pid, acc) {
+  const k = s.control;
+  const threshold = s.config.control.threshold;
+  const score = acc.dice.reduce((a, d) => a + d.value, 0) + acc.fixed.reduce((a, f) => a + f.amount, 0);
+  const success = score >= threshold;
   emit(s, 'CONTROL_ROLLED', { playerId: pid, creatureId: k.creatureId, dice: clone(acc.dice), fixed: clone(acc.fixed), threshold, score, success });
   k.record.controlDecisions.push({ playerId: pid, subdue: true, score, threshold, success });
   if (success) { subdue(s, pid); return; }
@@ -1137,13 +1277,74 @@ export function estimateResurrection(s, pid, partIds = null) {
   const rc = s.config.resurrection;
   const total = vitalitySources(s, pid, body).reduce((a, x) => a + x.amount, 0);
   const effects = [{ op: 'die', die: rc.baseDie, sign: 1 }, ...humanityEffects(s, pid, body).map((x) => x.e)];
-  const pStable = successChance(effects, rc.thresholds.humanity);
+  const once = successChance(effects, rc.thresholds.humanity);
+  const reroll = hasAbility(s, pid, 'rerollHumanity') ? rerollChance(effects, rc.thresholds.humanity) : null;
+  const pStable = reroll ? reroll.p : once;
   return {
     vitality: { total, threshold: rc.thresholds.vitality, ok: total >= rc.thresholds.vitality },
     humanity: { threshold: rc.thresholds.humanity, success: pStable },
     pStable,
     pMonster: 1 - pStable,
+    // With a reroll card: the chance without the reroll, and whether pStable is exact.
+    ...(reroll ? { reroll: { withoutReroll: once, exact: reroll.exact } } : {}),
   };
+}
+
+/** The best chance of any set of the dice, rerolled, reaching `need` with the rest kept: cached. */
+const rerollCache = new Map();
+
+/**
+ * Chance that a roll reaches `threshold` when, after a failure, the roller
+ * rerolls the best set of dice once (spec 025). Exact when the outcomes are
+ * few enough to enumerate; otherwise the chance of rerolling every die, a
+ * lower bound. Returns { p, exact }. Pure: consumes no RNG.
+ */
+function rerollChance(effects, threshold) {
+  let key = `R${threshold}`;
+  for (const e of effects) key += `|${e.op},${e.die},${e.sign},${e.amount}`;
+  const hit = rerollCache.get(key);
+  if (hit) return hit;
+  const once = successChance(effects, threshold);
+  const dice = effects.filter((e) => e.op === 'die');
+  const fixed = effects.filter((e) => e.op === 'fixed').reduce((a, e) => a + e.amount, 0);
+  const outcomes = dice.reduce((a, e) => a * e.die, 1);
+  let out;
+  if (outcomes * (1 << dice.length) > 3e6) {
+    out = { p: 1 - (1 - once) ** 2, exact: false };
+  } else {
+    // For each failing outcome, the best subset to reroll.
+    const memo = new Map();
+    const best = (mask, need) => {
+      const k = `${mask}:${need}`;
+      let v = memo.get(k);
+      if (v === undefined) { v = successChance(dice.filter((_, i) => mask & (1 << i)), need); memo.set(k, v); }
+      return v;
+    };
+    const values = new Array(dice.length);
+    let p = once;
+    const rec = (i, pr) => {
+      if (i === dice.length) {
+        const sum = values.reduce((a, v) => a + v, 0) + fixed;
+        if (sum >= threshold) return;
+        let top = 0;
+        for (let mask = 1; mask < 1 << dice.length; mask++) {
+          let kept = fixed;
+          for (let j = 0; j < dice.length; j++) if (!(mask & (1 << j))) kept += values[j];
+          top = Math.max(top, best(mask, threshold - kept));
+          if (top === 1) break;
+        }
+        p += pr * top;
+        return;
+      }
+      const e = dice[i];
+      for (let f = 1; f <= e.die; f++) { values[i] = e.sign * f; rec(i + 1, pr / e.die); }
+    };
+    rec(0, 1);
+    out = { p, exact: true };
+  }
+  if (rerollCache.size > 5000) rerollCache.clear();
+  rerollCache.set(key, out);
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -1182,6 +1383,7 @@ const COMMAND_FIELDS = {
   SUBDUE_MONSTER: { required: ['type', 'playerId', 'subdue'], optional: ['seq'] },
   PICK_PART: { required: ['type', 'playerId', 'partId'], optional: ['seq'] },
   PUBLISH_SCIENCE: { required: ['type', 'playerId', 'cardIds'], optional: ['seq'] },
+  REROLL_DICE: { required: ['type', 'playerId', 'dice'], optional: ['seq'] },
 };
 
 export const COMMAND_TYPES = Object.keys(COMMAND_FIELDS);
@@ -1203,6 +1405,14 @@ export function validateCommand(s, cmd) {
   if (!p) return err('UNKNOWN_PLAYER', `Unknown player ${cmd.playerId}.`);
   if (s.activePlayerId !== p.id) return err('NOT_YOUR_TURN', `It is ${s.activePlayerId}'s decision.`);
 
+  if (cmd.type === 'REROLL_DICE') {
+    const k = s.reroll;
+    if (!k) return err('WRONG_PHASE', 'There is no roll to reroll.');
+    if (!Array.isArray(cmd.dice) || new Set(cmd.dice).size !== cmd.dice.length) return err('INVALID_CHOICE', 'dice must be a list of distinct die indices.');
+    for (const i of cmd.dice) if (!Number.isInteger(i) || i < 0 || i >= k.dice.length) return err('INVALID_TARGET', `There is no die ${i}.`);
+    return null;
+  }
+  if (s.reroll) return err('REROLL_PENDING', 'Choose which dice to reroll first.');
   if (cmd.type === 'SUBDUE_MONSTER') {
     if (s.phase !== 'resolution' || !s.control) return err('WRONG_PHASE', 'There is no monster to subdue.');
     if (typeof cmd.subdue !== 'boolean') return err('INVALID_CHOICE', 'subdue must be a boolean.');
@@ -1271,6 +1481,8 @@ function applyCommand(s, cmd) {
     // Published cards leave the hand for the commons, where they apply to every player.
     publishScience(s, p, cmd.cardIds);
     s.pendingPublish = null;
+  } else if (cmd.type === 'REROLL_DICE') {
+    applyReroll(s, p.id, cmd.dice);
   } else if (cmd.type === 'SUBDUE_MONSTER') {
     if (cmd.subdue) attemptControl(s, p.id);
     else declineSubdue(s, p.id);
@@ -1319,6 +1531,9 @@ export function dispatch(state, command) {
  */
 export function getLegalCommands(s, pid) {
   if (s.result || s.activePlayerId !== pid) return [];
+  if (s.reroll) {
+    return [{ type: 'REROLL_DICE', playerId: pid, choiceConstraints: { dice: { type: 'subset', min: 0, max: s.reroll.dice.length, values: s.reroll.dice.map((_, i) => i) } } }];
+  }
   if (s.phase === 'resolution') {
     return [
       { type: 'SUBDUE_MONSTER', playerId: pid, subdue: true },
@@ -1374,6 +1589,19 @@ export function enumerateLegalCommands(s, pid, { dedupe = true } = {}) {
       // Drawn parts of the same variant are interchangeable.
       const v = s.pendingPick.parts.find((x) => x.id === t.partId).variantId;
       if (out.some((o) => o.type === 'PICK_PART' && s.pendingPick.parts.find((x) => x.id === o.partId).variantId === v)) continue;
+    }
+    if (t.type === 'REROLL_DICE') {
+      // Every subset of the dice; dice of the same size, sign and result are interchangeable.
+      const dice = s.reroll.dice;
+      const seen = new Set();
+      for (let mask = 0; mask < 1 << dice.length; mask++) {
+        const pick = dice.map((_, i) => i).filter((i) => mask & (1 << i));
+        const key = pick.map((i) => `${dice[i].die}:${dice[i].sign}:${dice[i].result}`).sort().join(',');
+        if (dedupe && seen.has(key)) continue;
+        seen.add(key);
+        out.push({ type: 'REROLL_DICE', playerId: pid, dice: pick });
+      }
+      continue;
     }
     if (t.type === 'PUBLISH_SCIENCE') {
       // Every subset of the new cards; cards of the same type are interchangeable.
@@ -1452,6 +1680,8 @@ function expandChoices(s, p, actionId, c, dedupe) {
     for (const id of c.researchCardId.values) out.push({ researchCardId: id });
   } else if (actionId === 'charity') {
     for (const units of c.units.values) out.push({ units });
+  } else if (actionId === 'letters') {
+    for (const targetPlayerId of c.targetPlayerId.values) out.push({ targetPlayerId });
   } else if (actionId === 'sell' || actionId === 'experiment' || actionId === 'transmute') {
     for (const ids of partSelections(p, c.partIds.values, c.partIds.min, dedupe)) out.push({ partIds: ids });
   } else if (actionId === 'prepare') {
@@ -1484,7 +1714,10 @@ function publicPlayer(s, p) {
     id: p.id, name: p.name, seat: p.seat, money: p.money,
     hand: clone(p.hand), body: clone(p.body), bodyComplete: bodyComplete(p),
     science: clone(p.science), scienceCounts: counts, igorsHired: p.igorsHired,
-    nextIgorCost: igorCount(s, p) < s.config.maxIgors ? nextIgorCost(s) : null,
+    maxIgors: maxIgorsFor(s, p.id),
+    unlockedActions: Object.keys(s.config.actions).filter((id) => s.config.actions[id].unlock && unlocked(s, p.id, id)),
+    specimensDraw: specimensDraw(s, p.id),
+    nextIgorCost: igorCount(s, p) < maxIgorsFor(s, p.id) ? nextIgorCost(s) : null,
     passed: p.passed,
     vitalityBonus: vitalityBonus(s, p.id),
     bestVitality: bestVitality(s, p.id),
@@ -1524,6 +1757,8 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     resolution: s.resolution ? { order: [...s.resolution.order], resolved: s.resolution.resolved } : null,
     pendingPick: s.pendingPick ? clone(s.pendingPick) : null,
     pendingPublish: s.pendingPublish ? clone(s.pendingPublish) : null,
+    // A failed roll waiting for its holder to choose dice to reroll (public).
+    reroll: s.reroll ? { playerId: s.reroll.playerId, purpose: s.reroll.purpose, dice: clone(s.reroll.dice), fixed: clone(s.reroll.fixed), score: s.reroll.score, threshold: s.reroll.threshold } : null,
     control: s.control ? {
       creatorId: s.control.creatorId, creatureId: s.control.creatureId, chain: [...s.control.chain], position: s.control.position,
       deciderId: s.control.chain[s.control.position] || null, decisions: clone(s.control.record.controlDecisions),
@@ -1545,7 +1780,8 @@ export function getPlayerView(s, pid, { includeEvents = true } = {}) {
   if (!p) throw new Error(`Unknown player ${pid}`);
   const view = getPublicView(s, { includeEvents: false });
   view.viewerId = pid;
-  view.private = { objective: s.objectives[pid] };
+  // Objectives this player has seen with Steal letters (spec 020).
+  view.private = { objective: s.objectives[pid], knownObjectives: knownObjectives(s, pid) };
   view.legalCommands = getLegalCommands(s, pid);
   if (includeEvents) view.events = clone(filterEvents(s.events, pid));
   return view;

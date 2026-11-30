@@ -34,12 +34,12 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-L-sheet { grid-template-columns: 190mm; grid-auto-rows: 264mm; }
 .pp-L-half { grid-template-columns: 190mm; grid-auto-rows: 132mm; }
 /* actions: day tiles fill the left column, night tiles the right, each from the top */
-.pp-L-actions { grid-template-columns: repeat(2, 95mm); grid-auto-rows: 44mm; grid-auto-flow: row dense; }
+.pp-L-actions { grid-template-columns: repeat(2, 95mm); grid-auto-rows: 33mm; grid-auto-flow: row dense; }
 .pp-L-actions > .pp-day { grid-column: 1; }
 .pp-L-actions > .pp-night { grid-column: 2; }
 .pp-L-card { grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; }
 .pp-L-part { grid-template-columns: repeat(6, 30mm); grid-auto-rows: 42mm; }
-.pp-L-worker { grid-template-columns: repeat(4, 40mm); grid-auto-rows: 38mm; }
+.pp-L-worker { grid-template-columns: repeat(5, 40mm); grid-auto-rows: 38mm; }
 .pp-grid > * { box-sizing: border-box; overflow: hidden; outline: .3mm dashed #999; outline-offset: -.15mm; }
 .pp-small { font-size: 8pt; color: #444; }
 .pp-brand { font-family: var(--hand); font-weight: 700; }

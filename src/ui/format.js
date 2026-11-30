@@ -25,21 +25,31 @@ export const scienceName = (cfg, t) => (cfg.science[t] ? cfg.science[t].name : t
 const has = (cfg, kind) => Object.values(cfg.science).some((d) => d.copies > 0 && d.effects.some((e) => e.kind === kind));
 const plusSuspicion = (def) => (def.suspicion ? ` Suspicion +${def.suspicion}.` : '');
 
+/** An action's text, with the science cards that unlock it named first. */
 export function actionText(id, def, cfg) {
+  const text = baseActionText(id, def, cfg);
+  if (!def.unlock) return text;
+  const cards = Object.values(cfg.science).filter((d) => d.copies > 0 && d.effects.some((e) => e.kind === 'unlockAction' && e.action === id)).map((d) => d.name);
+  return `Only with ${cards.join(' or ') || 'a science card'}. ${text}`;
+}
+
+function baseActionText(id, def, cfg) {
   switch (id) {
     case 'medicine': return `Gain ${def.gain} money.${has(cfg, 'medicineBonus') ? ' +1 with Medical Expertise.' : ''}`;
     case 'research': return `Pay ${def.cost}: take any science card from the market.${has(cfg, 'researchCalm') ? ' Public Lectures: suspicion −1.' : ''}`;
-    case 'specimens': return `Pay ${def.cost}: draw ${def.draw} body parts, keep one, discard the rest.`;
-    case 'hire': return `Pay ${def.cost}: hire an Igor who can work at once (max ${cfg.maxIgors} Igors).`;
+    case 'specimens': return `Pay ${def.cost}: draw ${def.draw} body parts, keep one, discard the rest.${has(cfg, 'specimensBonus') ? ' +1 with Resurrectionist Contacts.' : ''}`;
+    case 'hire': return `Pay ${def.cost}: hire an Igor who can work at once (max ${cfg.maxIgors} Igors${has(cfg, 'igorLimit') ? ', +1 with Loyal Retainers' : ''}).`;
     case 'charity': return (def.maxUnits || 1) > 1
       ? `Pay ${def.cost} per unit, up to ${def.maxUnits} units: suspicion −${def.reduction} per unit${has(cfg, 'charityBonus') ? ', −1 more with Parish Benefactor' : ''}.`
       : `Pay ${def.cost}: suspicion −${def.reduction}.${has(cfg, 'charityBonus') ? ' −1 more with Parish Benefactor.' : ''}`;
     case 'garrison': return 'Lets you try to subdue monsters this round, your own included.';
     case 'graves': return `Draw ${def.parts} body parts.${plusSuspicion(def)}`;
     case 'sell': return `Discard ${def.parts} parts: gain ${def.gain} money.${plusSuspicion(def)}`;
-    case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night. Public and binding.`;
+    case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night.`;
     case 'experiment': return `Discard ${def.parts} parts: draw ${def.cards} science cards and keep them.${plusSuspicion(def)}`;
     case 'transmute': return `Discard ${def.parts} part${def.parts === 1 ? '' : 's'}: draw ${def.draw} new one${def.draw === 1 ? '' : 's'} at random.${plusSuspicion(def)}`;
+    case 'letters': return `Choose another player and secretly look at their objective.${plusSuspicion(def)}`;
+    case 'sacrifice': return `The Igor is destroyed: draw ${def.parts} body parts.${plusSuspicion(def)}`;
     case 'rest': return 'Go first next round.';
     default: return '';
   }
@@ -54,7 +64,7 @@ export function workerLabel(w) {
 const REASONS = {
   medicine: 'medicine', research: 'research', specimens: 'specimens', hire: 'hiring', charity: 'charity',
   graves: 'grave robbing', sell: 'selling parts', experiment: 'experiments', public_lecture: 'public lecture',
-  monster_not_subdued: 'monster not subdued', monster_subdued: 'monster subdued',
+  monster_not_subdued: 'monster not subdued', monster_subdued: 'monster subdued', letters: 'stolen letters',
 };
 
 /** One-line description of a public event, or null to omit it from the log. */
@@ -93,6 +103,10 @@ export function describeEvent(e, ctx) {
     case 'MONSTER_SUBDUED': return `${n(e.playerId)} subdues and destroys the monster.`;
     case 'CREATURE_UNLEASHED': return `${n(e.playerId)}'s monster is <b class="danger">UNLEASHED</b>!`;
     case 'DAWN_CHECK': return e.stableTransitions.length ? `${e.stableTransitions.length} Creature(s) stabilized this round.` : null;
+    case 'LETTERS_STOLEN': return `${n(e.playerId)} reads ${n(e.targetId)}'s stolen letters, and learns their secret objective.`;
+    case 'REROLL_OFFERED': return `${n(e.playerId)}'s ${e.purpose === 'humanity' ? 'Humanity' : 'control'} roll fails (${e.score}/${e.threshold}), but they may reroll.`;
+    case 'DICE_REROLLED': return e.indices.length ? `${n(e.playerId)} rerolls ${e.indices.length} ${e.indices.length === 1 ? 'die' : 'dice'}: ${e.before} → <b>${e.score}</b> vs ${e.threshold}+ ${e.score >= e.threshold ? '✓' : '✗'}.` : `${n(e.playerId)} keeps the roll.`;
+    case 'WORKER_DESTROYED': return `${n(e.playerId)}'s Igor is taken apart on the dissecting table.`;
     case 'WORKER_ACTIVATED': return `${n(e.playerId)}'s new Igor reports for duty.`;
     case 'MOB_FORMED': return e.overwhelmed ? '<b class="danger">The villagers form a mob — but the monster tears through it!</b>' : '<b class="danger">The villagers form a mob!</b>';
     case 'SCIENTISTS_ARRESTED': return 'Every scientist is dragged from their laboratory and arrested.';

@@ -59,7 +59,11 @@ export function uptakeMetrics(state) {
   }
   // Idleness, over completed rounds only (the last round may stop mid-phase).
   const hiredIn = {};
-  for (const e of state.events) if (e.type === 'IGOR_HIRED') hiredIn[e.workerId] = e.round;
+  const goneIn = {};
+  for (const e of state.events) {
+    if (e.type === 'IGOR_HIRED') hiredIn[e.workerId] = e.round;
+    if (e.type === 'WORKER_DESTROYED') goneIn[e.workerId] = e.round;
+  }
   const idle = {};
   for (const p of state.players) {
     const x = { igorRounds: 0, idleIgorRounds: 0, sciPhases: 0, idleSciDay: 0, idleSciNight: 0 };
@@ -69,6 +73,8 @@ export function uptakeMetrics(state) {
       for (const w of igors) {
         // An Igor hired this round may already act; count it from the next.
         if ((hiredIn[w.id] ?? 0) >= r) continue;
+        // A sacrificed Igor counts until the round it was destroyed in.
+        if (goneIn[w.id] !== undefined && r > goneIn[w.id]) continue;
         x.igorRounds += 1;
         if (!placed[`${r}:day:${w.id}`] && !placed[`${r}:night:${w.id}`]) x.idleIgorRounds += 1;
       }

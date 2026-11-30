@@ -51,6 +51,12 @@ export const DEFAULT_CONFIG = {
   // new cards; published cards apply to every player (spec 023). true, false,
   // or a list of the science kinds that may be published.
   publishScience: true,
+  // Playtesting hooks, empty in real games: science types dealt into the
+  // starting market (featuredScience), and science types dealt from the deck
+  // to players at setup ({ p1: ['type', ...] }), so simulations can make sure
+  // a card shows up (spec 014).
+  featuredScience: [],
+  grantedScience: {},
   // Vitality is a known total, checked when preparing; Humanity is one roll
   // of baseDie plus every Humanity die, checked at resolution (spec 025).
   resurrection: {
@@ -70,6 +76,9 @@ export const DEFAULT_CONFIG = {
   //   { 3: 2, 5: 3 } = 2 slots with 3-4 players, 3 slots with 5-6.
   // igor: false = Scientist only; scientist: false = Igor only.
   // suspicion: added, flat, after the action's other effects.
+  // unlock: true = only players to whom a science card unlocking the space
+  //   applies may use it (spec 023). Such spaces have one slot, so their
+  //   holder can't use them with every worker in one night.
   actions: {
     medicine: { phase: 'day', name: 'Practice medicine', location: 'Hospital', capacity: null, igor: true, gain: 3 },
     research: { phase: 'day', name: 'Conduct research', location: 'University', capacity: { 3: 2, 5: 3 }, igor: true, cost: 2 },
@@ -83,6 +92,14 @@ export const DEFAULT_CONFIG = {
     graves: { phase: 'night', name: 'Rob graves', location: 'Graveyard', capacity: { 3: 2, 5: 3 }, igor: true, parts: 2, suspicion: 1 },
     // No suspicion: a quiet night's work that neither rouses nor calms the village.
     transmute: { phase: 'night', name: 'Transmutation', location: 'Alchemist\'s cellar', capacity: { 3: 2, 5: 3 }, igor: true, parts: 1, draw: 1 },
+    // Unlocked by Willing Subject: the placed Igor is destroyed for parts.
+    // No suspicion: with any, it was a private suspicion engine that won
+    // the Inquisitor every game it held the card.
+    sacrifice: { phase: 'night', name: 'Sacrifice an Igor', location: 'Dissecting room', capacity: 1, igor: true, scientist: false, unlock: true, parts: 4 },
+    // Unlocked by Purloined Letters: look at another player's objective. No
+    // suspicion, like Sacrifice an Igor: with any, it was a private suspicion
+    // engine for the Inquisitor.
+    letters: { phase: 'night', name: 'Steal letters', location: 'Post office', capacity: 1, igor: true, unlock: true },
     rest: { phase: 'night', name: 'Rest', location: 'Home', capacity: 1, igor: true },
   },
   partTypes: {
@@ -129,7 +146,11 @@ export const DEFAULT_CONFIG = {
   // fixed amount added to control rolls), medicineBonus, researchCalm
   // (suspicion lowered when the holder conducts research), charityBonus
   // (extra reduction per charity unit), subdueOwn (subdue your own monster
-  // without a garrison). `copies` is the number of cards in the deck.
+  // without a garrison), specimensBonus (more parts drawn when buying
+  // specimens), igorLimit (more Igors the holder may employ),
+  // unlockAction (the holder may use an action space marked `unlock`),
+  // rerollHumanity and rerollControl (after a failed roll of that kind,
+  // reroll any of its dice once). `copies` is the number of cards in the deck.
   science: {
     anatomy: { name: 'Comparative Anatomy', kind: 'vitality', copies: 5, text: 'Vitality +1.', effects: [{ kind: 'resurrection', attribute: 'vitality', op: 'fixed', amount: 1 }] },
     galvanism: { name: 'Galvanic Mastery', kind: 'vitality', copies: 4, text: 'Vitality +2.', effects: [{ kind: 'resurrection', attribute: 'vitality', op: 'fixed', amount: 2 }] },
@@ -143,5 +164,11 @@ export const DEFAULT_CONFIG = {
     lectures: { name: 'Public Lectures', kind: 'other', copies: 1, text: 'When you conduct research, suspicion −1.', effects: [{ kind: 'researchCalm', amount: 1 }] },
     benefactor: { name: 'Parish Benefactor', kind: 'other', copies: 1, text: 'Your charity removes 1 more suspicion per unit.', effects: [{ kind: 'charityBonus', amount: 1 }] },
     neurology: { name: 'Neural Conditioning', kind: 'other', copies: 1, text: 'You may subdue your own monster without a garrison.', effects: [{ kind: 'subdueOwn' }] },
+    retainers: { name: 'Loyal Retainers', kind: 'other', copies: 1, text: 'You may employ 1 more Igor.', effects: [{ kind: 'igorLimit', amount: 1 }] },
+    nerve: { name: 'Steady Nerve', kind: 'other', copies: 1, text: 'When your control roll fails, you may reroll any of its dice, once.', effects: [{ kind: 'rerollControl' }] },
+    subject: { name: 'Willing Subject', kind: 'other', copies: 1, text: 'You may use Sacrifice an Igor: the Igor is destroyed and you draw 4 body parts.', effects: [{ kind: 'unlockAction', action: 'sacrifice' }] },
+    purloined: { name: 'Purloined Letters', kind: 'other', copies: 1, text: 'You may use Steal letters: look at another player\'s secret objective.', effects: [{ kind: 'unlockAction', action: 'letters' }] },
+    spark: { name: 'Second Spark', kind: 'other', copies: 1, text: 'When your Humanity roll fails, you may reroll any of its dice, once.', effects: [{ kind: 'rerollHumanity' }] },
+    contacts: { name: 'Resurrectionist Contacts', kind: 'other', copies: 1, text: 'Buy specimens draws 1 more body part.', effects: [{ kind: 'specimensBonus', amount: 1 }] },
   },
 };
