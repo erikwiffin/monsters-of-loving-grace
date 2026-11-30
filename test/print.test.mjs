@@ -188,10 +188,10 @@ test('print components are pure: no DOM or storage', () => {
   }
 });
 
-test('action tiles: dollar costs, worker restrictions as icons, padlocked unlocked spaces, an evenly filled page, no gradients', () => {
+test('action tiles: costs in Francs, worker restrictions as icons, padlocked unlocked spaces, an evenly filled page, no gradients', () => {
   const comps = buildSections().find((s) => s.id === 'actions').components;
   const tile = (id) => comps.find((c) => c.id === `action:${id}`).render(0);
-  assert.match(tile('research'), />\$2</);
+  assert.match(tile('research'), />2 fr\.</);
   assert.doesNotMatch(tile('research'), /Cost 2/);
   assert.match(tile('garrison'), /class="pp-no"[^>]*aria-label="No Scientist"/);
   assert.match(tile('prepare'), /class="pp-no"[^>]*aria-label="No Igor"/);

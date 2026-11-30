@@ -34,7 +34,7 @@ Behaviour is specified in [`specs/`](specs/000-specs.md), a set of short specs t
 
 The in-game **Rules** button shows the same summary.
 
-- **Setup:** each player starts with 3 money, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (31 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
+- **Setup:** each player starts with 3 Francs, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (31 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
 - **Objectives:**
   - *Prometheus*: be the only player whose Creature becomes stable in a round; win at dawn.
   - *Visionary*: two or more Creatures become stable in the same round.
@@ -45,7 +45,7 @@ The in-game **Rules** button shows the same summary.
 - **Workers:**
   - The Scientist acts once by day and once by night.
   - Everyone starts with one Igor. More cost a flat 4 (maximum 3 in all), can be hired by any worker and can act as soon as they're hired. Each Igor acts once per round in either phase. Igors may take every action except *Prepare resurrection*; only Igors may garrison.
-- **Day and night:** day actions generally cost money and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). No dice are rolled before resolution.
+- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). No dice are rolled before resolution.
 - **Actions** (capacity "2/3" means 2 slots with 3–4 players, 3 with 5–6):
 
   | Phase | Actions |
@@ -234,7 +234,7 @@ Policies: `random`, `heuristic`, and the heuristic's `cautious` and `bold` style
 Every result also has an `uptake` record, aggregated as `uptake`:
 - each science type: how often it was acquired (by research or experiment) and applied in rolls, with the win rate of the players who held it (a correlation, not a cause);
 - how often each part variant went into an attempted body;
-- suspicion lowered by Public Lectures, and money from Medical Expertise;
+- suspicion lowered by Public Lectures, and Francs from Medical Expertise;
 - the share of Igor-rounds and Scientist phases left idle, by objective and policy;
 - `rarelyUsed`: science and actions the bots barely touched. A new card here is weak or not understood by the AI; fix that before reading its balance numbers.
 

@@ -4,7 +4,7 @@
 import * as E from '../engine/index.js';
 import {
   esc, variantText, variantName, actionText, workerLabel, describeEvent,
-  sourceLabel, pct,
+  sourceLabel, pct, fr,
 } from './format.js';
 import { POLICIES } from '../sim/policies.js';
 import { renderMarkdown } from './markdown.js';
@@ -211,8 +211,8 @@ function playerPanel(view, p) {
   const canSub = p.garrisoned ? '<b>garrisoned</b>' : p.subdueOwn ? 'own monster only' : 'not garrisoned';
   const creatures = view.creatures.filter((c) => c.ownerId === p.id && c.status === 'stable').length;
   return `<section class="player seat-${p.seat} ${active ? 'active' : ''} ${p.passed && (view.phase === 'day' || view.phase === 'night') ? 'passed' : ''}">
-    <header><span class="pname pc pc-${p.seat}">${esc(p.name)}</span>${aiKind(p.id) ? `<span class="badge ai" title="${esc(AI_KINDS[aiKind(p.id)])}">AI</span>` : ''}${first ? '<span class="badge" title="Has initiative this round">1st</span>' : ''}${p.passed && (view.phase === 'day' || view.phase === 'night') ? '<span class="badge muted">passed</span>' : ''}<span class="money" title="Money">⚱ ${p.money}</span></header>
-    <div class="row" aria-label="Workers">${workers}${p.nextIgorCost != null ? `<span class="muted small" title="Next Igor costs ${p.nextIgorCost}">+Igor ${p.nextIgorCost}</span>` : ''}</div>
+    <header><span class="pname pc pc-${p.seat}">${esc(p.name)}</span>${aiKind(p.id) ? `<span class="badge ai" title="${esc(AI_KINDS[aiKind(p.id)])}">AI</span>` : ''}${first ? '<span class="badge" title="Has initiative this round">1st</span>' : ''}${p.passed && (view.phase === 'day' || view.phase === 'night') ? '<span class="badge muted">passed</span>' : ''}<span class="money" title="Francs">${fr(p.money)}</span></header>
+    <div class="row" aria-label="Workers">${workers}${p.nextIgorCost != null ? `<span class="muted small" title="Next Igor costs ${fr(p.nextIgorCost)}">+Igor ${fr(p.nextIgorCost)}</span>` : ''}</div>
     <div class="row"><span class="lbl">Science</span>${science || '<span class="muted">none</span>'}</div>
     <div class="row" title="${pct(p.controlChance)} chance per control roll"><span class="lbl">Control</span>${pct(p.controlChance)}/roll · ${canSub}</div>
     <div class="row"><span class="lbl">Hand</span>${partChips(cfg, p.hand)}</div>
@@ -530,7 +530,7 @@ function choiceModal() {
     case 'charity': {
       const t = E.getLegalCommands(s, s.activePlayerId).find((c) => c.workerId === m.workerId && c.actionId === 'charity');
       const units = t && t.choiceConstraints ? t.choiceConstraints.units.values : [1];
-      if (units.length > 1) body += `<label class="sel">Units <select name="units">${units.map((u) => `<option value="${u}">${u} — pay ${u * def.cost}, suspicion −${u * def.reduction}</option>`).join('')}</select></label>`;
+      if (units.length > 1) body += `<label class="sel">Units <select name="units">${units.map((u) => `<option value="${u}">${u} — pay ${fr(u * def.cost)}, suspicion −${u * def.reduction}</option>`).join('')}</select></label>`;
       break;
     }
     case 'letters': {
@@ -540,7 +540,7 @@ function choiceModal() {
       break;
     }
     case 'sacrifice': body += `<p>Your ${workerLabel(w)} will be destroyed for good. You may hire another later.</p>`; break;
-    case 'hire': body += `<p>Cost: <b>${def.cost}</b> money. You have ${p.money}. The Igor can work straight away.</p>`; break;
+    case 'hire': body += `<p>Cost: <b>${fr(def.cost)}</b>. You have ${fr(p.money)}. The Igor can work straight away.</p>`; break;
     default: break;
   }
   return modal(title, body, '<button data-act="close" class="ghost">Cancel</button><button data-act="confirm-place" class="big">Confirm</button>');

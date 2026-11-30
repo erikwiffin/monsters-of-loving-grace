@@ -160,7 +160,7 @@ export const DEFAULT_CONFIG = {
     theology: { name: 'Natural Theology', kind: 'humanity', copies: 2, text: 'Humanity +d8.', effects: [{ kind: 'resurrection', attribute: 'humanity', op: 'die', die: 8, sign: 1 }] },
     restraint: { name: 'Restraining Apparatus', kind: 'control', copies: 3, text: 'Control +3.', effects: [{ kind: 'control', op: 'fixed', amount: 3 }] },
     mesmerism: { name: 'Mesmerism', kind: 'control', copies: 3, text: 'Control +d6.', effects: [{ kind: 'control', op: 'die', die: 6, sign: 1 }] },
-    medicine: { name: 'Medical Expertise', kind: 'other', copies: 1, text: '+1 money from Practice medicine.', effects: [{ kind: 'medicineBonus', amount: 1 }] },
+    medicine: { name: 'Medical Expertise', kind: 'other', copies: 1, text: '+1 fr. from Practice medicine.', effects: [{ kind: 'medicineBonus', amount: 1 }] },
     lectures: { name: 'Public Lectures', kind: 'other', copies: 1, text: 'When you conduct research, suspicion −1.', effects: [{ kind: 'researchCalm', amount: 1 }] },
     benefactor: { name: 'Parish Benefactor', kind: 'other', copies: 1, text: 'Your charity removes 1 more suspicion per unit.', effects: [{ kind: 'charityBonus', amount: 1 }] },
     neurology: { name: 'Neural Conditioning', kind: 'other', copies: 1, text: 'You may subdue your own monster without a garrison.', effects: [{ kind: 'subdueOwn' }] },

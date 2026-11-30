@@ -1,6 +1,6 @@
 # 023 — Science
 
-Science cards are persistent technology for building an engine. A card is never spent or consumed: once a player holds it, it applies for the rest of the game. Money and body parts are the consumable resources. Money, body parts and science are the game's only three primary resources.
+Science cards are persistent technology for building an engine. A card is never spent or consumed: once a player holds it, it applies for the rest of the game. Francs (the game's money) and body parts are the consumable resources. Francs, body parts and science are the game's only three primary resources.
 
 A card a player holds helps only that player, unless it is published: a published card helps every player (below). Every science effect is positive.
 
@@ -27,7 +27,7 @@ Every science card is one of four kinds. Each kind has a strong identity, and th
 | theology | Natural Theology | Humanity | 2 | Humanity +d8 |
 | restraint | Restraining Apparatus | Control | 3 | Control +3 |
 | mesmerism | Mesmerism | Control | 3 | Control +d6 |
-| medicine | Medical Expertise | Other | 1 | +1 money from Practice medicine, for any of the holder's workers |
+| medicine | Medical Expertise | Other | 1 | +1 fr. from Practice medicine, for any of the holder's workers |
 | lectures | Public Lectures | Other | 1 | When the holder conducts research, suspicion falls by 1, to a minimum of 0, after the card is taken |
 | benefactor | Parish Benefactor | Other | 1 | Each charity unit the holder buys removes 1 more suspicion |
 | neurology | Neural Conditioning | Other | 1 | The holder may try to subdue their *own* monster without a garrisoned Igor (spec 025) |

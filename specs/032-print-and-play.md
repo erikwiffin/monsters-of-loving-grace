@@ -41,7 +41,7 @@ At a table, people do by hand what the browser game does automatically:
 - **Secret objectives.** The objective deck for the player count is dealt face down; the remaining card is set aside face down.
 - **Science and hands.** Science cards and parts in hand are kept face up beside the owner's sheet, so everyone can see them (specs 023 and 024). Published science lies face up on the village board.
 - **Odds.** Exact odds are not printed. Vitality is a sum players count themselves.
-- **Dice and money.** Neither is printed. The rulebook lists the dice needed, and players use any coins, chips or paper for money.
+- **Dice and Francs.** Neither is printed. The rulebook lists the dice needed, and players use any coins, chips or paper for Francs, the game's money.
 
 ## Rulebook
 

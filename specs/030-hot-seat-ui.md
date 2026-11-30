@@ -27,7 +27,7 @@ The shared board always shows only public information:
 - a turn bar showing the active player, a selector for their available workers (an Igor is selected first, when one is available), and the pass button;
 - every day and night action space, with its location, cost and effect text (including any suspicion it adds), its capacity at this player count, any worker restriction ("No Scientist" or "No Igor", left blank when any worker may go there) and the workers occupying it. On a human's turn, spaces in the current phase that the selected worker cannot legally take are hatched out, and the rest are outlined. When a space is unavailable, it explains why;
 - the science market and deck count, published science, and the body-part deck count and discard pile;
-- one panel per player in initiative order, showing money, workers (used, pending, Scientist or Igor), science cards held (with counts), their hand of body parts, a body diagram while a resurrection is prepared with its Vitality total and Humanity odds, their control chance and whether they can subdue this round, and Creatures;
+- one panel per player in initiative order, showing Francs (written as "2 fr."), workers (used, pending, Scientist or Igor), science cards held (with counts), their hand of body parts, a body diagram while a resurrection is prepared with its Vitality total and Humanity odds, their control chance and whether they can subdue this round, and Creatures;
 - the Chronicle, a readable log of public events.
 
 The page switches between a light "day" palette and a dark "night" palette. It works at phone width without horizontal scrolling.

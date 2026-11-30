@@ -473,7 +473,7 @@ function actionSuspicion(s, p, def, actionId) {
 // ---------------------------------------------------------------------------
 
 function needMoney(p, amount) {
-  return p.money < amount ? err('INSUFFICIENT_MONEY', `Requires ${amount} money; you have ${p.money}.`) : null;
+  return p.money < amount ? err('INSUFFICIENT_MONEY', `Requires ${amount} fr.; you have ${p.money} fr.`) : null;
 }
 
 function checkHandParts(p, partIds, min, max) {
@@ -902,12 +902,18 @@ function endPhase(s) {
   emit(s, 'PHASE_ENDED', {});
 }
 
+/**
+ * The next player to act this phase. A player whose turn comes up with no
+ * legal placement passes automatically and stays out for the phase (spec 021).
+ */
 function nextPlacementPlayer(s) {
   const n = s.players.length;
   for (let i = 0; i < n; i++) {
     const p = s.players[(s.turnPointer + i) % n];
     if (p.passed) continue;
     if (hasLegalPlacement(s, p)) return p;
+    p.passed = true;
+    emit(s, 'TURN_PASSED', { playerId: p.id, automatic: true });
   }
   return null;
 }

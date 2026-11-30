@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 3a5b6b09 -->
+<!-- rules-fingerprint: 198963d6 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -13,7 +13,7 @@ Along the way, you will face challenges such as suspicious villagers, unreliable
 
 ## Components
 
-The print view prints everything except the dice and money.
+The print view prints everything except the dice and Francs.
 
 - **Rulebook** (this document).
 - **Village board**: the suspicion track (0–10), spaces for the science deck, the four-card market and published science, and spaces for the body-part deck and its discard pile.
@@ -23,7 +23,7 @@ The print view prints everything except the dice and money.
 - **37 science cards** of 18 types (see *Science*).
 - **60 body-part cards** of 29 variants (see *Body parts*).
 - **Worker tiles**: per colour, 1 Scientist and 4 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
-- **Money (not printed)**: use coins, poker chips, or pencil and paper. Money is unlimited.
+- **Francs (not printed)**: the game's money, written "fr." (so "2 fr." is two Francs). Use coins, poker chips, or pencil and paper. Francs are unlimited.
 - **Markers (not printed)**: use a coin or any small object to mark suspicion on the village board, and any object to show who is first player.
 - Everything prints single-sided. Use card stock or opaque sleeves so the decks don't show through from the back.
 - **Dice (not printed)**: at least one d20, four d4, four d6 and two d8. If you are short of a die, roll it again and add the results.
@@ -39,13 +39,13 @@ The game is played in rounds. Each round has four phases:
 
 There is no last round. The game ends when a Creature becomes stable, the mob forms, or a monster is unleashed.
 
-Everything is public except the objective cards and the order of the two decks: money, hands of parts, science, workers and suspicion are all open for everyone to see. There is no trading between players.
+Everything is public except the objective cards and the order of the two decks: Francs, hands of parts, science, workers and suspicion are all open for everyone to see. There is no trading between players.
 
 ## Setup
 
 1. **Seats.** Sit in a circle. Each player takes a colour, its player sheet, and its Scientist and 4 Igors.
-2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other Igors stay beside the sheet until hired. Each player takes **3 money**.
-3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the money. Set the two padlocked spaces, *Sacrifice an Igor* and *Steal letters*, aside: each joins the action board the first time someone gains the science card that unlocks it.
+2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other Igors stay beside the sheet until hired. Each player takes **3 fr.**
+3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the Francs. Set the two padlocked spaces, *Sacrifice an Igor* and *Steal letters*, aside: each joins the action board the first time someone gains the science card that unlocks it.
 4. **Science.** Shuffle the 37 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
 5. **Body parts.** Shuffle the 60 body-part cards into a face-down deck on the village board, leaving room for a discard pile beside it.
 6. **Objectives.** Build the objective deck for your player count, shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
@@ -85,7 +85,7 @@ Day and night are played the same way. Starting with the first player and going 
 - **Place a worker.** Put one of your unused workers on an action space it is allowed to use, pay the cost, and resolve the effect at once. Play passes to the next player.
 - **Pass.** You take no more turns this phase. Passing is final for the phase. You may pass the day while keeping Igors back for the night.
 
-A player who has no legal placement at the moment is simply skipped; they do not have to pass. If someone else's action later gives them a legal placement, they get a turn again. The phase ends when nobody who hasn't passed has a legal placement.
+If your turn comes and you have no legal placement, you pass automatically, exactly as if you had chosen to: you take no more turns this phase, even if someone else's action later opens up a placement for you. The phase ends once everyone has passed.
 
 At the start of night, everyone who passed is back in, and the turn returns to the first player. Scientists are ready again.
 
@@ -93,17 +93,17 @@ At the start of night, everyone who passed is back in, and the turn returns to t
 
 Each action space shows a worker slot per capacity. Most spaces hold **2 workers with 3–4 players** and **3 with 5–6 players**; the dashed slot is used only with 5–6 players. *Garrison the watch* holds 3 at every player count. *Practice medicine* and *Prepare resurrection* have no limit. *Rest* holds one worker. Workers stay on their spaces until dawn, and which workers are where is public.
 
-An action needs its full cost and every prerequisite. Money never goes below 0.
+An action needs its full cost and every prerequisite. Francs never go below 0.
 
 ## Day actions
 
 | Space | Location | Effect |
 |---|---|---|
-| **Practice medicine** | Hospital | Gain 3 money, plus 1 if you hold Medical Expertise. |
-| **Conduct research** | University | Pay 2. Take any science card from the market. Refill the market from the deck at once. You may publish the card. |
-| **Buy specimens** | Anatomical supplier | Pay 2. Draw 3 body parts and keep one. Discard the rest. |
-| **Donate to charity** | Town hall | Pay 3. Suspicion −2, to a minimum of 0. Only allowed while suspicion is above 0. |
-| **Hire an Igor** | Tavern | Pay 4. Take one of your reserve Igors; it can act at once. At most 3 Igors each. |
+| **Practice medicine** | Hospital | Gain 3 fr., plus 1 fr. if you hold Medical Expertise. |
+| **Conduct research** | University | Pay 2 fr. Take any science card from the market. Refill the market from the deck at once. You may publish the card. |
+| **Buy specimens** | Anatomical supplier | Pay 2 fr. Draw 3 body parts and keep one. Discard the rest. |
+| **Donate to charity** | Town hall | Pay 3 fr. Suspicion −2, to a minimum of 0. Only allowed while suspicion is above 0. |
+| **Hire an Igor** | Tavern | Pay 4 fr. Take one of your reserve Igors; it can act at once. At most 3 Igors each. |
 | **Garrison the watch** | Watch house | Igors only. No cost and no immediate effect. Until dawn, you may try to subdue monsters, your own included (see *Control*). |
 
 ## Night actions
@@ -111,7 +111,7 @@ An action needs its full cost and every prerequisite. Money never goes below 0.
 | Space | Location | Effect |
 |---|---|---|
 | **Prepare resurrection** | Private laboratory | Scientists only. Lay out a full set of body parts whose Vitality is at least 10. You will attempt a resurrection in this round's resolution. |
-| **Sell parts** | Back alley | Discard exactly 2 parts from your hand and gain 7 money. Suspicion +1. |
+| **Sell parts** | Back alley | Discard exactly 2 parts from your hand and gain 7 fr. Suspicion +1. |
 | **Conduct experiments** | Private laboratory | Discard exactly 2 parts from your hand. Draw 2 science cards from the top of the deck and keep both. Suspicion +1. You may publish either or both. |
 | **Rob graves** | Graveyard | Draw 2 body parts into your hand. Suspicion +1. |
 | **Transmutation** | Alchemist's cellar | Discard exactly 1 part from your hand, then draw 1 body part into your hand. No suspicion. |

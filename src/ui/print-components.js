@@ -3,7 +3,7 @@
 // in Node tests. Contains no rules logic — every number comes from the engine.
 
 import * as E from '../engine/index.js';
-import { esc, actionText, effectText } from './format.js';
+import { esc, actionText, effectText, fr } from './format.js';
 
 export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 3;
@@ -74,7 +74,7 @@ function permissionHtml(def) {
 }
 
 function costText(id, def) {
-  if (def.cost) return `$${def.cost}`;
+  if (def.cost) return fr(def.cost);
   return 'Free';
 }
 
