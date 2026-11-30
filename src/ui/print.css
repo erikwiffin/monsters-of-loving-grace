@@ -139,6 +139,8 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 /* the rulebook: two columns to save paper */
 .pp-flow { padding: 2mm 3mm; font-size: 9pt; line-height: 1.28; }
 .pp-rulebook { columns: 2; column-gap: 7mm; column-rule: .2mm solid #bbb; }
+/* a page break in the rulebook ends one two-column block and starts the next on a new page */
+.pp-rulebook + .pp-rulebook { break-before: page; }
 .pp-rulebook p { margin: 0 0 1.3mm; }
 .pp-rulebook ul, .pp-rulebook ol { margin: 0 0 1.3mm; padding-left: 4.5mm; }
 .pp-rulebook h1 { column-span: all; font: 700 22pt var(--hand); text-align: center; margin: 0 0 3mm; }

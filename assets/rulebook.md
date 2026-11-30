@@ -7,7 +7,7 @@
 
 *A game of resurrection, suspicion and secret ambition for 3–6 players.*
 
-You are a scientist, studying the mystical secrets of creating life. In defiance of God and Nature, you believe you have found a way to imbue not just vitality, but humanity, into non-living flesh. There's just one problem... all the other scientists in your village have had the same idea! *But they'll do it wrong.* You are certain that if they are allowed to complete their experiments, they will create a monstruous being, beant on the destruction of human life. That's why it's imperitive that you **build The Creature first**!
+You are a scientist, studying the mystical secrets of creating life. In defiance of God and Nature, you believe you have found a way to imbue not just vitality, but humanity, into non-living flesh. There's just one problem... all the other scientists in your village have had the same idea! *But they'll do it wrong.* You are certain that if they are allowed to complete their experiments, they will create a monstrous being, bent on the destruction of human life. That's why it's imperative that you **build The Creature first**!
 
 Along the way, you will face challenges such as suspicious villagers, unreliable assistants, and other scientists whose true motivations are not quite what they seem.
 
@@ -23,7 +23,7 @@ The print view prints everything except the dice and Francs.
 - **37 science cards** of 18 types (see *Science*).
 - **60 body-part cards** of 29 variants (see *Body parts*).
 - **Worker tiles**: per colour, 1 Scientist and 4 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
-- **Francs (not printed)**: the game's money, written "fr." (so "2 fr." is two Francs). Use coins, poker chips, or pencil and paper. Francs are unlimited.
+- **Francs (not printed)**: the game's money, written "2 fr.". Use coins, poker chips, or pencil and paper. Francs are unlimited.
 - **Markers (not printed)**: use a coin or any small object to mark suspicion on the village board, and any object to show who is first player.
 - Everything prints single-sided. Use card stock or opaque sleeves so the decks don't show through from the back.
 - **Dice (not printed)**: at least one d20, four d4, four d6 and two d8. If you are short of a die, roll it again and add the results.
@@ -48,16 +48,17 @@ Everything is public except the objective cards and the order of the two decks: 
 3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the Francs. Set the two padlocked spaces, *Sacrifice an Igor* and *Steal letters*, aside: each joins the action board the first time someone gains the science card that unlocks it.
 4. **Science.** Shuffle the 37 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
 5. **Body parts.** Shuffle the 60 body-part cards into a face-down deck on the village board, leaving room for a discard pile beside it.
-6. **Objectives.** Build the objective deck for your player count, shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
-
-   | Players | Prometheus | Visionary | Inquisitor | Unleasher | Cards |
-   |---|---:|---:|---:|---:|---:|
-   | 3 | 2 | — | 1 | 1 | 4 |
-   | 4 | 2 | 1 | 1 | 1 | 5 |
-   | 5 | 3 | 1 | 1 | 1 | 6 |
-   | 6 | 3 | 1 | 1 | 2 | 7 |
-
+6. **Objectives.** Build the objective deck for your player count (see the table below), shuffle it, and deal one card face down to each player. Look at your own card secretly. Set the remaining card aside, unseen and face down.
 7. **First player.** Choose a first player at random and give them an object to show it.
+
+| Players | Prometheus | Visionary | Inquisitor | Unleasher | Cards |
+|---|---:|---:|---:|---:|---:|
+| 3 | 2 | — | 1 | 1 | 4 |
+| 4 | 2 | 1 | 1 | 1 | 5 |
+| 5 | 3 | 1 | 1 | 1 | 6 |
+| 6 | 3 | 1 | 1 | 2 | 7 |
+
+<!-- page-break -->
 
 ## Objectives
 
@@ -70,22 +71,22 @@ Your objective is secret. It gives you no special actions: everyone plays by the
 | **Inquisitor** — *Expose the blasphemers.* | Suspicion reaches the mob threshold (10). |
 | **Unleasher** — *Let the monster loose.* | Any monster is unleashed, whoever made it. With 6 players there are two Unleashers: they win together, though neither knows who the other is. |
 
-It is possible for everyone to lose. If the role that matches the ending was not dealt to anyone, for example because it is the unseen card, everyone loses together.
+If the role that matches the ending was not dealt, for example because it is the unseen card, everyone loses.
 
 ## Workers
 
 - **Scientist.** Acts once by day and once again by night. A Scientist may take any action except *Garrison the watch*.
-- **Igor.** Acts **once per round**, by day or by night, but not both. An Igor used by day stays used at night; one left unused by day may work at night. An Igor may take any action except *Prepare resurrection*. Only Igors may garrison the watch.
-- **Hiring.** Each player starts with one Igor and may hire more at the Tavern, up to **3 Igors** in all, or 4 with Loyal Retainers. A newly hired Igor can act straight away, the same day or that night.
+- **Igor.** Acts **once per round**, by day or by night, but not both. An Igor left unused by day may work at night. An Igor may take any action except *Prepare resurrection*. Only Igors may garrison the watch.
+- **Hiring.** Each player starts with one Igor and may hire more at the Tavern, up to **3 Igors** in all, or 4 with Loyal Retainers. A newly hired Igor can act at once.
 
 ## Day and night
 
 Day and night are played the same way. Starting with the first player and going clockwise, the active player does one of two things:
 
 - **Place a worker.** Put one of your unused workers on an action space it is allowed to use, pay the cost, and resolve the effect at once. Play passes to the next player.
-- **Pass.** You take no more turns this phase. Passing is final for the phase. You may pass the day while keeping Igors back for the night.
+- **Pass.** You take no more turns this phase. You may pass the day while keeping Igors back for the night.
 
-If your turn comes and you have no legal placement, you pass automatically, exactly as if you had chosen to: you take no more turns this phase, even if someone else's action later opens up a placement for you. The phase ends once everyone has passed.
+If your turn comes and you have no legal placement, you pass automatically. The phase ends once everyone has passed.
 
 At the start of night, everyone who passed is back in, and the turn returns to the first player. Scientists are ready again.
 
@@ -141,7 +142,7 @@ Whenever you gain science by **conducting research** or **conducting experiments
 
 A published card belongs to no one and **applies to every player**, you included, for the rest of the game, exactly as if each player held it. Published cards add to the cards you hold: holding one Moral Philosophy with two more published, you add three d6 to your Humanity roll. A published Neural Conditioning lets everyone subdue their own monster without an Igor in the garrison.
 
-You can't publish a card later, and a published card is never taken back. If your experiment brings the mob, the game is over and there is nothing to decide.
+You can't publish a card later, and a published card is never taken back.
 
 ### The market
 
@@ -159,7 +160,7 @@ The six parts stay on your sheet until resolution. They can't be sold, discarded
 
 ### Resolving: Humanity
 
-When night ends, everyone who prepared announces it, then attempts resolve one at a time in initiative order, starting with the first player. If nobody prepared, skip to dawn.
+When night ends, attempts resolve one at a time in initiative order, from the first player. If nobody prepared, skip to dawn.
 
 Each attempt is **one roll**: a **d20**, plus every Humanity die on the six parts and on your science cards. Positive dice are added, negative dice subtracted. **20 or more** succeeds. There are no automatic results on a natural 1 or 20, and no rerolls.
 
@@ -172,18 +173,18 @@ Either way, discard the six parts. Then:
 
 When a monster is created, a **control chain** begins with its creator and goes clockwise, giving each player exactly one chance at it:
 
-- Only players with an **Igor on Garrison the watch** this round may try, **the creator included**. (Neural Conditioning lets its holder try to subdue their own monster without one.) Anyone else is skipped, and being skipped adds no suspicion.
+- Only players with an **Igor on Garrison the watch** this round may try, **the creator included**. (Neural Conditioning lets its holder try to subdue their own monster without one.) Anyone else is skipped, with no suspicion.
 - Every player who may try chooses, openly:
-  - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. With **Steady Nerve**, if your control roll fails you may roll any of its dice once more, keeping the rest; the new total stands. Then suspicion +1. The chain ends and resolution continues. A failed roll adds nothing, and the chain moves on.
-  - **Let it pass.** Suspicion +2, and the chain moves on. This applies to the creator too.
+  - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. With **Steady Nerve**, if your control roll fails you may roll any of its dice once more, keeping the rest; the new total stands. Then suspicion +1, and the chain ends. A failed roll adds nothing, and the chain moves on.
+  - **Let it pass.** Suspicion +2, and the chain moves on.
 
 You may try to subdue any number of monsters over a game. Body parts never affect control rolls. If the chain gets back to the creator without anyone subduing the monster, it is **unleashed** and the game ends at once.
 
 ## Suspicion
 
-Suspicion is one shared track from 0 to 10. These actions raise it:
+Suspicion is one shared track from 0 to 10. It rises for:
 
-- robbing graves, selling parts or conducting experiments (+1 each);
+- robbing graves, selling parts or experimenting (+1 each);
 - subduing a monster (+1);
 - letting a monster pass when you could have tried (+2).
 
@@ -191,10 +192,10 @@ Suspicion is one shared track from 0 to 10. These actions raise it:
 
 ## Dawn
 
-If any Creature became stable this round, the game ends (see below). Otherwise:
+If a Creature became stable, the game ends. Otherwise:
 
 1. The player who rested becomes the first player. If nobody rested, the first player's object moves one seat clockwise.
-2. Every worker returns to its owner, and every space is empty again.
+2. Every worker returns to its owner.
 3. Begin a new day.
 
 ## End of the game
@@ -202,13 +203,13 @@ If any Creature became stable this round, the game ends (see below). Otherwise:
 The game ends immediately, in any phase, when:
 
 - **The mob forms.** The Inquisitor wins, if that card was dealt.
-- **A monster is unleashed.** Every Unleasher who was dealt a card wins. If a player's decision to let a monster pass brings the mob while the monster is still loose, the mob can't stop it: the monster is unleashed, and the game ends as an unleashing, not a mob.
+- **A monster is unleashed.** Every Unleasher who was dealt a card wins. If letting it pass brings the mob, it still counts as an unleashing, not a mob.
 
-Nothing else happens after a catastrophe: no more actions or rolls, and unresolved resurrections are lost. Everyone else loses, even someone who stabilized a Creature this round.
+After a catastrophe, everyone else loses, even someone who stabilized a Creature this round.
 
 Otherwise, the game ends **at the dawn of any round in which a Creature became stable**:
 
 - **Exactly one Creature**: if its owner is a Prometheus, they win alone. Otherwise everyone loses.
-- **Two or more Creatures**: the Visionary wins, if that card was dealt. Otherwise everyone loses. No Prometheus wins, even one whose Creature lived.
+- **Two or more Creatures**: the Visionary wins, if that card was dealt. Otherwise everyone loses, Prometheus included.
 
 When the game ends, everyone reveals their objective, and the unseen card is turned over.
