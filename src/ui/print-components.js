@@ -147,9 +147,10 @@ function actionTile(cfg, id, def, column) {
 
 /**
  * The column of each action tile: day spaces down the left, night spaces
- * down the right. When one phase has more spaces than half the tiles, its
- * overflow fills the other column's last rows, so the page fills evenly; the
- * phase's last space stays in its own column, beside the overflow.
+ * down the right, in actionOrder. When one phase has more spaces than half
+ * the tiles, its last spaces fill the other column's last rows, so the page
+ * fills evenly. Unlocked spaces come last, so they share the bottom row and
+ * can be cut off together.
  */
 function actionColumns(actions) {
   const rows = Math.ceil(actions.length / 2);
@@ -157,9 +158,15 @@ function actionColumns(actions) {
   for (const [phase, own] of [['day', 0], ['night', 1]]) {
     const list = actions.filter(([, d]) => d.phase === phase).map(([id]) => id);
     const over = Math.max(0, list.length - rows);
-    list.forEach((id, i) => out.set(id, i >= list.length - 1 - over && i < list.length - 1 ? 1 - own : own));
+    list.forEach((id, i) => out.set(id, i >= list.length - over ? 1 - own : own));
   }
   return out;
+}
+
+/** Action spaces in print order: day, then night, each with its unlocked spaces last. */
+function actionOrder(actions) {
+  const phase = (p) => [...actions.filter(([, d]) => d.phase === p && !d.unlock), ...actions.filter(([, d]) => d.phase === p && d.unlock)];
+  return [...phase('day'), ...phase('night')];
 }
 
 function playerSheet(cfg, seat) {
@@ -250,7 +257,7 @@ function workerTile(seat, kind) {
  */
 export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
   const cfg = E.resolveConfig({ ...config, playerCount: MAX_PLAYERS });
-  const actions = Object.entries(cfg.actions);
+  const actions = actionOrder(Object.entries(cfg.actions));
   const columns = actionColumns(actions);
   const objectives = objectiveCopies(cfg);
   const seats = range(MAX_PLAYERS);
@@ -261,9 +268,7 @@ export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
     { id: 'village', name: 'Village board', layout: 'sheet', components: [
       { id: 'village-board', name: 'Village board', copies: 1, render: () => villageBoard(cfg) },
     ] },
-    { id: 'actions', name: 'Action spaces', layout: 'actions', components: [
-      ...actions.filter(([, d]) => d.phase === 'day'), ...actions.filter(([, d]) => d.phase === 'night'),
-    ].map(([id, def]) => ({ id: `action:${id}`, name: `${def.name} (${def.phase})`, copies: 1, column: columns.get(id), render: () => actionTile(cfg, id, def, columns.get(id)) })) },
+    { id: 'actions', name: 'Action spaces', layout: 'actions', components: actions.map(([id, def]) => ({ id: `action:${id}`, name: `${def.name} (${def.phase})`, copies: 1, column: columns.get(id), render: () => actionTile(cfg, id, def, columns.get(id)) })) },
     { id: 'players', name: 'Player sheets', layout: 'half', components: [
       { id: 'player-sheets', name: 'Player sheet', copies: MAX_PLAYERS, render: (i) => playerSheet(cfg, i) },
     ] },

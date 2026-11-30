@@ -202,5 +202,9 @@ test('action tiles: dollar costs, worker restrictions as icons, padlocked unlock
   const rows = Math.ceil(comps.length / 2);
   for (const col of [0, 1]) assert.ok(comps.filter((c) => c.column === col).length <= rows, `column ${col}`);
   assert.equal(comps.find((c) => c.id === 'action:rest').column, 1);
+  // The unlocked spaces share the bottom row, so they can be cut off together.
+  const rowOf = (c) => comps.filter((x) => x.column === c.column).indexOf(c);
+  const bottom = comps.filter((c) => rowOf(c) === rows - 1).map((c) => c.id.slice(7)).sort();
+  assert.deepEqual(bottom, Object.keys(DEFAULT_CONFIG.actions).filter((id) => DEFAULT_CONFIG.actions[id].unlock).sort());
   assert.doesNotMatch(readFileSync(new URL('../src/ui/print.css', import.meta.url), 'utf8'), /gradient/);
 });
