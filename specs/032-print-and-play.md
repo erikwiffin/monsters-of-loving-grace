@@ -14,7 +14,7 @@ Components are generated from the default configuration and sized for the larges
 |---|---|---|
 | Rulebook | The rulebook (below) | Flowing pages |
 | Village board | Suspicion track from 0 to the mob threshold on one line, a space for the science deck and one for published science, the market slots in a 2 × 2 grid, and spaces for the body-part deck and its discard pile. There is no round track: no rule depends on the round number | One page |
-| Action spaces | One tile per action space: location, phase, name, cost and effect, any suspicion change, any worker restriction, and a worker slot per capacity, marking slots used only at higher player counts. Unlimited spaces say so | One page: day spaces in the left column, night spaces in the right |
+| Action spaces | One tile per action space: location, phase, name, cost and effect, any suspicion change, any worker restriction, and a worker slot per capacity, marking slots used only at higher player counts. Unlimited spaces say so | One page |
 | Player sheets | One per seat, in its colour and shape: the six body slots, sized for body-part cards, and a player aid covering the round, resurrection and control rolls | Sheet |
 | Objective cards | One component per objective, with as many copies as any player count needs | Card |
 | Science cards | One component per science type, with the configured number of copies | Card |
