@@ -132,12 +132,13 @@ function villageBoard(cfg) {
 }
 
 function actionTile(cfg, id, def, column) {
-  const phase = def.phase === 'day' ? '☀ Day' : '☾ Night';
+  const phase = `<span class="pp-phase-icon" aria-hidden="true">${def.phase === 'day' ? '☀' : '☾'}</span>${def.phase === 'day' ? 'Day' : 'Night'}`;
   const note = id === 'charity' ? '<p class="pp-small">Only while suspicion is above 0.</p>' : '';
-  const locked = def.unlock ? `<span class="pp-locked">${LOCK}Set aside at the start</span>` : '';
+  // The padlock: set aside at the start, until science unlocks the space.
+  const locked = def.unlock ? `<span class="pp-locked" title="Set aside at the start" aria-label="Set aside at the start">${LOCK}</span>` : '';
   return `<div class="pp-tile pp-${def.phase} pp-col-${column}${def.unlock ? ' pp-unlock' : ''}">
-    <div class="pp-tile-head"><span>${phase} · ${esc(def.location)}</span><span class="pp-tile-tags"><b>${costText(id, def)}</b>${permissionHtml(def)}</span></div>
-    <div class="pp-tile-title"><h3>${esc(def.name)}</h3>${locked}</div>
+    <div class="pp-tile-head"><span class="pp-tile-where">${phase} · ${esc(def.location)}</span><span class="pp-tile-tags"><b>${costText(id, def)}</b>${permissionHtml(def)}${locked}</span></div>
+    <h3>${esc(def.name)}</h3>
     <p>${esc(actionText(id, def, cfg))}</p>
     ${note}
     ${slotsHtml(cfg, id)}

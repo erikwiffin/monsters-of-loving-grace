@@ -110,9 +110,11 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-no > svg:first-child { filter: invert(1) opacity(.45); transform: scale(.78); }
 .pp-no-sign { fill: none; stroke: #1e1e1e; stroke-width: 1.6; }
 /* a padlock: the space is set aside at the start, until science unlocks it */
-.pp-tile-title { display: flex; align-items: center; justify-content: space-between; gap: 2mm; }
-.pp-locked { display: flex; align-items: center; gap: 1mm; flex: none; font: 700 6.5pt system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #1e1e1e; }
-.pp-lock { width: 4.5mm; height: 4.5mm; flex: none; }
+.pp-locked { display: flex; flex: none; }
+.pp-lock { width: 6mm; height: 6mm; }
+/* the phase: a large sun or moon before the word */
+.pp-tile-where { display: flex; align-items: center; gap: 1.2mm; }
+.pp-phase-icon { font-size: 14pt; line-height: 1; color: #1e1e1e; }
 
 /* cards */
 .pp-grid > .pp-card { padding: 4mm; display: flex; flex-direction: column; gap: 2mm; }
