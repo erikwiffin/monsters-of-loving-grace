@@ -25,7 +25,7 @@ export const LAYOUTS = {
   flow: null,
   sheet: { cols: 1, rowHeight: 264 },
   half: { cols: 1, rowHeight: 132 },
-  actions: { cols: 2, rowHeight: 33, byColumn: true },
+  actions: { cols: 2, rowHeight: 37, byColumn: true },
   card: { cols: 3, rowHeight: 88 },
   part: { cols: 6, rowHeight: 42 },
   worker: { cols: 5, rowHeight: 38 },
@@ -63,17 +63,23 @@ export function objectiveCopies(cfg) {
   return most;
 }
 
-// Only restrictions are printed; a space any worker may take says nothing.
-function permissionText(def) {
-  if (def.scientist === false) return 'No Scientist';
-  if (def.igor === false) return 'No Igor';
+// Only restrictions are printed, as the worker's icon behind a "no" sign;
+// a space any worker may take shows nothing.
+const NO_SIGN = '<svg class="pp-no-sign" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6"/><line x1="4" y1="4" x2="16" y2="16"/></svg>';
+function permissionHtml(def) {
+  const no = (kind, label) => `<span class="pp-no" title="${label}" aria-label="${label}">${ICONS[kind]}${NO_SIGN}</span>`;
+  if (def.scientist === false) return no('scientist', 'No Scientist');
+  if (def.igor === false) return no('igor', 'No Igor');
   return '';
 }
 
 function costText(id, def) {
-  if (def.cost) return `Cost ${def.cost}`;
+  if (def.cost) return `$${def.cost}`;
   return 'Free';
 }
+
+// A padlock: the space starts out of play, until science unlocks it.
+const LOCK = '<svg class="pp-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9 V6.5 a4 4 0 0 1 8 0 V9" fill="none" stroke="#1e1e1e" stroke-width="1.8"/><rect x="3.5" y="9" width="13" height="9.5" rx="1.5" fill="#1e1e1e"/><circle cx="10" cy="13" r="1.5" fill="#fff"/></svg>';
 
 function slotsHtml(cfg, id) {
   const caps = capacities(cfg, id);
@@ -125,18 +131,42 @@ function villageBoard(cfg) {
   </div>`;
 }
 
-function actionTile(cfg, id, def) {
-  const phase = def.phase === 'day' ? '☀ Day' : '☾ Night';
+function actionTile(cfg, id, def, column) {
+  const phase = `<span class="pp-phase-icon" aria-hidden="true">${def.phase === 'day' ? '☀' : '☾'}</span>${def.phase === 'day' ? 'Day' : 'Night'}`;
   const note = id === 'charity' ? '<p class="pp-small">Only while suspicion is above 0.</p>' : '';
-  return `<div class="pp-tile pp-${def.phase}">
-    <div class="pp-tile-text">
-      <div class="pp-tile-head"><span>${phase} · ${esc(def.location)}</span><span>${[costText(id, def), permissionText(def)].filter(Boolean).join(' · ')}</span></div>
-      <h3>${esc(def.name)}</h3>
-      <p>${esc(actionText(id, def, cfg))}</p>
-      ${note}
-    </div>
+  // The padlock: set aside at the start, until science unlocks the space.
+  const locked = def.unlock ? `<span class="pp-locked" title="Set aside at the start" aria-label="Set aside at the start">${LOCK}</span>` : '';
+  return `<div class="pp-tile pp-${def.phase} pp-col-${column}${def.unlock ? ' pp-unlock' : ''}">
+    <div class="pp-tile-head"><span class="pp-tile-where">${phase} · ${esc(def.location)}</span><span class="pp-tile-tags"><b>${costText(id, def)}</b>${permissionHtml(def)}${locked}</span></div>
+    <h3>${esc(def.name)}</h3>
+    <p>${esc(actionText(id, def, cfg))}</p>
+    ${note}
     ${slotsHtml(cfg, id)}
   </div>`;
+}
+
+/**
+ * The column of each action tile: day spaces down the left, night spaces
+ * down the right, in actionOrder. When one phase has more spaces than half
+ * the tiles, its last spaces fill the other column's last rows, so the page
+ * fills evenly. Unlocked spaces come last, so they share the bottom row and
+ * can be cut off together.
+ */
+function actionColumns(actions) {
+  const rows = Math.ceil(actions.length / 2);
+  const out = new Map();
+  for (const [phase, own] of [['day', 0], ['night', 1]]) {
+    const list = actions.filter(([, d]) => d.phase === phase).map(([id]) => id);
+    const over = Math.max(0, list.length - rows);
+    list.forEach((id, i) => out.set(id, i >= list.length - over ? 1 - own : own));
+  }
+  return out;
+}
+
+/** Action spaces in print order: day, then night, each with its unlocked spaces last. */
+function actionOrder(actions) {
+  const phase = (p) => [...actions.filter(([, d]) => d.phase === p && !d.unlock), ...actions.filter(([, d]) => d.phase === p && d.unlock)];
+  return [...phase('day'), ...phase('night')];
 }
 
 function playerSheet(cfg, seat) {
@@ -227,7 +257,8 @@ function workerTile(seat, kind) {
  */
 export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
   const cfg = E.resolveConfig({ ...config, playerCount: MAX_PLAYERS });
-  const actions = Object.entries(cfg.actions);
+  const actions = actionOrder(Object.entries(cfg.actions));
+  const columns = actionColumns(actions);
   const objectives = objectiveCopies(cfg);
   const seats = range(MAX_PLAYERS);
   return [
@@ -237,9 +268,7 @@ export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
     { id: 'village', name: 'Village board', layout: 'sheet', components: [
       { id: 'village-board', name: 'Village board', copies: 1, render: () => villageBoard(cfg) },
     ] },
-    { id: 'actions', name: 'Action spaces', layout: 'actions', components: [
-      ...actions.filter(([, d]) => d.phase === 'day'), ...actions.filter(([, d]) => d.phase === 'night'),
-    ].map(([id, def]) => ({ id: `action:${id}`, name: `${def.name} (${def.phase})`, copies: 1, column: def.phase === 'day' ? 0 : 1, render: () => actionTile(cfg, id, def) })) },
+    { id: 'actions', name: 'Action spaces', layout: 'actions', components: actions.map(([id, def]) => ({ id: `action:${id}`, name: `${def.name} (${def.phase})`, copies: 1, column: columns.get(id), render: () => actionTile(cfg, id, def, columns.get(id)) })) },
     { id: 'players', name: 'Player sheets', layout: 'half', components: [
       { id: 'player-sheets', name: 'Player sheet', copies: MAX_PLAYERS, render: (i) => playerSheet(cfg, i) },
     ] },

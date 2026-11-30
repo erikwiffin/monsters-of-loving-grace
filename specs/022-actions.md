@@ -21,7 +21,7 @@ Scientists and Igors may take every action, with three exceptions: **Garrison th
 
 ## Unlocked spaces
 
-Some spaces are unlocked by science (spec 023): only a player to whom a card unlocking the space applies, held or published, may place a worker there. The space is on the board, and printed, from the start. **Ruling:** an unlocked space has a single slot, so its holder can use it with only one worker a night.
+Some spaces are unlocked by science (spec 023): only a player to whom a card unlocking the space applies, held or published, may place a worker there. At a table its printed tile, marked with a padlock, is set aside at setup and joins the board when a card unlocking it is first gained; the browser shows it from the start. **Ruling:** an unlocked space has a single slot, so its holder can use it with only one worker a night.
 
 ## Day actions
 
