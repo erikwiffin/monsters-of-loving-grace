@@ -482,7 +482,12 @@ export class Say {
         return list(xs.map((x) => this.cond(x)), name);
       }
       case 'not': return `not (${this.cond(ps[0])})`;
-      case 'if': return `${this.cond(ps[1])} if ${this.cond(ps[0])}${ps[2] ? `; otherwise ${this.cond(ps[2])}` : ''}`;
+      case 'if': {
+        // A nested (if) in the then-branch is bracketed, so its "otherwise"
+        // can't be read as the outer one's.
+        const t = this.cond(ps[1]);
+        return `if ${this.cond(ps[0])}, ${isCall(ps[1], 'if') ? `(${t})` : t}${ps[2] ? `; otherwise ${this.cond(ps[2])}` : ''}`;
+      }
       case 'is': {
         const k = ps[0].v;
         if (k === 'Occupied') {
@@ -517,7 +522,8 @@ export class Say {
         const ee = e ? this.effect(e, opts) : '';
         if (!tt && !ee) return '';
         if (!tt) return `unless ${this.cond(c)}, ${ee}`;
-        return `if ${this.cond(c)}, ${tt}${ee ? `; otherwise ${ee}` : ''}`;
+        const inner = isCall(t, 'if') && positional(t)[2] ? `(${tt})` : tt;
+        return `if ${this.cond(c)}, ${inner}${ee ? `; otherwise ${ee}` : ''}`;
       }
       case 'moveAgain': return 'move again';
       case 'set': {

@@ -5,7 +5,7 @@ import { walk, isCall, named, positional, callee } from '../parse.mjs';
 import { isDefineCall } from '../model.mjs';
 import { decks, cardTable } from './components.mjs';
 import { counterDefine, scienceEffects } from './science.mjs';
-import { words, placeName, pieceWord, table, byPlayers, num, list, cap } from '../english.mjs';
+import { lower, words, placeName, pieceWord, table, byPlayers, num, list, cap } from '../english.mjs';
 
 export function componentsSection(ctx) {
   const { W, P } = ctx;
@@ -27,6 +27,7 @@ export function componentsSection(ctx) {
     }
   }
 
+  out.push(...slotMaps(ctx));
   out.push(...setupSection(ctx, ds));
   return out;
 }
@@ -45,6 +46,30 @@ function counterSentence(ctx, counter) {
   });
   if (!where.length) return '';
   return `A card applies to a player while it is in ${list(where, 'or')}, and every copy that applies counts.`;
+}
+
+// A map keyed by sites or columns rather than pieces, whose values are the
+// codes of a piece map: SlotType gives each body slot a PartType, so a body is
+// "arm, arm, leg, leg, chest, head".
+function slotMaps(ctx) {
+  const { W, say } = ctx;
+  const out = [];
+  // Whether a map's keys are written (id "Piece") in the source.
+  const pieceKeyed = new Map();
+  walk(W.game, (n) => {
+    if (!isCall(n, 'map')) return;
+    const [nm, set] = positional(n);
+    pieceKeyed.set(nm.v, set.items.every((p) => isCall(positional(p)[0], 'id')));
+  });
+  for (const [name, m] of W.maps) {
+    if (pieceKeyed.get(name)) continue;
+    for (const [other, om] of W.maps) {
+      if (other === name || !pieceKeyed.get(other)) continue;
+      const names = [...m.values()].map((v) => say.mapValueName(other, v));
+      if (names.every(Boolean)) out.push(`Each ${lower(name).replace(/ type$/, '')} has a ${lower(other).replace(/ type$/, '')} type. In order, the ${lower(name).replace(/ type$/, '')}s are: ${names.join(', ')}.`);
+    }
+  }
+  return out;
 }
 
 function setupSection(ctx, ds) {

@@ -18,7 +18,45 @@ An experiment in turning the `.lud` back into something like `assets/rulebook.md
   - **Names are gone.** Defines are expanded before translation and comments are dropped, so `"RaiseSuspicion"` or `// Practice medicine` never appear. What's left is site arithmetic such as "add the following values: [690, multiply all the values in [60, current value minus 1]], 51".
   - **Some ludemes are missing.** `(is Hidden What ...)` prints as a placeholder, `<game.functions.booleans.is.Hidden.IsHiddenWhat>`. A `(place ...)` on a single site prints nothing, so the setup omits every single card, the Visionary, the Inquisitor, the Unleasher, and each player's Scientist, Igor and Francs.
   - **Plurals are made by rule:** "ComparativeAnatomys", "PublicLectureses", "Ds".
-- `english/describe.md` is our own translation, written by `node ludii/describe.mjs` from the `.lud` alone: no engine code, no configuration, no LLM, and the same output every time. Its tests are in `ludii/test/describe.test.mjs` (`node --test ludii/test/describe.test.mjs`). It is a work in progress; see `describe/` for how it works.
+- `english/describe.md` is our own translation, written by `node ludii/describe.mjs` (see below).
+- `english/coverage.md` scores both against the rulebook, written by `node ludii/coverage.mjs`.
+
+### describe.mjs
+
+`describe.mjs` writes something like a rulebook from the `.lud` alone. It uses no engine code, no configuration and no LLM, and it gives the same output every time. Run it after regenerating the `.lud`; `node --test ludii/test/describe.test.mjs` checks that the committed output is current.
+
+| | Rulebook | describe.mjs | Ludii `toEnglish()` |
+|---|---:|---:|---:|
+| Words | 2,670 | about 3,200 | 27,584 |
+| Rulebook facts stated (of 77 the `.lud` holds) | 77 | 76 | 4, judged by hand |
+
+How it works, in `describe/`:
+
+1. **`parse.mjs` reads the `.lud` without expanding it.** Unlike Ludii's compiler, it keeps define names and comments.
+2. **`model.mjs` evaluates whatever doesn't depend on play,** for each player count: board sites, regions, maps, piece ids and capacities. A define whose value is a site or region names that place, so site 738 is player 1's purse.
+3. **`say.mjs` turns expressions into English.** A define call reads by its name ("raise suspicion by 1"), and how each argument reads (a place, an amount, a map value or a follow-up effect) is worked out from the define's body.
+4. **`sections/` recognise patterns by their shape, not by name:**
+   - **Cards:** a deck is a region filled with cards at the start. Its table columns are the maps keyed by those cards, decoded through the define that reads each one (Vitality is stored plus 10 and read through `Vit`).
+   - **Science effects** come from tracing each place a card is counted: `(* 2 ("Holds" p "GalvanicMastery"))` inside `ScienceVitality` is "science vitality +2".
+   - **Action spaces:** an action space is an option that moves a worker from its home to a space with a capacity test. A step started with `(set Var "step" k) (moveAgain)` is joined back to the action that starts it.
+   - **Rolls:** a roll is a define made of throws, and a throw is an `add` of a die piece with a random count up to its `Faces`.
+   - **Objectives:** each leaf of the payoff define is one way to win. The variables it tests are explained by where they are set, and the conditions on the way there.
+   - **Procedures:** every other define the phases reach is written out once, in the order it is first used.
+5. **`lexicon.mjs` holds the only hand-written words:** six names, such as "science just gained" for `Bench`. It states no rules.
+
+**What comes from comments.** Action names, such as "Practice medicine", exist only as trailing comments in the `.lud`, so the action tables use them. One objective quotes the comment beside the code that sets it, marked "source comment". Nothing else is taken from comments, and the metadata's `(rules "...")` summary is not used.
+
+**What it can't say.** The checklist marks 11 rulebook facts as out of reach, and they are excluded from the 77.
+- **Absent from the `.lud`:** the spaces' locations, the components, that everything else is public, and that there is no trading.
+- **Only implied by the mechanics, never stated:** suspicion starting at 0, the leftover objective card, the market shrinking when the deck runs out, everyone losing when the winning role wasn't dealt, and a few others.
+
+Counting the implied ones as achievable would lower the score. The coverage report lists all 11. Practice medicine and Prepare resurrection come out as "4 per player" and "1 per player", because that is how the `.lud` encodes "no limit".
+
+**Where it still reads like a program.**
+- **Implementation pieces show through:** "igor home", "the science just gained", "the site just moved to", and variables such as *step*, *phase* and *chain*.
+- **The ordering is mechanical:** procedures are listed in the order they are first used, not the order a reader needs them.
+- **Some rules are stated only as mechanism.** "A Scientist acts once by day and once by night" is never said. The reader has to infer it from *End of phase* putting Scientists home after the day.
+
 
 ## How it's modelled
 

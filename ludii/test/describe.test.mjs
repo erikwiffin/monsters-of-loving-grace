@@ -20,3 +20,14 @@ test('every card in the body-part deck is listed with its numbers', () => {
   assert.match(text, /\| Blacksmith Arm \| 1 \| arm \| \+4 \| −d4 \|/);
   assert.match(text, /\| Saint Brain \| 1 \| head \| 0 \| \+d8 \|/);
 });
+
+test('the description states every rulebook fact it stated before', async () => {
+  const { FACTS } = await import('./rulebook-facts.mjs');
+  const { covered } = await import('../coverage.mjs');
+  const { text } = describe(lud);
+  // Facts the .lud can't state, and the one it states differently ("4 per
+  // player" rather than "no limit"), are expected to be missing.
+  const expectedMissing = new Set(['capacity-unlimited']);
+  const missing = FACTS.filter((f) => f.match.length && !covered(text, f) && !expectedMissing.has(f.id)).map((f) => f.id);
+  assert.deepEqual(missing, []);
+});

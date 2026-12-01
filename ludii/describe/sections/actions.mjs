@@ -174,8 +174,7 @@ export function actionsSection(ctx) {
     ctx.described.add(menu.name);
     walk(menu.x, (n) => { if (isDefineCall(model, n) && placements(ctx, n).length) ctx.described.add(callee(n)); });
     for (const d of ['Place']) if (model.defines.has(d)) ctx.described.add(d);
-    // The defines holding the steps written into the table are described there too.
-    for (const c of (ctx.conts ?? new Map()).values()) if (c.within && c.within !== menu.name) ctx.described.add(c.within);
+
     const rows = [];
     for (const option of items(menu.x)) {
       const ps = placements(ctx, option);
@@ -193,6 +192,8 @@ export function actionsSection(ctx) {
       for (const k of ctx.stepKeys) if (!ctx.keyOwner.has(k)) ctx.keyOwner.set(k, label);
       rows.push([`**${label}**`, who, capv ? byPlayers(capv) : '—', cap(list(conds)) || '—', cap(effect) || '—']);
     }
+    // The defines holding the steps written into the table are described there too.
+    for (const k of ctx.keyOwner.keys()) { const c = ctx.conts.get(k); if (c?.within) ctx.described.add(c.within); }
     out.push(`## ${name} actions`);
     out.push(table(['Space', 'Workers', 'Holds', 'Requires', 'Effect'], rows));
   }
