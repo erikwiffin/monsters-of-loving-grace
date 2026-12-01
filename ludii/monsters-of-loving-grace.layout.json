@@ -1,4 +1,29 @@
 {
+ "W": 30,
+ "L": {
+  "deck": 0,
+  "discard": 60,
+  "scienceDeck": 120,
+  "market": 180,
+  "specimens": 185,
+  "bench": 190,
+  "suspicion": 193,
+  "monster": 195,
+  "pool": 197,
+  "published": 210,
+  "dice": 240,
+  "actions": 270,
+  "players": 690
+ },
+ "COL": {
+  "francs": 18,
+  "scientist": 19,
+  "igors": 20,
+  "objective": 21,
+  "passed": 22,
+  "creature": 23,
+  "body": 24
+ },
  "actions": [
   "medicine",
   "research",
@@ -11,6 +36,8 @@
   "experiment",
   "graves",
   "transmute",
+  "sacrifice",
+  "letters",
   "rest"
  ],
  "parts": [
@@ -261,7 +288,12 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "galvanism",
@@ -276,7 +308,12 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "voltaic",
@@ -291,7 +328,12 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "sentiment",
@@ -306,7 +348,12 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "philosophy",
@@ -321,7 +368,12 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "theology",
@@ -336,7 +388,12 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "restraint",
@@ -351,7 +408,12 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "mesmerism",
@@ -366,13 +428,18 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "medicine",
    "piece": "MedicalExpertise",
    "copies": 1,
-   "text": "+1 money from Practice medicine.",
+   "text": "+1 fr. from Practice medicine.",
    "kind": "other",
    "vit": 0,
    "hum": 0,
@@ -381,7 +448,12 @@
    "medicine": 1,
    "charity": 0,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "lectures",
@@ -396,7 +468,12 @@
    "medicine": 0,
    "charity": 0,
    "calm": 1,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "benefactor",
@@ -411,7 +488,12 @@
    "medicine": 0,
    "charity": 1,
    "calm": 0,
-   "subdue": 0
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   },
   {
    "id": "neurology",
@@ -426,11 +508,206 @@
    "medicine": 0,
    "charity": 0,
    "calm": 0,
-   "subdue": 1
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 1,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
+  },
+  {
+   "id": "retainers",
+   "piece": "LoyalRetainers",
+   "copies": 1,
+   "text": "You may employ 1 more Igor.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "specimens": 0,
+   "igors": 1,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
+  },
+  {
+   "id": "nerve",
+   "piece": "SteadyNerve",
+   "copies": 1,
+   "text": "When your control roll fails, you may reroll any of its dice, once.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 1,
+   "unlocks": []
+  },
+  {
+   "id": "subject",
+   "piece": "WillingSubject",
+   "copies": 1,
+   "text": "You may use Sacrifice an Igor: the Igor is destroyed and you draw 4 body parts.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": [
+    "sacrifice"
+   ]
+  },
+  {
+   "id": "purloined",
+   "piece": "PurloinedLetters",
+   "copies": 1,
+   "text": "You may use Steal letters: look at another player's secret objective.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": [
+    "letters"
+   ]
+  },
+  {
+   "id": "spark",
+   "piece": "SecondSpark",
+   "copies": 1,
+   "text": "When your Humanity roll fails, you may reroll any of its dice, once.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "specimens": 0,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 1,
+   "rerollControl": 0,
+   "unlocks": []
+  },
+  {
+   "id": "contacts",
+   "piece": "ResurrectionistContacts",
+   "copies": 1,
+   "text": "Buy specimens draws 1 more body part.",
+   "kind": "other",
+   "vit": 0,
+   "hum": 0,
+   "ctlBonus": 0,
+   "ctlDie": 0,
+   "medicine": 0,
+   "charity": 0,
+   "calm": 0,
+   "specimens": 1,
+   "igors": 0,
+   "subdue": 0,
+   "rerollHumanity": 0,
+   "rerollControl": 0,
+   "unlocks": []
   }
  ],
+ "dice": [
+  4,
+  6,
+  8,
+  20
+ ],
  "vthreshold": 10,
+ "hthreshold": 20,
+ "cthreshold": 14,
  "suspicionMax": 10,
  "marketSize": 4,
- "maxIgors": 3
+ "maxIgors": 3,
+ "specimenSlots": 4,
+ "rows": 35,
+ "capacities": {
+  "medicine": null,
+  "research": {
+   "3": 2,
+   "5": 3
+  },
+  "specimens": {
+   "3": 2,
+   "5": 3
+  },
+  "charity": {
+   "3": 2,
+   "5": 3
+  },
+  "hire": {
+   "3": 2,
+   "5": 3
+  },
+  "garrison": 3,
+  "prepare": null,
+  "sell": {
+   "3": 2,
+   "5": 3
+  },
+  "experiment": {
+   "3": 2,
+   "5": 3
+  },
+  "graves": {
+   "3": 2,
+   "5": 3
+  },
+  "transmute": {
+   "3": 2,
+   "5": 3
+  },
+  "sacrifice": 1,
+  "letters": 1,
+  "rest": 1
+ },
+ "phases": {
+  "medicine": "day",
+  "research": "day",
+  "specimens": "day",
+  "charity": "day",
+  "hire": "day",
+  "garrison": "day",
+  "prepare": "night",
+  "sell": "night",
+  "experiment": "night",
+  "graves": "night",
+  "transmute": "night",
+  "sacrifice": "night",
+  "letters": "night",
+  "rest": "night"
+ }
 }

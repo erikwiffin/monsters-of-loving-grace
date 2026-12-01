@@ -4,12 +4,12 @@
 // generator, not this file. The rules of record live in src/engine/ and specs/.
 //
 // Each player is secretly Prometheus, the Visionary, the Inquisitor or an
-// Unleasher. By day workers earn money and buy body parts and science; by night
+// Unleasher. By day workers earn Francs and buy body parts and science; by night
 // they rob graves, sell parts, experiment and prepare resurrections, raising
 // village suspicion. A resurrection's Humanity roll makes a stable Creature or a
 // monster, which garrisoned players may try to subdue.
 //
-// BODY PARTS (60 cards)
+// BODY PARTS (60 cards; on the board, type and Vitality, green or red for a Humanity die)
 //   OrdinaryArm        arm   x5   Vitality +1 
 //   LabourerArm        arm   x2   Vitality +3 
 //   BlacksmithArm      arm   x1   Vitality +4  Humanity -d4
@@ -39,63 +39,69 @@
 //   CriminalBrain      head  x2   Vitality 0   Humanity -d6
 //   MadmanBrain        head  x1   Vitality +2  Humanity -d8
 //   DrunkardBrain      head  x1   Vitality -1  Humanity -d4
-// SCIENCE (31 cards; a card held, or published, always applies)
-//   ComparativeAnatomy     x5   Vitality +1.
-//   GalvanicMastery        x4   Vitality +2.
-//   VoltaicPile            x2   Vitality +3.
-//   SentimentalEducation   x4   Humanity +d4.
-//   MoralPhilosophy        x4   Humanity +d6.
-//   NaturalTheology        x2   Humanity +d8.
-//   RestrainingApparatus   x3   Control +3.
-//   Mesmerism              x3   Control +d6.
-//   MedicalExpertise       x1   +1 money from Practice medicine.
-//   PublicLectures         x1   When you conduct research, suspicion −1.
-//   ParishBenefactor       x1   Your charity removes 1 more suspicion per unit.
-//   NeuralConditioning     x1   You may subdue your own monster without a garrison.
+// SCIENCE (37 cards; a card held, or published, always applies)
+//   ComparativeAnatomy       x5   Vitality +1.
+//   GalvanicMastery          x4   Vitality +2.
+//   VoltaicPile              x2   Vitality +3.
+//   SentimentalEducation     x4   Humanity +d4.
+//   MoralPhilosophy          x4   Humanity +d6.
+//   NaturalTheology          x2   Humanity +d8.
+//   RestrainingApparatus     x3   Control +3.
+//   Mesmerism                x3   Control +d6.
+//   MedicalExpertise         x1   +1 fr. from Practice medicine.
+//   PublicLectures           x1   When you conduct research, suspicion −1.
+//   ParishBenefactor         x1   Your charity removes 1 more suspicion per unit.
+//   NeuralConditioning       x1   You may subdue your own monster without a garrison.
+//   LoyalRetainers           x1   You may employ 1 more Igor.
+//   SteadyNerve              x1   When your control roll fails, you may reroll any of its dice, once.
+//   WillingSubject           x1   You may use Sacrifice an Igor: the Igor is destroyed and you draw 4 body parts.
+//   PurloinedLetters         x1   You may use Steal letters: look at another player's secret objective.
+//   SecondSpark              x1   When your Humanity roll fails, you may reroll any of its dice, once.
+//   ResurrectionistContacts  x1   Buy specimens draws 1 more body part.
 
 //------------------------------------------------------------------------------
-// The board is a 32 x 30 grid of sites (site = 30 * row + column).
-//   rows 0-1    body-part deck: one card per site, drawn at random
-//   rows 2-3    discard pile: one card per site
-//   rows 4-5    science deck: one card per site, drawn at random
-//   row 6       180-183 science market, 185-187 specimens on offer,
-//               189-190 science just gained, 192 suspicion, 194 monster,
-//               196+ objective cards (hidden; the one left over is never dealt)
+// The board is a 35 x 30 grid of sites (site = 30 * row + column).
+//   rows 0-1    body-part deck, one card per site, drawn at random
+//   rows 2-3    discard pile, one card per site
+//   rows 4-5    science deck, one card per site, drawn at random
+//   row 6       180+ science market, 185+ specimens on offer, 190+ science just gained,
+//               193 suspicion, 195 monster, 197+ objective cards (hidden)
 //   row 7       published science, a stack per type
-//   rows 8-19   the action spaces, one row each, in this order:
-//               0 medicine, 1 research, 2 specimens, 3 charity, 4 hire, 5 garrison, 6 prepare, 7 sell, 8 experiment, 9 graves, 10 transmute, 11 rest
-//   rows 20+    two rows per player p, from site 600 + 60(p - 1):
-//               +0..   hand of body parts, a stack per kind
-//               +30..  science held, a stack per type
-//               +43 money, +45 Scientist, +46 Igors, +48 objective (hidden),
-//               +50 passed, +52 stable Creature, +54..+59 body slots
-//               (arm, arm, leg, leg, chest, head)
+//   row 8       the dice of the latest roll; a die's count is its face
+//   rows 9-22   the action spaces, one row each: 0 medicine, 1 research, 2 specimens, 3 charity, 4 hire, 5 garrison, 6 prepare, 7 sell, 8 experiment, 9 graves, 10 transmute, 11 sacrifice, 12 letters, 13 rest
+//   rows 23+     two rows per player p, from site 690 + 60(p - 1): a hand of body
+//               parts (a stack per kind), then science held (a stack per type),
+//               +48 Francs, +49 Scientist, +50 Igors, +51 objective (hidden), +52 passed,
+//               +53 stable Creature, +54..+59 body slots (arm, arm, leg, leg, chest, head)
 
 (define "PartDeck" (sites {0..59}))
 (define "DiscardPile" (sites {60..119}))
 (define "ScienceDeck" (sites {120..179}))
 (define "Market" (sites {180..183}))
-(define "Specimens" (sites {185..187}))
-(define "Bench" (sites {189 190}))
-(define "SuspicionSite" 192)
-(define "MonsterSite" 194)
-(define "ObjectivePool" (sites {196..202}))
-(define "Space" (sites Row (+ 8 #1)))
-(define "ActionSpaces" (sites {240..599}))
+(define "Specimens" (sites {185..188}))
+(define "Bench" (sites {190..191}))
+(define "SuspicionSite" 193)
+(define "MonsterSite" 195)
+(define "ObjectivePool" (sites {197..203}))
+(define "DiceRow" (sites Row 8))
+(define "Space" (sites Row (+ 9 #1)))
+(define "ActionSpaces" (sites {270..689}))
 
-(define "Block" (+ 600 (* 60 (- #1 1))))
-(define "HandRow" (sites Row (+ 20 (* 2 (- #1 1)))))
-(define "SheetRow" (sites Row (+ 21 (* 2 (- #1 1)))))
+(define "Block" (+ 690 (* 60 (- #1 1))))
+(define "HandRow" (sites Row (+ 23 (* 2 (- #1 1)))))
+(define "SheetRow" (sites Row (+ 24 (* 2 (- #1 1)))))
 (define "BodySlots" (forEach ("SheetRow" #1) if:(>= (column of:(site)) 24)))
+// Pieces are declared in column order, so a card's column is its offset from the first.
 (define "HandSite" (+ ("Block" #1) (- #2 (id "OrdinaryArm"))))
 (define "ScienceSite" (+ {("Block" #1) 30 (- #2 (id "ComparativeAnatomy"))}))
 (define "PublishedSite" (+ 210 (- #1 (id "ComparativeAnatomy"))))
-(define "Purse" (+ ("Block" #1) 43))
-(define "ScientistHome" (+ ("Block" #1) 45))
-(define "IgorHome" (+ ("Block" #1) 46))
-(define "ObjectiveSite" (+ ("Block" #1) 48))
-(define "PassedSite" (+ ("Block" #1) 50))
-(define "CreatureSite" (+ ("Block" #1) 52))
+(define "Purse" (+ ("Block" #1) 48))
+(define "ScientistHome" (+ ("Block" #1) 49))
+(define "IgorHome" (+ ("Block" #1) 50))
+(define "ObjectiveSite" (+ ("Block" #1) 51))
+(define "PassedSite" (+ ("Block" #1) 52))
+(define "CreatureSite" (+ ("Block" #1) 53))
+(define "ObjectiveSites" ("Occupied" (sites {741 801 861 921 981 1041})))
 
 (define "Decks"
     (place "OrdinaryArm" (sites {0..4}))
@@ -138,33 +144,43 @@
     (place "MedicalExpertise" 147)
     (place "PublicLectures" 148)
     (place "ParishBenefactor" 149)
-    (place "NeuralConditioning" 150))
+    (place "NeuralConditioning" 150)
+    (place "LoyalRetainers" 151)
+    (place "SteadyNerve" 152)
+    (place "WillingSubject" 153)
+    (place "PurloinedLetters" 154)
+    (place "SecondSpark" 155)
+    (place "ResurrectionistContacts" 156))
 
 //------------------------------------------------------------------------------
 // Quantities
 
 (define "Occupied" (intersection #1 (sites Occupied by:All)))
 (define "FirstEmpty" (regionSite (intersection #1 (sites Empty)) index:0))
-(define "Money" (count at:("Purse" #1)))
+(define "Francs" (count at:("Purse" #1)))
 (define "Suspicion" (count at:("SuspicionSite")))
 (define "Igors" (count Pieces #1 "Igor"))
 (define "PartsInHand" (count Pieces Shared in:("HandRow" #1)))
 (define "Garrisoned" (> (count Sites in:(intersection ("Space" 5) (sites Occupied by:Mover))) 0))
 (define "Prepared" (= 6 (count Sites in:("Occupied" ("BodySlots" #1)))))
 (define "Seat" (+ 1 (% (+ (- #1 1) #2) (count Players))))
+
 // Copies of science card #2 that apply to player #1: held, or published.
 (define "Holds" (+ (count at:("ScienceSite" #1 (id #2))) (count at:("PublishedSite" (id #2)))))
 (define "ScienceVitality" (+ {("Holds" #1 "ComparativeAnatomy") (* 2 ("Holds" #1 "GalvanicMastery")) (* 3 ("Holds" #1 "VoltaicPile"))}))
 (define "MedicineBonus" ("Holds" #1 "MedicalExpertise"))
 (define "CharityBonus" ("Holds" #1 "ParishBenefactor"))
 (define "ResearchCalm" ("Holds" #1 "PublicLectures"))
+(define "SpecimensBonus" ("Holds" #1 "ResurrectionistContacts"))
+(define "IgorLimit" (+ 3 ("Holds" #1 "LoyalRetainers")))
 (define "SubdueOwn" ("Holds" #1 "NeuralConditioning"))
+(define "ControlBonus" (* 3 ("Holds" #1 "RestrainingApparatus")))
 
 //------------------------------------------------------------------------------
-// Money, suspicion and cards
+// Francs, suspicion and cards
 
-(define "Gain" (add (piece "Coin") (to ("Purse" (mover))) count:#1))
-(define "Pay" (set Count at:("Purse" (mover)) (- ("Money" (mover)) #1)))
+(define "Gain" (add (piece "Franc") (to ("Purse" (mover))) count:#1))
+(define "Pay" (set Count at:("Purse" (mover)) (- ("Francs" (mover)) #1)))
 (define "RaiseSuspicion"
     (if (> (min #1 (- 10 ("Suspicion"))) 0)
         (seq {
@@ -175,8 +191,10 @@
     (if (is Occupied ("SuspicionSite"))
         (set Count at:("SuspicionSite") (max 0 (- ("Suspicion") #1)))))
 
-// A shuffled, hidden deck is the same as drawing at random from the cards left.
-// When the part deck is empty, the discard pile becomes the new deck.
+// Ludii's own (deck) holds only playing cards and is shuffled once, at the
+// start, so each deck here is a row of the board. Drawing a random card from
+// it is the same as drawing the top card of a shuffled, hidden deck; when the
+// part deck is empty, the discard pile becomes the new deck.
 (define "DrawPart"
     (seq {
         (if (= 0 (count Sites in:("Occupied" ("PartDeck"))))
@@ -214,21 +232,60 @@
 (define "NextSlot" ("FirstEmpty" ("BodySlots" (mover))))
 
 //------------------------------------------------------------------------------
-// Dice. "Roll" rolls die #1, subtracting it when #1 is negative; "Rolls" rolls
-// it #1 times.
+// Dice (spec 025) are pieces on the dice row: a die's count is its face. A die
+// that subtracts is a "Less" piece; a fixed modifier is a "Bonus" stack.
 
-(define "Roll" (if (> #1 0) (value Random (range 1 #1)) (if (< #1 0) (- 0 (value Random (range 1 (- 0 #1)))) 0)))
-(define "Rolls" (+ {(if (> #1 0) ("Roll" #2) 0) (if (> #1 1) ("Roll" #2) 0) (if (> #1 2) ("Roll" #2) 0) (if (> #1 3) ("Roll" #2) 0)}))
+(define "Throw" (add (piece #1) (to ("FirstEmpty" ("DiceRow"))) count:(value Random (range 1 (mapEntry "Faces" #1)))))
+(define "ThrowEach" (seq {(if (> #1 0) ("Throw" #2)) (if (> #1 1) ("Throw" #2)) (if (> #1 2) ("Throw" #2)) (if (> #1 3) ("Throw" #2))}))
+(define "ClearDice" (forEach Site ("Occupied" ("DiceRow")) (remove (site))))
+(define "DiceTotal"
+    (+ (results from:("Occupied" ("DiceRow")) to:0
+        (if (= 1 (mapEntry "Subtracts" (what at:(from)))) (- 0 (count at:(from))) (count at:(from))))))
+(define "PartDie" (if (!= 0 (mapEntry "HumanityDie" (what at:#1))) ("Throw" (mapEntry "HumanityDie" (what at:#1)))))
 (define "HumanityRoll"
-    (+ {
-        (value Random (range 1 20))
-        (+ (results from:("BodySlots" #1) to:0 ("Roll" (mapEntry "HumanityDie" (what at:(from))))))
-        ("Rolls" ("Holds" #1 "SentimentalEducation") 4)
-        ("Rolls" ("Holds" #1 "MoralPhilosophy") 6)
-        ("Rolls" ("Holds" #1 "NaturalTheology") 8)
+    (seq {
+        ("ClearDice")
+        ("Throw" (id "D20"))
+        ("PartDie" (+ ("Block" #1) 54)) ("PartDie" (+ ("Block" #1) 55)) ("PartDie" (+ ("Block" #1) 56)) ("PartDie" (+ ("Block" #1) 57)) ("PartDie" (+ ("Block" #1) 58)) ("PartDie" (+ ("Block" #1) 59))
+        ("ThrowEach" ("Holds" #1 "SentimentalEducation") (id "D4"))
+        ("ThrowEach" ("Holds" #1 "MoralPhilosophy") (id "D6"))
+        ("ThrowEach" ("Holds" #1 "NaturalTheology") (id "D8"))
     }))
 (define "ControlRoll"
-    (+ {(value Random (range 1 20)) (* 3 ("Holds" #1 "RestrainingApparatus")) ("Rolls" ("Holds" #1 "Mesmerism") 6)}))
+    (seq {
+        ("ClearDice")
+        ("Throw" (id "D20"))
+        (if (> ("ControlBonus" #1) 0) (add (piece "Bonus") (to ("FirstEmpty" ("DiceRow"))) count:("ControlBonus" #1)))
+        ("ThrowEach" ("Holds" #1 "Mesmerism") (id "D6"))
+    }))
+// After a failed roll, a player with the right science picks dice to reroll, one
+// at a time, then rerolls them all (spec 025); #1 settles the roll.
+(define "Rerollable" (forEach ("Occupied" ("DiceRow")) if:(and (= 0 (state at:(site))) (> (mapEntry "Faces" (what at:(site))) 0))))
+(define "Reroll"
+    (or
+        (move Select (from ("Rerollable")) (then (seq {(set State at:(last From) 1) (moveAgain)})))
+        (move Pass (then (seq {
+            (forEach Site (forEach ("Occupied" ("DiceRow")) if:(= 1 (state at:(site))))
+                (set Count at:(site) (value Random (range 1 (mapEntry "Faces" (what at:(site)))))))
+            (set Var "step" 0)
+            #1
+        })))))
+
+//------------------------------------------------------------------------------
+// Steps: choices that complete an action, made by the same player at once.
+
+(define "TakeMarketCard" 1)
+(define "KeepSpecimen" 2)
+(define "LayOutBody" 3)
+(define "DiscardToSell" 4)
+(define "DiscardToExperiment" 5)
+(define "DiscardToTransmute" 6)
+(define "Publish" 7)
+(define "ReadLetters" 8)
+(define "RerollHumanity" 9)
+(define "RerollControl" 10)
+(define "Then" (seq {(set Var "step" #1) (moveAgain)}))
+(define "Discarding" (seq {(set Var "step" #1) (set Var "need" #2) (moveAgain)}))
 
 //------------------------------------------------------------------------------
 // Placing a worker (specs 021, 022): #1 space, #2 the worker's home site,
@@ -236,115 +293,111 @@
 
 (define "Place"
     (if (and {(is Occupied #2) (< (count Sites in:("Occupied" ("Space" #1))) #3) #4})
-        (move (from #2) (to ("FirstEmpty" ("Space" #1)))
-            (then (seq {(set Var "idle" 0) #5})))))
+        (move (from #2) (to ("FirstEmpty" ("Space" #1))) (then #5))))
 (define "Anyone" (or ("Place" #1 ("ScientistHome" (mover)) #2 #3 #4) ("Place" #1 ("IgorHome" (mover)) #2 #3 #4)))
 (define "ScientistOnly" ("Place" #1 ("ScientistHome" (mover)) #2 #3 #4))
 (define "IgorOnly" ("Place" #1 ("IgorHome" (mover)) #2 #3 #4))
-// The action needs a further choice, step #1 below (discarding #2 parts).
-(define "Then" (seq {(set Var "step" #1) (moveAgain)}))
-(define "Discarding" (seq {(set Var "step" #1) (set Var "need" #2) (moveAgain)}))
 
 (define "DayActions"
-    (if (is Empty ("PassedSite" (mover)))
-        (or {
-            ("Anyone" 0 (* 4 (count Players))   // Practice medicine
+    (or {
+        ("Anyone" 0 (* 4 (count Players))   // Practice medicine
                 True
                 ("Gain" (+ 3 ("MedicineBonus" (mover)))))
-            ("Anyone" 1 (if (>= (count Players) 5) 3 2)   // Conduct research
-                (and (>= ("Money" (mover)) 2) (> (count Sites in:("Occupied" ("Market"))) 0))
-                (seq {("Pay" 2) ("Then" 1)}))
-            ("Anyone" 2 (if (>= (count Players) 5) 3 2)   // Buy specimens
-                (and (>= ("Money" (mover)) 2) (> (count Sites in:("Occupied" (union ("PartDeck") ("DiscardPile")))) 0))
-                (seq {("Pay" 2) ("DrawPart" ("FirstEmpty" ("Specimens"))) ("DrawPart" ("FirstEmpty" ("Specimens"))) ("DrawPart" ("FirstEmpty" ("Specimens"))) ("Then" 2)}))
-            ("Anyone" 3 (if (>= (count Players) 5) 3 2)   // Donate to charity
-                (and (>= ("Money" (mover)) 3) (> ("Suspicion") 0))
+        ("Anyone" 1 (if (>= (count Players) 5) 3 2)   // Conduct research
+                (and (>= ("Francs" (mover)) 2) (> (count Sites in:("Occupied" ("Market"))) 0))
+                (seq {("Pay" 2) ("Then" ("TakeMarketCard"))}))
+        ("Anyone" 2 (if (>= (count Players) 5) 3 2)   // Buy specimens
+                (and (>= ("Francs" (mover)) 2) (> (count Sites in:("Occupied" (union ("PartDeck") ("DiscardPile")))) 0))
+                (seq {
+                    ("Pay" 2)
+                    ("DrawPart" ("FirstEmpty" ("Specimens"))) ("DrawPart" ("FirstEmpty" ("Specimens"))) ("DrawPart" ("FirstEmpty" ("Specimens")))
+                    (if (> ("SpecimensBonus" (mover)) 0) ("DrawPart" ("FirstEmpty" ("Specimens"))))
+                    ("Then" ("KeepSpecimen"))
+                }))
+        ("Anyone" 3 (if (>= (count Players) 5) 3 2)   // Donate to charity
+                (and (>= ("Francs" (mover)) 3) (> ("Suspicion") 0))
                 (seq {("Pay" 3) ("LowerSuspicion" (+ 2 ("CharityBonus" (mover))))}))
-            ("Anyone" 4 (if (>= (count Players) 5) 3 2)   // Hire an Igor
-                (and (>= ("Money" (mover)) 4) (< ("Igors" Mover) 3))
+        ("Anyone" 4 (if (>= (count Players) 5) 3 2)   // Hire an Igor
+                (and (>= ("Francs" (mover)) 4) (< ("Igors" Mover) ("IgorLimit" (mover))))
                 (seq {("Pay" 4) (add (piece (id "Igor" Mover)) (to ("IgorHome" (mover))))}))
-            ("IgorOnly" 5 3   // Garrison the watch
+        ("IgorOnly" 5 3   // Garrison the watch
                 True
-                (set Var "idle" 0))
-        })))
+                (set Var "step" 0))
+    }))
 (define "NightActions"
-    (if (is Empty ("PassedSite" (mover)))
-        (or {
-            ("ScientistOnly" 6 (count Players)   // Prepare resurrection
+    (or {
+        ("ScientistOnly" 6 (count Players)   // Prepare resurrection
                 ("CanStillLive" (mover))
-                ("Then" 3))
-            ("Anyone" 7 (if (>= (count Players) 5) 3 2)   // Sell parts
+                ("Then" ("LayOutBody")))
+        ("Anyone" 7 (if (>= (count Players) 5) 3 2)   // Sell parts
                 (>= ("PartsInHand" (mover)) 2)
-                ("Discarding" 4 2))
-            ("Anyone" 8 (if (>= (count Players) 5) 3 2)   // Conduct experiments
+                ("Discarding" ("DiscardToSell") 2))
+        ("Anyone" 8 (if (>= (count Players) 5) 3 2)   // Conduct experiments
                 (and (>= ("PartsInHand" (mover)) 2) (> (count Sites in:("Occupied" ("ScienceDeck"))) 0))
-                ("Discarding" 5 2))
-            ("Anyone" 9 (if (>= (count Players) 5) 3 2)   // Rob graves
+                ("Discarding" ("DiscardToExperiment") 2))
+        ("Anyone" 9 (if (>= (count Players) 5) 3 2)   // Rob graves
                 (> (count Sites in:("Occupied" (union ("PartDeck") ("DiscardPile")))) 0)
                 (seq {("DrawPart" ("IntoHand")) ("DrawPart" ("IntoHand")) ("RaiseSuspicion" 1)}))
-            ("Anyone" 10 (if (>= (count Players) 5) 3 2)   // Transmutation
+        ("Anyone" 10 (if (>= (count Players) 5) 3 2)   // Transmutation
                 (>= ("PartsInHand" (mover)) 1)
-                ("Discarding" 6 1))
-            ("Anyone" 11 1   // Rest
+                ("Discarding" ("DiscardToTransmute") 1))
+        ("IgorOnly" 11 1   // Sacrifice an Igor, unlocked by WillingSubject
+                (and {(> ("Holds" (mover) "WillingSubject") 0) (> (count Sites in:("Occupied" (union ("PartDeck") ("DiscardPile")))) 0)})
+                (seq {(remove (last To)) (add (piece "Remains") (to (last To))) ("DrawPart" ("IntoHand")) ("DrawPart" ("IntoHand")) ("DrawPart" ("IntoHand")) ("DrawPart" ("IntoHand"))}))
+        ("Anyone" 12 1   // Steal letters, unlocked by PurloinedLetters
+                (and {(> ("Holds" (mover) "PurloinedLetters") 0) (> (count Sites in:("Stealable")) 0)})
+                ("Then" ("ReadLetters")))
+        ("Anyone" 13 1   // Rest
                 True
                 (set Var "rester" (mover)))
-        })))
+    }))
+// Objectives of other players that the mover has not seen.
+(define "Stealable" (forEach ("ObjectiveSites") if:(and (!= (site) ("ObjectiveSite" (mover))) (is Hidden What at:(site) to:Mover))))
 
 //------------------------------------------------------------------------------
-// Choices that complete an action, made by the same player straight away.
 
-(define "FromOccupied" (from ("Occupied" #1)))
 (define "AfterDiscard" (seq {(set Var "need" (- (var "need") 1)) (if (= (var "need") 0) #1 (moveAgain))}))
+(define "DiscardFromHand" (move (from ("Occupied" ("HandRow" (mover)))) (to ("FirstEmpty" ("DiscardPile"))) (then ("AfterDiscard" #1))))
 (define "Keep" (if (is Occupied #1) (fromTo (from #1) (to ("ScienceSite" (mover) (what at:#1))))))
-(define "KeepAll" (seq {("Keep" 189) ("Keep" 190) (set Var "step" 0)}))
-(define "OfferPublishing" ("Then" 7))
+(define "KeepAll" (seq {("Keep" 190) ("Keep" 191) (set Var "step" 0)}))
+(define "OfferPublishing" ("Then" ("Publish")))
 
 (define "FinishAction"
-    (if (= (var "step") 1)   // research: take a market card; the market refills
-        (move ("FromOccupied" ("Market")) (to ("FirstEmpty" ("Bench")))
-            (then (seq {
-                ("DrawScience" (last From))
-                ("LowerSuspicion" ("ResearchCalm" (mover)))
-                ("OfferPublishing")
-            })))
-    (if (= (var "step") 2)   // specimens: keep one, discard the rest
-        (move ("FromOccupied" ("Specimens")) (to ("IntoHand"))
-            (then (seq {("Discard" 185) ("Discard" 186) ("Discard" 187) (set Var "step" 0)})))
-    (if (= (var "step") 3)   // prepare: lay out arms, legs, chest and head, in slot order
+    (if (= (var "step") ("TakeMarketCard"))   // the market refills at once
+        (move (from ("Occupied" ("Market"))) (to ("FirstEmpty" ("Bench")))
+            (then (seq {("DrawScience" (last From)) ("LowerSuspicion" ("ResearchCalm" (mover))) ("OfferPublishing")})))
+    (if (= (var "step") ("KeepSpecimen"))     // the others are discarded
+        (move (from ("Occupied" ("Specimens"))) (to ("IntoHand"))
+            (then (seq {("Discard" 185) ("Discard" 186) ("Discard" 187) ("Discard" 188) (set Var "step" 0)})))
+    (if (= (var "step") ("LayOutBody"))       // arms, legs, chest and head, in slot order
         (do (move (from (forEach ("HandRow" (mover)) if:(and (is Occupied (site))
                         (= (mapEntry "PartType" (what at:(site))) (mapEntry "SlotType" (column of:("NextSlot")))))))
                   (to ("NextSlot"))
                   (then (if ("Prepared" (mover)) (set Var "step" 0) (moveAgain))))
             ifAfterwards:("CanStillLive" (mover)))
-    (if (= (var "step") 4)   // sell: discard 2 parts, gain 7
-        (move ("FromOccupied" ("HandRow" (mover))) (to ("FirstEmpty" ("DiscardPile")))
-            (then ("AfterDiscard" (seq {(set Var "step" 0) ("Gain" 7) ("RaiseSuspicion" 1)}))))
-    (if (= (var "step") 5)   // experiment: discard 2 parts, draw 2 science
-        (move ("FromOccupied" ("HandRow" (mover))) (to ("FirstEmpty" ("DiscardPile")))
-            (then ("AfterDiscard" (seq {
-                ("DrawScience" ("FirstEmpty" ("Bench"))) ("DrawScience" ("FirstEmpty" ("Bench")))
-                ("RaiseSuspicion" 1)
-                ("OfferPublishing")
-            }))))
-    (if (= (var "step") 6)   // transmutation: discard 1, then draw
-        (move ("FromOccupied" ("HandRow" (mover))) (to ("FirstEmpty" ("DiscardPile")))
-            (then ("AfterDiscard" (seq {(set Var "step" 0) ("DrawPart" ("IntoHand"))}))))
-    // step 7: publish the science just gained, a card at a time, or keep the rest
+    (if (= (var "step") ("DiscardToSell"))
+        ("DiscardFromHand" (seq {(set Var "step" 0) ("Gain" 7) ("RaiseSuspicion" 1)}))
+    (if (= (var "step") ("DiscardToExperiment"))
+        ("DiscardFromHand" (seq {("DrawScience" ("FirstEmpty" ("Bench"))) ("DrawScience" ("FirstEmpty" ("Bench"))) ("RaiseSuspicion" 1) ("OfferPublishing")}))
+    (if (= (var "step") ("DiscardToTransmute"))
+        ("DiscardFromHand" (seq {(set Var "step" 0) ("DrawPart" ("IntoHand"))}))
+    (if (= (var "step") ("ReadLetters"))      // the mover alone sees the chosen objective
+        (move Select (from ("Stealable")) (then (seq {(set Hidden What at:(last From) False to:Mover) (set Var "step" 0)})))
+    // publish the science just gained, a card at a time, or keep the rest
     (or
         (move (from ("Occupied" ("Bench"))) (to ("PublishedSite" (what at:(from))))
             (then (if (= 0 (count Sites in:("Occupied" ("Bench")))) (set Var "step" 0) (moveAgain))))
         (move Pass (then ("KeepAll"))))
-    )))))))
+    ))))))))
 
 //------------------------------------------------------------------------------
 // Turns (spec 021): place a worker, or pass for the rest of the phase. A player
-// with no legal placement is skipped without passing. When every seat in a row
-// has passed or been skipped, the phase ends.
+// with no legal placement passes automatically. Once everyone has passed, the
+// phase ends.
 
 (define "EndOfPhase"
     (seq {
-        (set Var "idle" 0)
-        (forEach Player (if (is Occupied ("PassedSite" (player))) (remove ("PassedSite" (player)))))
+        (forEach Player (remove ("PassedSite" (player))))
         (if (= (var "phase") 0) ("ScientistsHome") (set Var "attempt" 0))
         (set Var "phase" (+ (var "phase") 1))
         (set NextPlayer (player (var "first")))
@@ -354,12 +407,15 @@
 (define "ScientistsHome"
     (forEach Player (if (is Empty ("ScientistHome" (player)))
         (add (piece (+ (id "Scientist1") (- (player) 1))) (to ("ScientistHome" (player)))))))
-(define "Idle" (seq {(set Var "idle" (+ (var "idle") 1)) (if (>= (var "idle") (count Players)) ("EndOfPhase"))}))
+(define "PassTurn"
+    (move Pass (then (seq {
+        (add (piece "Passed") (to ("PassedSite" (mover))))
+        (if (= (count Pieces Shared "Passed") (count Players)) ("EndOfPhase"))
+    }))))
 (define "Turn"
     (if (!= (var "step") 0) ("FinishAction")
-        (if (can Move #1)
-            (or #1 (move Pass (then (seq {(add (piece "Passed") (to ("PassedSite" (mover)))) ("Idle")}))))
-            (move Pass (then ("Idle"))))))
+        (if (is Empty ("PassedSite" (mover)))
+            (if (can Move #1) (or #1 ("PassTurn")) ("PassTurn")))))
 
 //------------------------------------------------------------------------------
 // Resolution (spec 025): each prepared body rolls Humanity, in initiative order.
@@ -376,7 +432,8 @@
                 (forEach Player
                     (if (is Occupied ("IgorHome" (player)))
                         (set Count at:("IgorHome" (player)) ("Igors" Player))
-                        (add (piece (+ (id "Igor1") (- (player) 1))) (to ("IgorHome" (player))) count:("Igors" Player))))
+                        (if (> ("Igors" Player) 0)
+                            (add (piece (+ (id "Igor1") (- (player) 1))) (to ("IgorHome" (player))) count:("Igors" Player)))))
                 (forEach Site ("Occupied" ("ActionSpaces")) (remove (site)))
                 ("ScientistsHome")
                 (set NextPlayer (player (var "first")))
@@ -392,23 +449,25 @@
         (if (>= (var "chain") (count Players)) ("GameOver" 2)   // back to its creator: unleashed
             (set NextPlayer (player ("Seat" (var "creator") (var "chain")))))
     }))
+// The six parts are spent, whatever the outcome (spec 024).
+(define "SpendBody" (seq {("Discard" (+ ("Block" (mover)) 54)) ("Discard" (+ ("Block" (mover)) 55)) ("Discard" (+ ("Block" (mover)) 56)) ("Discard" (+ ("Block" (mover)) 57)) ("Discard" (+ ("Block" (mover)) 58)) ("Discard" (+ ("Block" (mover)) 59))}))
+(define "Stable" (seq {(add (piece "Creature") (to ("CreatureSite" (mover)))) (set Var "stable" (+ (var "stable") 1)) ("SpendBody") ("NextAttempt")}))
+(define "Monstrous" (seq {(add (piece "Monster") (to ("MonsterSite"))) (set Var "creator" (mover)) (set Var "chain" 0) ("SpendBody") (moveAgain)}))
+(define "HumanityOutcome" (if (>= ("DiceTotal") 20) ("Stable") ("Monstrous")))
+(define "Subdued" (seq {(remove ("MonsterSite")) ("RaiseSuspicion" 1) ("NextAttempt")}))
+(define "ControlOutcome" (if (>= ("DiceTotal") 14) ("Subdued") ("NextInChain")))
 (define "Resurrect"
     (move Pass (then (seq {
-        (if (>= ("HumanityRoll" (mover)) 20)
-            (seq {(add (piece "Creature") (to ("CreatureSite" (mover)))) (set Var "stable" (+ (var "stable") 1))})
-            (seq {(add (piece "Monster") (to ("MonsterSite"))) (set Var "creator" (mover)) (set Var "chain" 0)}))
-        ("SpendBody")
-        (if (is Empty ("MonsterSite")) ("NextAttempt") (moveAgain))
+        ("HumanityRoll" (mover))
+        (if (and (< ("DiceTotal") 20) (> ("Holds" (mover) "SecondSpark") 0)) ("Then" ("RerollHumanity")) ("HumanityOutcome"))
     }))))
-// The six parts are spent, whatever the outcome (spec 024).
-(define "SpendBody"
-    (seq {("Discard" (+ ("Block" (mover)) 54)) ("Discard" (+ ("Block" (mover)) 55)) ("Discard" (+ ("Block" (mover)) 56)) ("Discard" (+ ("Block" (mover)) 57)) ("Discard" (+ ("Block" (mover)) 58)) ("Discard" (+ ("Block" (mover)) 59))}))
 (define "CanSubdue" (or ("Garrisoned") (and (= (var "creator") (mover)) (> ("SubdueOwn" (mover)) 0))))
 (define "Subdue"
     (move Select (from ("MonsterSite"))
-        (then (if (>= ("ControlRoll" (mover)) 14)
-            (seq {(remove ("MonsterSite")) ("RaiseSuspicion" 1) ("NextAttempt")})
-            ("NextInChain")))))
+        (then (seq {
+            ("ControlRoll" (mover))
+            (if (and (< ("DiceTotal") 14) (> ("Holds" (mover) "SteadyNerve") 0)) ("Then" ("RerollControl")) ("ControlOutcome"))
+        }))))
 (define "Decline"
     (move Pass (then (seq {
         ("RaiseSuspicion" 2)
@@ -440,12 +499,17 @@
             (if (= (var "stable") 1) (and ("Is" #1 "Prometheus") (is Occupied ("CreatureSite" #1))) ("Is" #1 "Visionary"))
             ("Is" #1 "Inquisitor"))))   // otherwise the mob formed
 
+// Label colours: green for a Humanity die that helps, red for one that hurts.
+(define "Good" fillColour:(colour 0 120 0) strokeColour:(colour 0 120 0))
+(define "Bad" fillColour:(colour 230 40 40) strokeColour:(colour 230 40 40))
+(define "Plain" fillColour:(colour Black) strokeColour:(colour Black))
+
 //------------------------------------------------------------------------------
 
 (game "Monsters of Loving Grace"
     (players <Players:num>)
     (equipment {
-        (board (rectangle 32 30))
+        (board (rectangle 35 30))
         (piece "OrdinaryArm" Shared)
         (piece "LabourerArm" Shared)
         (piece "BlacksmithArm" Shared)
@@ -487,9 +551,16 @@
         (piece "PublicLectures" Shared)
         (piece "ParishBenefactor" Shared)
         (piece "NeuralConditioning" Shared)
+        (piece "LoyalRetainers" Shared)
+        (piece "SteadyNerve" Shared)
+        (piece "WillingSubject" Shared)
+        (piece "PurloinedLetters" Shared)
+        (piece "SecondSpark" Shared)
+        (piece "ResurrectionistContacts" Shared)
+        (piece "D4" Shared) (piece "D6" Shared) (piece "D8" Shared) (piece "D20" Shared) (piece "LessD4" Shared) (piece "LessD6" Shared) (piece "LessD8" Shared) (piece "Bonus" Shared)
         (piece "Prometheus" Shared) (piece "Visionary" Shared) (piece "Inquisitor" Shared) (piece "Unleasher" Shared)
         (piece "Scientist" Each) (piece "Igor" Each)
-        (piece "Coin" Shared) (piece "Unrest" Shared) (piece "Passed" Shared) (piece "Creature" Shared) (piece "Monster" Shared)
+        (piece "Franc" Shared) (piece "Unrest" Shared) (piece "Passed" Shared) (piece "Creature" Shared) (piece "Monster" Shared) (piece "Remains" Shared)
         (map "PartType" {
             (pair (id "OrdinaryArm") 1) (pair (id "LabourerArm") 1) (pair (id "BlacksmithArm") 1) (pair (id "SurgeonArm") 1)
             (pair (id "StranglerArm") 1) (pair (id "DamagedArm") 1) (pair (id "WitheredArm") 1) (pair (id "GangrenousArm") 1)
@@ -512,14 +583,22 @@
             (pair (id "DrunkardBrain") 9)
         })
         (map "HumanityDie" {
-            (pair (id "OrdinaryArm") 0) (pair (id "LabourerArm") 0) (pair (id "BlacksmithArm") -4) (pair (id "SurgeonArm") 4)
-            (pair (id "StranglerArm") -6) (pair (id "DamagedArm") 0) (pair (id "WitheredArm") 0) (pair (id "GangrenousArm") 0)
-            (pair (id "OrdinaryLeg") 0) (pair (id "AthleteLeg") 0) (pair (id "HighwaymanLeg") -6) (pair (id "SoldierLeg") -4)
-            (pair (id "DancerLeg") 4) (pair (id "FrailLeg") 0) (pair (id "LameLeg") 0) (pair (id "CrushedLeg") 0)
-            (pair (id "OrdinaryChest") 0) (pair (id "RobustChest") 0) (pair (id "PrizefighterChest") -6) (pair (id "PriestChest") 6)
-            (pair (id "ScarredChest") 0) (pair (id "ConsumptiveChest") 0) (pair (id "OrdinaryHead") 0) (pair (id "ScholarBrain") 6)
-            (pair (id "PoetBrain") 4) (pair (id "SaintBrain") 8) (pair (id "CriminalBrain") -6) (pair (id "MadmanBrain") -8)
-            (pair (id "DrunkardBrain") -4)
+            (pair (id "OrdinaryArm") 0) (pair (id "LabourerArm") 0) (pair (id "BlacksmithArm") (id "LessD4")) (pair (id "SurgeonArm") (id "D4"))
+            (pair (id "StranglerArm") (id "LessD6")) (pair (id "DamagedArm") 0) (pair (id "WitheredArm") 0) (pair (id "GangrenousArm") 0)
+            (pair (id "OrdinaryLeg") 0) (pair (id "AthleteLeg") 0) (pair (id "HighwaymanLeg") (id "LessD6")) (pair (id "SoldierLeg") (id "LessD4"))
+            (pair (id "DancerLeg") (id "D4")) (pair (id "FrailLeg") 0) (pair (id "LameLeg") 0) (pair (id "CrushedLeg") 0)
+            (pair (id "OrdinaryChest") 0) (pair (id "RobustChest") 0) (pair (id "PrizefighterChest") (id "LessD6")) (pair (id "PriestChest") (id "D6"))
+            (pair (id "ScarredChest") 0) (pair (id "ConsumptiveChest") 0) (pair (id "OrdinaryHead") 0) (pair (id "ScholarBrain") (id "D6"))
+            (pair (id "PoetBrain") (id "D4")) (pair (id "SaintBrain") (id "D8")) (pair (id "CriminalBrain") (id "LessD6")) (pair (id "MadmanBrain") (id "LessD8"))
+            (pair (id "DrunkardBrain") (id "LessD4"))
+        })
+        (map "Faces" {
+            (pair (id "D4") 4) (pair (id "D6") 6) (pair (id "D8") 8) (pair (id "D20") 20)
+            (pair (id "LessD4") 4) (pair (id "LessD6") 6) (pair (id "LessD8") 8) (pair (id "Bonus") 0)
+        })
+        (map "Subtracts" {
+            (pair (id "D4") 0) (pair (id "D6") 0) (pair (id "D8") 0) (pair (id "D20") 0)
+            (pair (id "LessD4") 1) (pair (id "LessD6") 1) (pair (id "LessD8") 1) (pair (id "Bonus") 0)
         })
     })
     (rules
@@ -528,7 +607,7 @@
         phases:{
             (phase "Setup"
                 (play (move Pass (then (seq {
-                    (set Var "phase" 0) (set Var "step" 0) (set Var "need" 0) (set Var "idle" 0) (set Var "rester" 0) (set Var "attempt" 0) (set Var "creator" 0) (set Var "chain" 0) (set Var "stable" 0) (set Var "over" 0)
+                    (set Var "phase" 0) (set Var "step" 0) (set Var "need" 0) (set Var "rester" 0) (set Var "attempt" 0) (set Var "creator" 0) (set Var "chain" 0) (set Var "stable" 0) (set Var "over" 0)
                     (set Var "first" (value Random (range 1 (count Players))))
                     ("Hide")
                     ("Deal" 1) ("Deal" 2) ("Deal" 3) ("Deal" 4) ("Deal" 5) ("Deal" 6)
@@ -541,9 +620,11 @@
             (phase "Night" (play ("Turn" ("NightActions"))) (nextPhase (= (var "phase") 2) "Resolution"))
             (phase "Resolution"
                 (play
-                    (if (is Empty ("MonsterSite"))
-                        (if ("Prepared" (mover)) ("Resurrect") (move Pass (then ("NextAttempt"))))
-                        (if ("CanSubdue") (or ("Subdue") ("Decline")) (move Pass (then ("NextInChain"))))))
+                    (if (= (var "step") ("RerollHumanity")) ("Reroll" ("HumanityOutcome"))
+                        (if (= (var "step") ("RerollControl")) ("Reroll" ("ControlOutcome"))
+                            (if (is Empty ("MonsterSite"))
+                                (if ("Prepared" (mover)) ("Resurrect") (move Pass (then ("NextAttempt"))))
+                                (if ("CanSubdue") (or ("Subdue") ("Decline")) (move Pass (then ("NextInChain"))))))))
                 (nextPhase (= (var "phase") 0) "Day"))
         }
         (end (if (or (> (var "over") 0) (>= ("Suspicion") 10)) <Players:payoffs>))
@@ -556,46 +637,46 @@
     (item "3" <3>
         <(start {
             ("Decks")
-            (place "Prometheus" (sites {196..197})) (place "Inquisitor" 198) (place "Unleasher" 199)
-            (place "Scientist1" 645) (place "Igor1" 646 count:1) (place "Coin" 643 count:3)
-            (place "Scientist2" 705) (place "Igor2" 706 count:1) (place "Coin" 703 count:3)
-            (place "Scientist3" 765) (place "Igor3" 766 count:1) (place "Coin" 763 count:3)
+            (place "Prometheus" (sites {197..198})) (place "Inquisitor" 199) (place "Unleasher" 200)
+            (place "Scientist1" 739) (place "Igor1" 740 count:1) (place "Franc" 738 count:3)
+            (place "Scientist2" 799) (place "Igor2" 800 count:1) (place "Franc" 798 count:3)
+            (place "Scientist3" 859) (place "Igor3" 860 count:1) (place "Franc" 858 count:3)
         })>
         <(payoffs {(payoff P1 (toFloat ("Won" 1))) (payoff P2 (toFloat ("Won" 2))) (payoff P3 (toFloat ("Won" 3)))})>
         "3 players.")
     (item "4" <4>
         <(start {
             ("Decks")
-            (place "Prometheus" (sites {196..197})) (place "Visionary" 198) (place "Inquisitor" 199) (place "Unleasher" 200)
-            (place "Scientist1" 645) (place "Igor1" 646 count:1) (place "Coin" 643 count:3)
-            (place "Scientist2" 705) (place "Igor2" 706 count:1) (place "Coin" 703 count:3)
-            (place "Scientist3" 765) (place "Igor3" 766 count:1) (place "Coin" 763 count:3)
-            (place "Scientist4" 825) (place "Igor4" 826 count:1) (place "Coin" 823 count:3)
+            (place "Prometheus" (sites {197..198})) (place "Visionary" 199) (place "Inquisitor" 200) (place "Unleasher" 201)
+            (place "Scientist1" 739) (place "Igor1" 740 count:1) (place "Franc" 738 count:3)
+            (place "Scientist2" 799) (place "Igor2" 800 count:1) (place "Franc" 798 count:3)
+            (place "Scientist3" 859) (place "Igor3" 860 count:1) (place "Franc" 858 count:3)
+            (place "Scientist4" 919) (place "Igor4" 920 count:1) (place "Franc" 918 count:3)
         })>
         <(payoffs {(payoff P1 (toFloat ("Won" 1))) (payoff P2 (toFloat ("Won" 2))) (payoff P3 (toFloat ("Won" 3))) (payoff P4 (toFloat ("Won" 4)))})>
         "4 players.")
     (item "5" <5>
         <(start {
             ("Decks")
-            (place "Prometheus" (sites {196..198})) (place "Visionary" 199) (place "Inquisitor" 200) (place "Unleasher" 201)
-            (place "Scientist1" 645) (place "Igor1" 646 count:1) (place "Coin" 643 count:3)
-            (place "Scientist2" 705) (place "Igor2" 706 count:1) (place "Coin" 703 count:3)
-            (place "Scientist3" 765) (place "Igor3" 766 count:1) (place "Coin" 763 count:3)
-            (place "Scientist4" 825) (place "Igor4" 826 count:1) (place "Coin" 823 count:3)
-            (place "Scientist5" 885) (place "Igor5" 886 count:1) (place "Coin" 883 count:3)
+            (place "Prometheus" (sites {197..199})) (place "Visionary" 200) (place "Inquisitor" 201) (place "Unleasher" 202)
+            (place "Scientist1" 739) (place "Igor1" 740 count:1) (place "Franc" 738 count:3)
+            (place "Scientist2" 799) (place "Igor2" 800 count:1) (place "Franc" 798 count:3)
+            (place "Scientist3" 859) (place "Igor3" 860 count:1) (place "Franc" 858 count:3)
+            (place "Scientist4" 919) (place "Igor4" 920 count:1) (place "Franc" 918 count:3)
+            (place "Scientist5" 979) (place "Igor5" 980 count:1) (place "Franc" 978 count:3)
         })>
         <(payoffs {(payoff P1 (toFloat ("Won" 1))) (payoff P2 (toFloat ("Won" 2))) (payoff P3 (toFloat ("Won" 3))) (payoff P4 (toFloat ("Won" 4))) (payoff P5 (toFloat ("Won" 5)))})>
         "5 players.")*
     (item "6" <6>
         <(start {
             ("Decks")
-            (place "Prometheus" (sites {196..198})) (place "Visionary" 199) (place "Inquisitor" 200) (place "Unleasher" (sites {201..202}))
-            (place "Scientist1" 645) (place "Igor1" 646 count:1) (place "Coin" 643 count:3)
-            (place "Scientist2" 705) (place "Igor2" 706 count:1) (place "Coin" 703 count:3)
-            (place "Scientist3" 765) (place "Igor3" 766 count:1) (place "Coin" 763 count:3)
-            (place "Scientist4" 825) (place "Igor4" 826 count:1) (place "Coin" 823 count:3)
-            (place "Scientist5" 885) (place "Igor5" 886 count:1) (place "Coin" 883 count:3)
-            (place "Scientist6" 945) (place "Igor6" 946 count:1) (place "Coin" 943 count:3)
+            (place "Prometheus" (sites {197..199})) (place "Visionary" 200) (place "Inquisitor" 201) (place "Unleasher" (sites {202..203}))
+            (place "Scientist1" 739) (place "Igor1" 740 count:1) (place "Franc" 738 count:3)
+            (place "Scientist2" 799) (place "Igor2" 800 count:1) (place "Franc" 798 count:3)
+            (place "Scientist3" 859) (place "Igor3" 860 count:1) (place "Franc" 858 count:3)
+            (place "Scientist4" 919) (place "Igor4" 920 count:1) (place "Franc" 918 count:3)
+            (place "Scientist5" 979) (place "Igor5" 980 count:1) (place "Franc" 978 count:3)
+            (place "Scientist6" 1039) (place "Igor6" 1040 count:1) (place "Franc" 1038 count:3)
         })>
         <(payoffs {(payoff P1 (toFloat ("Won" 1))) (payoff P2 (toFloat ("Won" 2))) (payoff P3 (toFloat ("Won" 3))) (payoff P4 (toFloat ("Won" 4))) (payoff P5 (toFloat ("Won" 5))) (payoff P6 (toFloat ("Won" 6)))})>
         "6 players.")
@@ -607,5 +688,78 @@
         (rules "Each player is secretly Prometheus, the Visionary, the Inquisitor or an Unleasher. Workers take actions by day and by night; night work raises village suspicion. A prepared body needs Vitality 10; its Humanity roll (d20 plus part and science dice) must reach 20, or a monster is made, which garrisoned players may try to subdue (d20 plus control science, 14 or more). Suspicion 10 forms the mob.")
         (version "1.3.14")
         (classification "experimental")
+    })
+    (graphics {
+        // Ludii draws a piece with the built-in image whose name best matches the
+        // piece's name, which suits few of ours: cards, dice and markers are drawn
+        // as short labels instead. The first rule that matches a piece applies.
+        (piece Rename piece:"OrdinaryArm" "A1") (piece Rename piece:"LabourerArm" "A3") (piece Rename piece:"BlacksmithArm" "A4") (piece Rename piece:"SurgeonArm" "A1")
+        (piece Rename piece:"StranglerArm" "A2") (piece Rename piece:"DamagedArm" "A-1") (piece Rename piece:"WitheredArm" "A-2") (piece Rename piece:"GangrenousArm" "A-3")
+        (piece Rename piece:"OrdinaryLeg" "L1") (piece Rename piece:"AthleteLeg" "L3") (piece Rename piece:"HighwaymanLeg" "L3") (piece Rename piece:"SoldierLeg" "L2")
+        (piece Rename piece:"DancerLeg" "L1") (piece Rename piece:"FrailLeg" "L-1") (piece Rename piece:"LameLeg" "L-2") (piece Rename piece:"CrushedLeg" "L-3")
+        (piece Rename piece:"OrdinaryChest" "C2") (piece Rename piece:"RobustChest" "C4") (piece Rename piece:"PrizefighterChest" "C4") (piece Rename piece:"PriestChest" "C1")
+        (piece Rename piece:"ScarredChest" "C-1") (piece Rename piece:"ConsumptiveChest" "C-3") (piece Rename piece:"OrdinaryHead" "H0") (piece Rename piece:"ScholarBrain" "H0")
+        (piece Rename piece:"PoetBrain" "H0") (piece Rename piece:"SaintBrain" "H0") (piece Rename piece:"CriminalBrain" "H0") (piece Rename piece:"MadmanBrain" "H2")
+        (piece Rename piece:"DrunkardBrain" "H-1") (piece Rename piece:"ComparativeAnatomy" "v1") (piece Rename piece:"GalvanicMastery" "v2") (piece Rename piece:"VoltaicPile" "v3")
+        (piece Rename piece:"SentimentalEducation" "h4") (piece Rename piece:"MoralPhilosophy" "h6") (piece Rename piece:"NaturalTheology" "h8") (piece Rename piece:"RestrainingApparatus" "c3")
+        (piece Rename piece:"Mesmerism" "cd6") (piece Rename piece:"MedicalExpertise" "med") (piece Rename piece:"PublicLectures" "clm") (piece Rename piece:"ParishBenefactor" "chr")
+        (piece Rename piece:"NeuralConditioning" "own") (piece Rename piece:"LoyalRetainers" "ig+") (piece Rename piece:"SteadyNerve" "rrc") (piece Rename piece:"WillingSubject" "sac")
+        (piece Rename piece:"PurloinedLetters" "let") (piece Rename piece:"SecondSpark" "rrh") (piece Rename piece:"ResurrectionistContacts" "sp+") (piece Rename piece:"D4" "d4")
+        (piece Rename piece:"D6" "d6") (piece Rename piece:"D8" "d8") (piece Rename piece:"D20" "d20") (piece Rename piece:"LessD4" "-d4")
+        (piece Rename piece:"LessD6" "-d6") (piece Rename piece:"LessD8" "-d8") (piece Rename piece:"Bonus" "+") (piece Rename piece:"Franc" "F")
+        (piece Rename piece:"Unrest" "S") (piece Rename piece:"Prometheus" "Pro") (piece Rename piece:"Visionary" "Vis") (piece Rename piece:"Inquisitor" "Inq")
+        (piece Rename piece:"Unleasher" "Unl")
+        (piece Rename piece:"Scientist" "king") (piece Rename piece:"Igor" "pawn") (piece Rename piece:"Passed" "flag")
+        (piece Rename piece:"Creature" "heart") (piece Rename piece:"Monster" "dragon") (piece Rename piece:"Remains" "cross")
+        (piece Style "Passed" Piece) (piece Style "Creature" Piece) (piece Style "Monster" Piece) (piece Style "Remains" Piece)
+        (piece Style Shared Text)
+        (piece Colour "BlacksmithArm" ("Bad")) (piece Colour "SurgeonArm" ("Good")) (piece Colour "StranglerArm" ("Bad")) (piece Colour "HighwaymanLeg" ("Bad"))
+        (piece Colour "SoldierLeg" ("Bad")) (piece Colour "DancerLeg" ("Good")) (piece Colour "PrizefighterChest" ("Bad")) (piece Colour "PriestChest" ("Good"))
+        (piece Colour "ScholarBrain" ("Good")) (piece Colour "PoetBrain" ("Good")) (piece Colour "SaintBrain" ("Good")) (piece Colour "CriminalBrain" ("Bad"))
+        (piece Colour "MadmanBrain" ("Bad")) (piece Colour "DrunkardBrain" ("Bad")) (piece Colour "SentimentalEducation" ("Good")) (piece Colour "MoralPhilosophy" ("Good"))
+        (piece Colour "NaturalTheology" ("Good")) (piece Colour "LessD4" ("Bad")) (piece Colour "LessD6" ("Bad")) (piece Colour "LessD8" ("Bad"))
+        (piece Colour "Unrest" ("Bad"))
+        (piece Colour Shared ("Plain"))
+        (piece Scale "DamagedArm" 0.45) (piece Scale "WitheredArm" 0.45) (piece Scale "GangrenousArm" 0.45) (piece Scale "FrailLeg" 0.45)
+        (piece Scale "LameLeg" 0.45) (piece Scale "CrushedLeg" 0.45) (piece Scale "ScarredChest" 0.45) (piece Scale "ConsumptiveChest" 0.45)
+        (piece Scale "DrunkardBrain" 0.45) (piece Scale "Mesmerism" 0.45) (piece Scale "MedicalExpertise" 0.45) (piece Scale "PublicLectures" 0.45)
+        (piece Scale "ParishBenefactor" 0.45) (piece Scale "NeuralConditioning" 0.45) (piece Scale "LoyalRetainers" 0.45) (piece Scale "SteadyNerve" 0.45)
+        (piece Scale "WillingSubject" 0.45) (piece Scale "PurloinedLetters" 0.45) (piece Scale "SecondSpark" 0.45) (piece Scale "ResurrectionistContacts" 0.45)
+        (piece Scale "D20" 0.45) (piece Scale "LessD4" 0.45) (piece Scale "LessD6" 0.45) (piece Scale "LessD8" 0.45)
+        (piece Scale "Bonus" 0.8) (piece Scale "Franc" 0.8) (piece Scale "Unrest" 0.8) (piece Scale "Prometheus" 0.45)
+        (piece Scale "Visionary" 0.45) (piece Scale "Inquisitor" 0.45) (piece Scale "Unleasher" 0.45)
+        (piece Scale Shared 0.6)
+        // Each area of the board has its own colour, and a label at the end of its row.
+        (region Colour (sites {0..59}) (colour 240 225 200))
+        (region Colour (sites {60..119}) (colour 225 225 225))
+        (region Colour (sites {120..179}) (colour 210 225 245))
+        (region Colour (sites {210..239}) (colour 215 240 215))
+        (region Colour (sites {240..269}) (colour 255 250 205))
+        (region Colour (sites Row 9) (colour 255 236 190))
+        (region Colour (sites Row 10) (colour 255 245 215))
+        (region Colour (sites Row 11) (colour 255 236 190))
+        (region Colour (sites Row 12) (colour 255 245 215))
+        (region Colour (sites Row 13) (colour 255 236 190))
+        (region Colour (sites Row 14) (colour 255 245 215))
+        (region Colour (sites Row 15) (colour 215 205 240))
+        (region Colour (sites Row 16) (colour 228 220 245))
+        (region Colour (sites Row 17) (colour 215 205 240))
+        (region Colour (sites Row 18) (colour 228 220 245))
+        (region Colour (sites Row 19) (colour 215 205 240))
+        (region Colour (sites Row 20) (colour 228 220 245))
+        (region Colour (sites Row 21) (colour 215 205 240))
+        (region Colour (sites Row 22) (colour 228 220 245))
+        (region Colour (sites {690..749}) (colour 235 245 255))
+        (region Colour (sites {750..809}) (colour 250 240 250))
+        (region Colour (sites {810..869}) (colour 235 245 255))
+        (region Colour (sites {870..929}) (colour 250 240 250))
+        (region Colour (sites {930..989}) (colour 235 245 255))
+        (region Colour (sites {990..1049}) (colour 250 240 250))
+        (show Symbol text:"parts" 59 scale:1.0) (show Symbol text:"discard" 119 scale:1.0) (show Symbol text:"science" 179 scale:1.0) (show Symbol text:"mkt" 184 scale:1.0)
+        (show Symbol text:"new" 192 scale:1.0) (show Symbol text:"susp" 192 scale:1.0) (show Symbol text:"publ." 239 scale:1.0) (show Symbol text:"dice" 269 scale:1.0)
+        (show Symbol text:"medicine" 299 scale:1.0) (show Symbol text:"research" 329 scale:1.0) (show Symbol text:"specimens" 359 scale:1.0) (show Symbol text:"charity" 389 scale:1.0)
+        (show Symbol text:"hire" 419 scale:1.0) (show Symbol text:"garrison" 449 scale:1.0) (show Symbol text:"prepare" 479 scale:1.0) (show Symbol text:"sell" 509 scale:1.0)
+        (show Symbol text:"experiment" 539 scale:1.0) (show Symbol text:"graves" 569 scale:1.0) (show Symbol text:"transmute" 599 scale:1.0) (show Symbol text:"sacrifice" 629 scale:1.0)
+        (show Symbol text:"letters" 659 scale:1.0) (show Symbol text:"rest" 689 scale:1.0)
     })
 )

@@ -2,36 +2,39 @@
 
 An experimental port of the game to the [Ludii](https://ludii.games/) general game system. It is not a source of truth: the rules still live in `src/engine/` and `specs/`.
 
-- `monsters-of-loving-grace.lud` is the game, about 600 lines. It is generated, so edit the generator instead.
-- `generate-lud.mjs` writes it. The rules are hand-written Ludii in a template; only the catalogue (pieces, part effects, deck contents) and the numbers (prices, capacities, thresholds) come from the engine configuration. Run `node ludii/generate-lud.mjs [--config overrides.json]`; `--config` takes the same overrides as `bin/simulate.mjs`.
+- `monsters-of-loving-grace.lud` is the game, about 760 lines, of which about 80 are display metadata. It is generated, so edit the generator instead.
+- `generate-lud.mjs` writes it. The rules are hand-written Ludii in a template; only the catalogue (pieces, part effects, deck contents), the numbers (prices, capacities, thresholds) and the board layout come from the engine configuration. Run `node ludii/generate-lud.mjs [--config overrides.json]`; `--config` takes the same overrides as `bin/simulate.mjs`.
 - `ai/HonestUCT.java` is a UCT agent that can't see hidden objectives (see issue 1).
-- `test/` holds the harnesses used to check the port. They need a Ludii build on the classpath. `Check.java` plays random games and checks invariants. `Hid.java` checks hidden information. `odds.mjs` compares logged rolls with exact odds.
+- `test/` holds the harnesses used to check the port. They need a Ludii build on the classpath. `Check.java` plays random games and checks invariants. `Hid.java` checks hidden information. `odds.mjs` compares logged rolls with exact odds. `Shot.java` opens the game in Ludii's desktop app, plays some random moves and saves a screenshot; run it under `xvfb-run` on a machine without a display.
 
 ## How it's modelled
 
 - **Cards are pieces.** Every body part and science card is its own piece type, so cards move between places with `fromTo`.
-- **Decks are one card per site.** Drawing a random occupied site with `(sites Random ...)` is the same as drawing the top card of a hidden, shuffled deck. An empty part deck takes back the discard pile.
+- **Decks are one card per site.** Ludii's own `(deck)` holds only standard playing cards, which are shuffled once, at the start. Here each deck is instead a row of the board, and drawing a random occupied site with `(sites Random ...)` is the same as drawing the top card of a hidden, shuffled deck. An empty part deck takes back the discard pile.
 - **Hands are stacks.** A hand holds one stack per kind of part, and science is held as one stack per type.
 - **Card effects are data.**
   - Body parts have three Ludii maps keyed by piece: `PartType`, `Vitality` and `HumanityDie`.
   - Science effects are written out per card, so `ControlRoll` reads as "d20 + 3 × Restraining Apparatus + a d6 per Mesmerism".
+- **Dice are pieces on a dice row.** A die's count is its face, so every roll stays visible until the next one. Second Spark and Steady Nerve let the roller pick dice to reroll, one at a time, and then reroll them all together.
 - **Sums and bests use `results`.** For example, the best Vitality two arms in the hand could add is a `max` over pairs of hand sites.
-- **Workers are pieces placed on action-space rows.** A row's occupied sites give its occupancy, and the effect is applied in the same move as the placement.
+- **Workers are pieces placed on action-space rows.** A row's occupied sites give its occupancy, and the effect is applied in the same move as the placement. A player with no legal placement passes automatically, and the phase ends once everyone has passed.
+- **Unlocked spaces need a card.** Sacrifice an Igor and Steal letters are open only to players who hold, or can use a published copy of, the card that unlocks them. A sacrificed Igor is removed and leaves a marker that fills the space's single slot until dawn. Steal letters unhides the chosen objective for its reader alone.
 - **Follow-up choices take extra moves.** Some actions need a choice: which specimen to keep, which market card to take, which parts to discard, what to publish, and the six parts of a body. Those are further moves by the same player, using `moveAgain`. Vitality feasibility is checked after each body part, so a player can't get stuck halfway through laying out a body.
-- **Objectives are hidden.** They are dealt at random from a hidden pool. Each player sees only their own, and all of them, including the undealt card, are revealed when the game ends.
+- **Objectives are hidden.** They are dealt at random from a hidden pool. Each player sees their own, plus any they have read with Steal letters. All of them, including the undealt card, are revealed when the game ends.
 - **Results use `payoffs`:** 1 for each winner, 0 for everyone else.
 
 ## Testing
 
 | Check | Result |
 |---|---|
-| Random-play games at 3, 4, 5 and 6 players | 2,000 games (500 per count). No invariant failures and no stuck states. |
-| Invariants checked | No cards created or lost; the market refills; suspicion stays in range; one objective each with one card left undealt. Also: Vitality ≥ 10 and an arm/arm/leg/leg/chest/head body when prepared, capacities, worker ownership, day spaces untouched at night, and the initiative rules. |
+| Random-play games at 3, 4, 5 and 6 players | 2,000 games (500 per count). No invariant failures and no stuck states. Over those games there were about 3,200 sacrifices, 5,300 uses of Steal letters and 190 rerolls. |
+| Invariants checked | No cards created or lost; the market refills; suspicion stays in range; one objective each with one card left undealt. Also: Vitality ≥ 10 and an arm/arm/leg/leg/chest/head body when prepared, capacities, the Igor limit, worker ownership, day spaces untouched at night, and the initiative rules. For each roll, it checks the number of dice and that their total agrees with the outcome. |
 | Winners | Ludii's ranking matched winners computed independently from roles and the end reason, in every game. This includes both Unleashers winning together at 6 players and no Visionary at 3. |
-| Dice | Logged rolls match the exact odds: z = −0.22 over 1,315 Humanity rolls and 1.11 over 192 control rolls. |
-| Hidden information | Each player sees only their own objective. Everything is revealed at the end. |
+| Dice | Rolls without a reroll match the exact odds: z = −0.61 over 570 Humanity rolls and −0.30 over 95 control rolls. |
+| Hidden information | Each player sees their own objective and those they read with Steal letters (119 reads over 50 games), and never an undealt card. Everything is revealed at the end. |
 | Config overrides | Generated and played with `publishScience` set to a list and to `false`, and with other values changed. |
-| Ludii UCT | Plays the game. In 3-player games against two random players, at 100 iterations per move, UCT won 5 of 6 and Honest UCT 2 of 6. A random player would win about 1 in 3, so playing honestly costs it most of its edge. The samples are small. |
+| Ludii UCT | Measured before the latest rule changes: in 3-player games against two random players, at 100 iterations per move, UCT won 5 of 6 and Honest UCT 2 of 6. A random player would win about 1 in 3, so playing honestly costs it most of its edge. The samples are small. |
+| Interface | Checked by screenshotting the real Ludii desktop app under Xvfb. |
 
 Random-play outcome rates can't be compared with `bin/simulate.mjs --policy random`, because the two random policies choose very differently.
 
@@ -41,12 +44,19 @@ Random-play outcome rates can't be compared with `bin/simulate.mjs --policy rand
 2. **"Everyone loses" looks like a draw.** Ludii ranks players. When every payoff is 0, all players tie, which Ludii reports the same way as a draw. Winners do rank strictly ahead of losers, but nothing marks a collective defeat. No fix found.
 3. **There is a forced ending.** Ludii ends any game at 10,000 moves or 1,250 turns per player and scores it as a draw. A `.lud` file can't change this; only the app's preferences or the Java API (`setMaxTurns`, `setMaxMoveLimit`) can. The trial status records `MoveLimit` or `TurnLimit`, so a harness can report the game as truncated, as spec 014 requires. Random games average about 550 moves, so the limit rarely matters.
 4. **Ludii ends the game when everyone passes.** *Fixed* with `(meta (passEnd NoEnd))`.
-5. **Some extra forced moves.** Each Humanity roll is a move by the resolving player. Players who didn't prepare, and players without a garrison, get a forced pass during resolution. Decisions and outcomes match the engine, but move counts are higher.
-6. **No odds display, named log or attribution.** Ludii's interface can't show resurrection odds or a "who changed suspicion and why" log. The trial records every action and who made it, but not the reason or the individual die results.
-7. **The interface is functional, not friendly.** Cards are named pieces on a grid of sites. There is no custom artwork or layout metadata.
+5. **Some extra forced moves.** Each Humanity roll is a move by the resolving player. During resolution, players who didn't prepare and players without a garrison get a forced pass, and so does a player who has already passed when their turn comes round. Decisions and outcomes match the engine, but move counts are higher.
+6. **No odds display, named log or attribution.** Ludii's interface can't show resurrection odds or a "who changed suspicion and why" log. The trial records every action and who made it, but not the reason. The latest roll's dice stay on the dice row.
+7. **The interface is functional, not friendly.** Ludii draws each piece with whichever built-in image best matches its name, so these pieces would otherwise get random glyphs. The metadata instead:
+   - labels cards with their type and Vitality (`A3` is an arm with Vitality 3), in green or red when they carry a helpful or harmful Humanity die;
+   - labels science by effect (`v2` Vitality, `h6` a Humanity d6, `c3` control);
+   - draws Scientists as kings and Igors as pawns;
+   - colours each area of the board and names each action row.
+
+   There is still no custom artwork. Labels have to stay at two or three characters, because Ludii's text style doesn't shrink text to fit.
 8. **Charity units.** `maxUnits` above 1 isn't supported. The default is 1.
 9. **Determinism.** Ludii's own seeded random generator replaces the engine's, so a seed doesn't produce the same game in both systems.
-10. **Speed.** Region-based rules (`results`, filtered regions) make random playouts slower than flat arithmetic would. The 2,000 test games take about two minutes.
+10. **Speed.** Region-based rules (`results`, filtered regions) make random playouts slower than flat arithmetic would. The 2,000 test games take about four minutes.
+11. **Simulator hooks.** `featuredScience` and `grantedScience` are simulator-only settings; the generator refuses a config that sets them.
 
 ## Ludii pitfalls
 
@@ -63,4 +73,6 @@ These were found by building Ludii from its GitHub source and reading the code. 
 - **Nested `(then ...)` compiles in exponential time.** Most effects walk their consequences twice in `gameFlags`, so a chain of N nested `then`s costs 2^N. `(seq {...})` applies moves in order at linear cost.
 - **`and` evaluates every part against the same starting state.** A nested `then` inside one part of an `and` doesn't see the other parts' effects; the `and`'s own `then` does (compare Ludii forum thread 499).
 - **Vars start at −1, not 0.**
+- **A piece's outline is `strokeColour`, not `edgeColour`.** A wrong argument name in the metadata fails with "The game could not be compiled, but no specific error was identified".
+- **The first display rule that matches a piece wins.** Write the per-piece rules first, then a role-wide default such as `(piece Style Shared Text)`.
 - **Expansion limits.** A single define may be expanded at most 1,000 times, and the expanded game text may be at most 1,000,000 characters.
