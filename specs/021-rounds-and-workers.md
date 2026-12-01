@@ -11,7 +11,7 @@ Each round has a first player. Initiative order runs from the first player clock
 Day and night follow the same procedure. Starting with the first player and going round the table, the active player either places one eligible unused worker on a legal action space, resolving its effect immediately, or passes. Play then moves to the next seat. This continues until every player has passed.
 
 - Passing is irrevocable for the rest of that phase. A player may pass the day while keeping unused Igors for the night.
-- **Ruling:** a player whose turn comes up with no legal placement passes automatically, and the pass is logged. Like any pass, it lasts for the rest of the phase: they get no further turn even if another player's action later makes one of their placements legal.
+- A player whose turn comes up with no legal placement passes automatically, and the pass is logged. Like any pass, it lasts for the rest of the phase: they get no further turn even if another player's action later makes one of their placements legal.
 - The phase ends automatically once every player has passed.
 - Passing is always allowed when it is your turn.
 - There are no free actions: everything a player does by day or night is a placement.
@@ -23,11 +23,11 @@ At the start of night, everyone's pass status resets and the turn returns to the
 Each worker has a stable ID. There are two kinds.
 
 - **Scientist** (`scientist-pN`): every player has one from the start. It acts once by day and once by night, refreshing for the night. It may take any action.
-- **Igor** (`igor-pN-k`): every player starts with one Igor (`igor-pN-1`), available from round 1. More are hired at the Tavern for a flat price, up to three Igors per player in all, or four with Loyal Retainers (spec 023), by any worker. There are no wages. A newly hired Igor can act at once (spec 022). An Igor acts once per full round, in either day or night. An Igor used by day can't act that night; one left unused by day may act at night. There is no advance assignment. Igors may take every action except Prepare resurrection (spec 022). **Ruling:** an Igor placed on Sacrifice an Igor is destroyed (spec 022); no other rule removes a worker, and a worker's ID is never reused.
+- **Igor** (`igor-pN-k`): every player starts with one Igor (`igor-pN-1`), available from round 1. More are hired at the Tavern for a flat price, up to three Igors per player in all, or four with Loyal Retainers (spec 023), by any worker. There are no wages. A newly hired Igor can act at once (spec 022). An Igor acts once per full round, in either day or night. An Igor used by day can't act that night; one left unused by day may act at night. There is no advance assignment. Igors may take every action except Prepare resurrection (spec 022). An Igor placed on Sacrifice an Igor is destroyed (spec 022); no other rule removes a worker, and a worker's ID is never reused.
 
 ## Resurrection resolution
 
-**Ruling: there is no secret commitment.** A player attempts a resurrection by placing their Scientist on Prepare resurrection during the night, laying out a full set of body parts whose Vitality meets the threshold (spec 025). Preparing is public and binding, and the chosen parts are committed at once. When night ends, the attempts of every player who prepared are announced together, then resolve in initiative order: each is a single Humanity roll, made automatically (spec 025). If nobody prepared, the phase passes immediately.
+**There is no secret commitment.** A player attempts a resurrection by placing their Scientist on Prepare resurrection during the night, laying out a full set of body parts whose Vitality meets the threshold (spec 025). Preparing is public and binding, and the chosen parts are committed at once. When night ends, the attempts of every player who prepared are announced together, then resolve in initiative order: each is a single Humanity roll, made automatically (spec 025). If nobody prepared, the phase passes immediately.
 
 Each stable Creature is recorded as a stable transition for the round. When an attempt creates a monster, resolution pauses while garrisoned players decide in its control chain, starting with its creator and going clockwise (spec 025), and continues with the next attempt once the monster is subdued. If the mob forms or a monster is unleashed during resolution, resolution stops at once: attempts not yet resolved have no effect.
 

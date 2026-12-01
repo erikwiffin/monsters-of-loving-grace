@@ -9,9 +9,9 @@ Each player is a scientist competing to create life or to fulfil a secret ambiti
 - The body-part deck (spec 024) and the science deck (spec 023) are shuffled separately.
 - The starting player is chosen at random.
 
-The objective deck has N+1 cards for N players: one Inquisitor, one Unleasher, one Visionary, and Prometheus cards for the rest. For five players that is three Prometheus and one of each other role, six cards in all. **Ruling:** the six-player deck has two Unleashers, so it holds three Prometheus, one Inquisitor, one Visionary and two Unleashers. Both Unleashers win together, and neither knows the other. **Ruling:** the Visionary is only a viable role with four or more players, so the three-player deck has no Visionary: two Prometheus, one Inquisitor and one Unleasher. The deck is shuffled, and each player is dealt one card face down. The remaining card stays unseen until the game ends.
+The objective deck has N+1 cards for N players: one Inquisitor, one Unleasher, one Visionary, and Prometheus cards for the rest. For five players that is three Prometheus and one of each other role, six cards in all. The six-player deck has two Unleashers, so it holds three Prometheus, one Inquisitor, one Visionary and two Unleashers. Both Unleashers win together, and neither knows the other. The Visionary is only a viable role with four or more players, so the three-player deck has no Visionary: two Prometheus, one Inquisitor and one Unleasher. The deck is shuffled, and each player is dealt one card face down. The remaining card stays unseen until the game ends.
 
-Objectives are secret. Each player sees only their own objective, through a pass-the-device privacy screen, and no other player's objective or the unseen card is shown until game over. **Ruling:** the one exception is Steal letters, unlocked by science (spec 022), which shows its player one other player's objective, privately; that it happened, and to whom, is public. The public rules explain every possible role. Objectives are not public character classes, and no player has special actions because of their objective. The Inquisitor uses the same legal actions as everyone else.
+Objectives are secret. Each player sees only their own objective, through a pass-the-device privacy screen, and no other player's objective or the unseen card is shown until game over. The one exception is Steal letters, unlocked by science (spec 022), which shows its player one other player's objective, privately; that it happened, and to whom, is public. The public rules explain every possible role. Objectives are not public character classes, and no player has special actions because of their objective. The Inquisitor uses the same legal actions as everyone else.
 
 ## Objectives
 
@@ -29,7 +29,7 @@ Two catastrophes end the game immediately, in whatever phase they happen. No fur
 - **The mob.** When suspicion reaches the mob threshold, the villagers form a mob and arrest every scientist. The Inquisitor wins if that card was dealt to a player.
 - **An unleashed monster.** Every Unleasher dealt to a player wins.
 
-**Ruling:** if the mob forms while a monster awaits subduing, the mob cannot stop it. The monster is unleashed instead, and the game ends as an unleashing, not a mob.
+If the mob forms while a monster awaits subduing, the mob cannot stop it. The monster is unleashed instead, and the game ends as an unleashing, not a mob.
 
 In either case every other player loses, including anyone who already stabilized a Creature that round. If the matching antagonist is the unseen card, or otherwise not dealt, everyone loses together. Neither antagonist wins from the other's catastrophe.
 
@@ -48,7 +48,7 @@ When the game ends for any reason, every objective, including the unseen card, i
 
 ## Suspicion
 
-**Ruling:** the mob threshold is 10 at every player count. Suspicion is one shared integer meter from 0 to that threshold, starting at 0. It is shown as a plain meter, with its current and maximum values and no named or visually distinct bands. Every change is public, attributed to the responsible player and reason, logged, and clamped between 0 and the threshold. Every increase immediately checks the mob threshold.
+The mob threshold is 10 at every player count. Suspicion is one shared integer meter from 0 to that threshold, starting at 0. It is shown as a plain meter, with its current and maximum values and no named or visually distinct bands. Every change is public, attributed to the responsible player and reason, logged, and clamped between 0 and the threshold. Every increase immediately checks the mob threshold.
 
 Only these things raise suspicion:
 
@@ -56,9 +56,9 @@ Only these things raise suspicion:
 - subduing a monster (+1 per subdue);
 - declining to subdue a monster when able to (+2 per player who declines).
 
-Only these things lower it: donating to charity and conducting research with Public Lectures (specs 022 and 023). **Ruling:** there is no free night action that lowers suspicion; transmutation and the spaces science unlocks leave it unchanged.
+Only these things lower it: donating to charity and conducting research with Public Lectures (specs 022 and 023). There is no free night action that lowers suspicion; transmutation and the spaces science unlocks leave it unchanged.
 
-**Ruling:** a stable Creature adds no suspicion. A subdue destroys the monster before its +1 is added, so a mob formed by a subdue is an ordinary mob, won by the Inquisitor (spec 025).
+A stable Creature adds no suspicion. A subdue destroys the monster before its +1 is added, so a mob formed by a subdue is an ordinary mob, won by the Inquisitor (spec 025).
 
 Specs 022 and 025 give the details. Suspicion never rises automatically, at dawn or over time, and dawn does not change it.
 

@@ -54,7 +54,7 @@ Whenever a player gains science cards by conducting research or conducting exper
 
 A published card leaves its owner's cards for the published science space on the village board. It belongs to no one, and applies in full to every player, its publisher included, for the rest of the game. Wherever other specs speak of the science a player holds, published cards count as held by every player. In roll order (spec 025), a type's published cards follow the cards of that type the player holds.
 
-**Ruling:** publishing lets the table coordinate against the Unleasher, by publishing Humanity and control science. It is configuration: `publishScience` is `true` (the default), `false`, or a list of the kinds of card that may be published; cards of other kinds are kept without a decision.
+Publishing lets the table coordinate against the Unleasher, by publishing Humanity and control science. It is configuration: `publishScience` is `true` (the default), `false`, or a list of the kinds of card that may be published; cards of other kinds are kept without a decision.
 
 ## Holding cards and stacking
 

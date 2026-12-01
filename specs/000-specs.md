@@ -26,7 +26,6 @@ If a spec is found to disagree with the current implementation, the assistant re
 - Numbering groups related specs: `000` is this meta-spec, `01x` covers architecture and tooling, `02x` gameplay rules, and `03x` the browser interface. New specs take the next free number in their group.
 - Each spec is 1,000 words or fewer. If a topic grows beyond that, it is split, with the designer's approval, into smaller specs that each describe a coherent behaviour.
 - Specs are written as free-form prose. Headings, lists and tables are used where they help, but no fixed template is required. A spec states what should happen, not how the code currently achieves it; it names code only where a name is part of the contract, such as a command type or API function.
-- Designer rulings that clarify or override the original v0.3 document are labelled "Ruling" inline, so their origin is clear.
 - Several small, closely related topics may share one spec if the combined text stays under the word limit and loses no detail.
 
 ## Verifying changes

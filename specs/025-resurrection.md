@@ -8,7 +8,7 @@ A player attempts a resurrection by placing their Scientist on Prepare resurrect
 
 **Vitality** asks whether the body can live, and it is not rolled. It is a known total: the Vitality values of the six chosen parts (spec 024) plus the Vitality science the player holds (spec 023). **The placement is legal only if the total is at least the Vitality threshold, 10.** A body that can't reach the threshold can't be prepared, so a prepared body always lives.
 
-**Ruling:** there is no secret commitment. Preparing is public and binding, and every attempt is announced before any roll (spec 021). The six parts leave the hand at once and are laid out on the player's body slots, in slot order (`arm1`, `arm2`, `leg1`, `leg2`, `chest`, `head`), arms and legs in the order chosen. They can't be sold, discarded or changed afterwards. Science gained later can't lower Vitality, because every science effect is positive.
+There is no secret commitment. Preparing is public and binding, and every attempt is announced before any roll (spec 021). The six parts leave the hand at once and are laid out on the player's body slots, in slot order (`arm1`, `arm2`, `leg1`, `leg2`, `chest`, `head`), arms and legs in the order chosen. They can't be sold, discarded or changed afterwards. Science gained later can't lower Vitality, because every science effect is positive.
 
 ## Resolving: Humanity
 
@@ -18,7 +18,7 @@ Each attempt is one Humanity roll. **Humanity** asks whether the Creature has a 
 2. Score = the base die + the signed results of the other dice.
 3. The roll succeeds if the score is at least the Humanity threshold, 20.
 
-With no other dice, a natural 20 succeeds, so every attempt has a chance. Negative dice can make success impossible. Scores are not clamped. There are no automatic results on a natural 1 or 20. **Ruling:** the one player choice is Second Spark (spec 023): when its holder's roll fails, they may reroll any of its dice once, with `REROLL_DICE`, keeping the rest; the new score stands. Humanity science counts as held when the attempt resolves.
+With no other dice, a natural 20 succeeds, so every attempt has a chance. Negative dice can make success impossible. Scores are not clamped. There are no automatic results on a natural 1 or 20. The one player choice is Second Spark (spec 023): when its holder's roll fails, they may reroll any of its dice once, with `REROLL_DICE`, keeping the rest; the new score stands. Humanity science counts as held when the attempt resolves.
 
 Dice are rolled automatically in a fixed order: the base die first, then parts in slot order, then science in alphabetical order of type ID, one roll per card held. Every raw die roll is logged with its source, size and sign, together with the Vitality total and its sources, the threshold, the final score and the outcome.
 
@@ -33,16 +33,16 @@ The six parts are consumed and go to the discard pile (spec 024). Then:
 
 When a monster is created, a control chain begins with its creator and continues clockwise (to the left, in seat order) around the table, giving each player exactly one chance at that monster.
 
-**Ruling:** to try to subdue any monster, a player needs an Igor in the garrison this round (spec 022). This includes the creator, except that a creator holding Neural Conditioning (spec 023) needs no garrison for their own monster. A player who can't try is skipped automatically, adds no suspicion, and the skip is logged. There is no limit on how many monsters a player may try to subdue over a game. Every player who can try decides publicly, one at a time, with `SUBDUE_MONSTER` (spec 011):
+To try to subdue any monster, a player needs an Igor in the garrison this round (spec 022). This includes the creator, except that a creator holding Neural Conditioning (spec 023) needs no garrison for their own monster. A player who can't try is skipped automatically, adds no suspicion, and the skip is logged. There is no limit on how many monsters a player may try to subdue over a game. Every player who can try decides publicly, one at a time, with `SUBDUE_MONSTER` (spec 011):
 
 - **Try to subdue.** The player makes a control roll (below). If it fails, nothing else happens: no suspicion is added, and the chain moves to the next player. If it succeeds, the monster is destroyed: no Creature exists, nothing is recorded as a stable transition, and the subduer gains nothing. Then suspicion rises by 1, attributed to the subduing player; the monster is already destroyed, so if this forms the mob, the Inquisitor wins as usual. Otherwise the chain ends, and resolution continues with the next attempt.
 - **Decline.** The player does not try. Suspicion rises by 2, attributed to the declining player, and the chain moves to the next player. This applies to the creator as well.
 
-**Ruling: control rolls.** A control roll is a fair d20 plus the player's control science (spec 023): one fixed modifier or die per card, in alphabetical order of type ID. It succeeds if the score is 14 or more. Body parts never modify control. **Ruling:** with Steady Nerve (spec 023), when the roll fails its holder may reroll any of its dice once, with `REROLL_DICE`, keeping the rest and the modifiers; the new score stands. Every die, modifier, score and outcome is logged publicly.
+**Control rolls.** A control roll is a fair d20 plus the player's control science (spec 023): one fixed modifier or die per card, in alphabetical order of type ID. It succeeds if the score is 14 or more. Body parts never modify control. With Steady Nerve (spec 023), when the roll fails its holder may reroll any of its dice once, with `REROLL_DICE`, keeping the rest and the modifiers; the new score stands. Every die, modifier, score and outcome is logged publicly.
 
 If the chain gets back to the creator without anyone subduing the monster, it is unleashed, and the game ends immediately with an Unleasher victory or a collective defeat (spec 020). No later attempt is resolved.
 
-**Ruling:** the mob cannot stop a monster. If a decline raises suspicion to the mob threshold, the mob forms but the monster is unleashed at once. The game ends as an unleashing (terminal reason `unleashed`): the Unleasher wins if dealt, and the Inquisitor does not.
+The mob cannot stop a monster. If a decline raises suspicion to the mob threshold, the mob forms but the monster is unleashed at once. The game ends as an unleashing (terminal reason `unleashed`): the Unleasher wins if dealt, and the Inquisitor does not.
 
 ## Odds estimate
 

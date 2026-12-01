@@ -1,4 +1,4 @@
-# Monsters of Loving Grace — browser prototype (spec v0.3)
+# Monsters of Loving Grace — browser prototype
 
 A rules-testing prototype of a worker-placement / engine-building board game about
 resurrection, suspicion and secret ambition. It is played hot-seat by 3–6 people on
@@ -9,7 +9,7 @@ one device, and there is a headless rules engine for AI playtesting.
 - No build step, server, accounts, network or CDN. The site is plain HTML, CSS and ES modules with relative URLs.
 - The browser game, the tests and the simulator all run on the same engine (`src/engine/`).
 
-Behaviour is specified in [`specs/`](specs/000-specs.md), a set of short specs that replace the original v0.3 document and record the designer's rulings. Start with `specs/000-specs.md`.
+Behaviour is specified in [`specs/`](specs/000-specs.md), a set of short specs. Start with `specs/000-specs.md`.
 
 ---
 
@@ -30,47 +30,9 @@ Behaviour is specified in [`specs/`](specs/000-specs.md), a set of short specs t
 
 ---
 
-## Rules summary
+## Rules
 
-The in-game **Rules** button shows the same summary.
-
-- **Setup:** each player starts with 3 Francs, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (31 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
-- **Objectives:**
-  - *Prometheus*: be the only player whose Creature becomes stable in a round; win at dawn.
-  - *Visionary*: two or more Creatures become stable in the same round.
-  - *Inquisitor*: suspicion reaches the mob threshold of 10.
-  - *Unleasher*: any monster is unleashed.
-- **Catastrophes:** the mob (suspicion at the threshold) or an unleashed monster ends the game immediately. Only the matching antagonist wins, if that role was dealt; otherwise everyone loses. If the mob forms while a monster awaits subduing, the monster is unleashed instead.
-- **Round:** Day → Night → resolution of every prepared resurrection, in initiative order → Dawn (objective check; any stable Creature ends the game; otherwise whoever rested goes first, or initiative rotates).
-- **Workers:**
-  - The Scientist acts once by day and once by night.
-  - Everyone starts with one Igor. More cost a flat 4 (maximum 3 in all), can be hired by any worker and can act as soon as they're hired. Each Igor acts once per round in either phase. Igors may take every action except *Prepare resurrection*; only Igors may garrison.
-- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). No dice are rolled before resolution.
-- **Actions** (capacity "2/3" means 2 slots with 3–4 players, 3 with 5–6):
-
-  | Phase | Actions |
-  |---|---|
-  | Day | medicine (unlimited), research (any market card), specimens (draw 3 parts, keep 1), charity, hire, garrison (Igor only) |
-  | Night | prepare resurrection (Scientist only, unlimited), sell 2 parts (+1 suspicion), experiments (discard 2 parts, draw and keep 2 science cards, +1 suspicion), graves (draw 2 parts, +1 suspicion), transmute (discard 1 part, draw 1, no suspicion), rest (1: go first next round) |
-
-  Spec 022 has the details; every number is a configuration value meant for tuning (spec 016).
-- **Body parts:** one shuffled 60-card deck with a public discard pile that is reshuffled when the deck runs out. Each part may carry a fixed Vitality number and a Humanity die; the deck is biased towards negative values.
-- **Science:** permanent, and personal unless published: after research or experiments, the player may publish any of the new cards, which then apply to every player (`publishScience`, spec 023). Vitality cards (fixed +), Humanity cards (+dice) and control cards (fixed + or +dice) come in several copies; other cards (Medical Expertise, Public Lectures, Parish Benefactor, Neural Conditioning) are singletons. Every card held applies, duplicates included.
-- **Resurrection:**
-  - *Prepare* (Scientist, night): lay out a full set from your hand (two arms, two legs, a chest, a head) whose Vitality, with Vitality science, is at least 10. The parts are committed at once.
-  - At resolution, roll d20 plus every Humanity die from the parts and science: 20+ is a stable Creature, anything less a monster. The parts are discarded either way.
-  - A monster's control chain runs from its creator clockwise. Only players with an Igor in the garrison may try, the creator included (Neural Conditioning waives this for one's own monster). A try rolls d20 + control science and needs 14+: success destroys the monster and adds 1 suspicion; failure adds nothing and passes it on. Each player who could try but declines adds 2 suspicion. If nobody subdues it, it is unleashed.
-- **Suspicion** comes only from graves, sell and experiments (+1 each), subdued monsters (+1) and monsters let pass (+2 per decline). Charity (−2, plus 1 with Parish Benefactor) and research with Public Lectures (−1) lower it; transmutation leaves it alone.
-
-### Designer rulings (clarifications to spec v0.3)
-
-These rulings resolve ambiguities in the spec and are implemented in the engine:
-
-1. **Resurrection is prepared, not secretly committed.** Placing your Scientist on *Prepare resurrection* is public and binding, and commits the six chosen parts.
-2. **Vitality is a known total**, checked when preparing; only Humanity is rolled.
-3. **Every card held applies**, duplicates included, and so does every published card, for every player.
-4. **A stable Creature ends the game.** At the dawn of any round in which a Creature becomes stable, the game ends. If exactly one became stable and its owner is a Prometheus, that player wins. If two or more became stable, the Visionary wins if dealt. Otherwise everyone loses. Two Prometheus players stabilizing in the same round both lose. There are no Creature workers.
-5. **Subduing needs a garrison**, the creator's own monster included, unless the creator holds Neural Conditioning; a subduer gains nothing.
+The rules are in the [rulebook](assets/rulebook.md), which the in-game **Rules** button also shows. The gameplay specs (`specs/02x`) are the authoritative version.
 
 ---
 

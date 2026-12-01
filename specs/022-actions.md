@@ -5,7 +5,7 @@ Each action space has a phase, a capacity, a worker permission and an effect. An
 ## Design principle: day is steady, night is risky
 
 - **Day actions** generally cost Francs and never raise suspicion. They have a medium expected value with low variance: the player chooses what they get, from cards they can see or a few they draw.
-- **Night actions** are generally free but raise suspicion by exactly 1. They have a slightly higher expected value and a much higher variance: the player takes what the decks give them, sight unseen. **Ruling:** transmutation, a low-value night action, is the exception: it leaves suspicion alone. **Ruling:** the spaces unlocked by science are exceptions too: they leave suspicion alone. With any suspicion they let the Inquisitor raise it privately and uncontested, and simulations had it win most games in which the card appeared.
+- **Night actions** are generally free but raise suspicion by exactly 1. They have a slightly higher expected value and a much higher variance: the player takes what the decks give them, sight unseen. Transmutation, a low-value night action, is the exception: it leaves suspicion alone. The spaces unlocked by science are exceptions too: they leave suspicion alone. With any suspicion they let the Inquisitor raise it privately and uncontested, and simulations had it win most games in which the card appeared.
 
 Night mirrors day: rob graves mirrors buy specimens (random parts versus a chosen one), sell mirrors medicine (Francs), and experiment mirrors research (science cards). A night action that costs parts gives more to compensate. Sweeps (spec 016) should keep an Igor's night work worth about as much as its day work.
 
@@ -21,7 +21,7 @@ Scientists and Igors may take every action, with three exceptions: **Garrison th
 
 ## Unlocked spaces
 
-Some spaces are unlocked by science (spec 023): only a player to whom a card unlocking the space applies, held or published, may place a worker there. At a table its printed tile, marked with a padlock, is set aside at setup and joins the board when a card unlocking it is first gained; the browser shows it from the start. **Ruling:** an unlocked space has a single slot, so its holder can use it with only one worker a night.
+Some spaces are unlocked by science (spec 023): only a player to whom a card unlocking the space applies, held or published, may place a worker there. At a table its printed tile, marked with a padlock, is set aside at setup and joins the board when a card unlocking it is first gained; the browser shows it from the start. An unlocked space has a single slot, so its holder can use it with only one worker a night.
 
 ## Day actions
 
@@ -65,7 +65,7 @@ A night action that raises suspicion has a configured `suspicion` amount, a non-
 
 **Transmutation.** The player discards 1 part from their hand, then draws 1 into it (spec 024). Discard comes first, so a reshuffle may return that part. It needs 1 part in hand.
 
-**Hire.** **Ruling:** a hired Igor can act at once, by day or that night, and may itself hire.
+**Hire.** A hired Igor can act at once, by day or that night, and may itself hire.
 
 **Letters.** The player names the target publicly, then sees their objective card alone. A player who has seen every other player's objective can't use the space. The unseen card is never shown.
 
