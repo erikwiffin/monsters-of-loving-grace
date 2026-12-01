@@ -13,6 +13,7 @@ export function componentsSection(ctx) {
   const ds = decks(W, P);
   const allCards = new Set([...ds.values()].flat().map((c) => c.piece));
   const counter = counterDefine(ctx.model, allCards);
+  ctx.say.counter = counter;
 
   for (const [region, cards] of ds) {
     const name = placeName(region);

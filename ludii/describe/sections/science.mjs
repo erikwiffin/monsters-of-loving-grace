@@ -42,6 +42,12 @@ const contains = (root, x) => {
   return found;
 };
 
+// "you are garrisoned" becomes "you are not garrisoned".
+function negate(t) {
+  if (/^you (are|can|have) /.test(t)) return t.replace(/^you (are|can|have) /, (m, v) => `you ${v === 'have' ? "don't have" : `${v} not`} `);
+  return `not ${t}`;
+}
+
 export function scienceEffects(ctx, card, counter) {
   const { model, W } = ctx;
   const out = [];
@@ -118,14 +124,15 @@ function guarded(ctx, s, node) {
     const then = positional(iff)[1];
     // (if (> D 0) (add ... count:D)) only avoids adding nothing.
     if (contains(then, node) || show(then).includes(show(node))) return null;
-    return `${when ? `when ${when}, ` : ''}${say.effect(then)}${at ? ` (${at})` : ''}`;
+    return `${when ? `when ${when}, ` : 'also '}${say.effect(then, { stepNames: true })}${at ? ` (${at})` : ''}`;
   }
   if (actionName(label(s, ctx.model))) return `lets you use ${actionName(label(s, ctx.model))}`;
   // One branch of an (or): the card opens another way to the same thing.
   const or = [...s.path].reverse().find((x) => isCall(x, 'or'));
   if (or) {
-    const rest = items(or).filter((x) => !contains(x, node)).map((x) => say.cond(x));
-    return `${lower(s.within)} even if not ${list(rest, 'or')}${when ? `, when ${when}` : ''}`;
+    const rest = items(or).filter((x) => !contains(x, node)).map((x) => negate(say.cond(x)));
+    const what = say.cond({ t: 'list', items: [{ t: 'str', v: s.within }] });
+    return `${what} even if ${list(rest, 'and')}${when ? `, when ${when}` : ''}`;
   }
   return `${lower(s.within)}${when ? ` when ${when}` : ''}`;
 }
