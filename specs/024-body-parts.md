@@ -59,7 +59,7 @@ At setup, one part instance is made for every copy and the deck is shuffled. Its
 
 ## Acquiring parts
 
-- **Buy specimens** (day): draw 3, keep one, and discard the other two (spec 022).
+- **Buy specimens** (day): draw 3 (4 with Resurrectionist Contacts), keep one, and discard the rest (spec 022).
 - **Rob graves** (night): draw 2 into the hand (spec 022).
 - **Transmutation** (night): discard 1 chosen part, then draw 1 into the hand (spec 022).
 
@@ -70,5 +70,5 @@ Every spent part goes to the discard pile:
 - selling discards 2 parts from the hand (spec 022);
 - an experiment discards 2 parts from the hand (spec 022);
 - transmutation discards 1 part from the hand before its draw (spec 022);
-- the two specimens not kept;
+- the specimens not kept;
 - every resurrection consumes its six parts, whatever the outcome, including a monster that is subdued or unleashed (spec 025).

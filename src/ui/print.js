@@ -67,8 +67,8 @@ function controls(pages) {
 function pagesHtml(pages) {
   if (!pages.length) return '<p class="pp-empty">Nothing selected to print.</p>';
   return pages.map((p) => (p.layout === 'flow'
-    ? `<div class="pp-page pp-flow">${p.items.join('')}</div>`
-    : `<div class="pp-page pp-L-${p.layout}"><div class="pp-grid">${p.items.join('')}</div></div>`)).join('');
+    ? `<div class="pp-page pp-flow">${p.blocks[0].items.join('')}</div>`
+    : `<div class="pp-page">${p.blocks.map((b) => `<div class="pp-grid pp-L-${b.layout}">${b.items.join('')}</div>`).join('')}</div>`)).join('');
 }
 
 function render() {

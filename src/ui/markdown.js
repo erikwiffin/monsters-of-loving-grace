@@ -1,10 +1,14 @@
 // A small Markdown renderer for the rulebook (spec 032). Pure, no DOM.
 // Supports headings, paragraphs, nested ordered and unordered lists, tables,
 // block quotes, rules, code, bold, italic, links and images. HTML in the
-// source is escaped, and HTML comments are dropped. Relative image paths
+// source is escaped, and HTML comments are dropped, except that a line holding
+// only <!-- page-break --> becomes PAGE_BREAK, where print starts a new page. Relative image paths
 // resolve against `base`, the Markdown file's folder.
 
 import { esc } from './format.js';
+
+export const PAGE_BREAK = '<div class="page-break"></div>';
+const PAGE_BREAK_TOKEN = '\u0000page-break\u0000';
 
 const SAFE_URL = /^(https?:|#|\.{0,2}\/|[\w-]+\.)/;
 
@@ -46,12 +50,13 @@ function renderList(lines, inl) {
 
 export function renderMarkdown(src, { base = '' } = {}) {
   const inl = (t) => inline(t, base);
-  const lines = String(src).replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = String(src).replace(/^[ \t]*<!--\s*page-break\s*-->[ \t]*$/gm, PAGE_BREAK_TOKEN).replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) { i++; continue; }
+    if (line === PAGE_BREAK_TOKEN) { out.push(PAGE_BREAK); i++; continue; }
     let m;
     if ((m = line.match(/^(#{1,6})\s+(.*?)\s*#*$/))) {
       const level = m[1].length;

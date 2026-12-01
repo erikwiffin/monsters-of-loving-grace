@@ -27,18 +27,19 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
   width: 190mm; box-sizing: border-box; background: #fff; color: #1e1e1e;
   font: 9.5pt/1.3 Georgia, "Times New Roman", serif; box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
 }
-.pp-page:not(.pp-flow) { height: 264mm; overflow: hidden; }
+.pp-page:not(.pp-flow) { height: 264mm; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
 .pp-page h2, .pp-page h3, .pp-page h4 { font-family: var(--hand); color: #1e1e1e; margin: 0 0 .25em; }
-.pp-grid { display: grid; justify-content: center; align-content: start; height: 100%; }
-.pp-L-sheet .pp-grid { grid-template-columns: 190mm; grid-template-rows: 264mm; }
-/* actions: day tiles fill the left column, night tiles the right, each from the top */
-.pp-L-actions .pp-grid { grid-template-columns: repeat(2, 95mm); grid-auto-rows: 44mm; grid-auto-flow: row dense; }
-.pp-L-actions .pp-grid > .pp-day { grid-column: 1; }
-.pp-L-actions .pp-grid > .pp-night { grid-column: 2; }
-.pp-L-card .pp-grid { grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; }
-.pp-L-part .pp-grid { grid-template-columns: repeat(6, 30mm); grid-auto-rows: 42mm; }
-.pp-L-worker .pp-grid { grid-template-columns: repeat(4, 40mm); grid-auto-rows: 40mm; }
-.pp-L-token .pp-grid { grid-template-columns: repeat(7, 26mm); grid-auto-rows: 26mm; }
+/* One grid per block; blocks of different layouts stack down the page. */
+.pp-grid { display: grid; justify-content: center; align-content: start; flex: none; }
+.pp-L-sheet { grid-template-columns: 190mm; grid-auto-rows: 264mm; }
+.pp-L-half { grid-template-columns: 190mm; grid-auto-rows: 132mm; }
+/* actions: each tile in its component's column, each column from the top */
+.pp-L-actions { grid-template-columns: repeat(2, 95mm); grid-auto-rows: 37mm; grid-auto-flow: row dense; }
+.pp-L-actions > .pp-col-0 { grid-column: 1; }
+.pp-L-actions > .pp-col-1 { grid-column: 2; }
+.pp-L-card { grid-template-columns: repeat(3, 63mm); grid-auto-rows: 88mm; }
+.pp-L-part { grid-template-columns: repeat(6, 30mm); grid-auto-rows: 42mm; }
+.pp-L-worker { grid-template-columns: repeat(5, 40mm); grid-auto-rows: 38mm; }
 .pp-grid > * { box-sizing: border-box; overflow: hidden; outline: .3mm dashed #999; outline-offset: -.15mm; }
 .pp-small { font-size: 8pt; color: #444; }
 .pp-brand { font-family: var(--hand); font-weight: 700; }
@@ -65,38 +66,55 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-cardslot { border: .5mm dashed #555; border-radius: 3mm; padding: 3mm; display: flex; flex-direction: column; gap: 2mm; text-align: center; justify-content: center; }
 .pp-cardslot b { font: 700 12pt var(--hand); }
 .pp-deck { background: #f1f3f5; }
-.pp-player { --seat: #1e1e1e; gap: 3mm; }
-.pp-player h2 span:last-child { color: var(--seat); }
-.pp-player h4 { font-size: 10pt; margin: 1.5mm 0 .5mm; }
-.pp-player-top { display: grid; grid-template-columns: 101mm 1fr; gap: 6mm; align-items: start; }
-.pp-body { display: grid; grid-template-columns: repeat(3, 32mm); grid-auto-rows: 44mm; gap: 1.5mm;
-  grid-template-areas: ". head ." "arm1 chest arm2" "leg1 . leg2"; }
-.pp-bodyslot { border: .5mm solid var(--seat); border-radius: 2mm; display: flex; align-items: center; justify-content: center; }
-.pp-bodyslot b { font: 700 11pt var(--hand); color: #999; }
+.pp-player { --seat: #1e1e1e; padding: 3.5mm 5mm; gap: 2mm; }
+.pp-player h2 { font-size: 13pt; padding-bottom: 1mm; align-items: center; }
+.pp-player h2 span:last-child { display: flex; align-items: center; gap: 1.5mm; }
+.pp-player h2 .pp-mark { width: 5mm; height: 5mm; fill: var(--seat); stroke: #1e1e1e; stroke-width: 1; }
+.pp-player h4 { font-size: 9.5pt; margin: 1.2mm 0 .3mm; }
+.pp-player h4:first-child { margin-top: 0; }
+.pp-player-top { display: grid; grid-template-columns: 99mm 1fr; gap: 4mm; align-items: start; }
+/* The slots form a body: head over chest, arms hanging from the shoulders,
+   legs below. Each slot holds a 30 x 42 mm body-part card. */
+.pp-body { position: relative; width: 99mm; height: 112mm; }
+.pp-bodyslot { position: absolute; box-sizing: border-box; width: 32mm; height: 44mm; border: .5mm solid var(--seat); border-radius: 2mm; display: flex; align-items: center; justify-content: center; }
+.pp-at-head { left: 33.5mm; top: 0; }
+.pp-at-chest { left: 33.5mm; top: 45.5mm; }
+.pp-at-arm1 { left: 0; top: 22mm; }
+.pp-at-arm2 { right: 0; top: 22mm; }
+.pp-at-leg1 { left: 0; top: 68mm; }
+.pp-at-leg2 { right: 0; top: 68mm; }
+.pp-bodyslot b { font: 700 11pt var(--hand); color: #666; }
+.pp-aid { font-size: 8pt; line-height: 1.25; }
+.pp-aid p { margin: 0; }
+.pp-aid ol { margin: 0 0 .8mm; padding-left: 4mm; }
 
 /* action tiles */
-.pp-grid > .pp-tile { padding: 2.5mm 3mm; display: flex; gap: 3mm; }
-.pp-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1mm; }
-.pp-tile-head { display: flex; justify-content: space-between; gap: 2mm; font: 700 6.5pt system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+/* No background fills on tiles or cards: they waste ink. */
+.pp-grid > .pp-tile { padding: 2.5mm 3mm; display: flex; flex-direction: column; gap: 1mm; }
+.pp-tile-head { display: flex; justify-content: space-between; align-items: center; gap: 2mm; min-height: 5mm; font: 700 6.5pt system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+.pp-tile-tags { display: flex; align-items: center; gap: 2mm; }
+.pp-tile-tags b { font: 700 11pt var(--hand); color: #1e1e1e; letter-spacing: 0; text-transform: none; }
 .pp-tile h3 { font-size: 12.5pt; margin: 0; }
 .pp-tile p { margin: 0; font-size: 8.5pt; line-height: 1.25; }
 .pp-tile .pp-small { font-size: 7.5pt; }
-.pp-grid > .pp-night { background: linear-gradient(90deg, #e7eaf3, #fff 40mm); }
-.pp-grid > .pp-day { background: linear-gradient(90deg, #fff4d6, #fff 40mm); }
-.pp-slots { flex: none; width: 12mm; display: flex; flex-direction: column; gap: 1.2mm; justify-content: center; }
-.pp-slot { width: 11.5mm; height: 11.5mm; box-sizing: border-box; border: .5mm solid #1e1e1e; border-radius: 50%; display: grid; place-content: center; text-align: center; background: #fff; }
+/* worker slots along the bottom of the tile */
+.pp-tile .pp-slots { margin-top: auto; display: flex; gap: 2mm; align-self: flex-start; }
+.pp-slot { width: 9.5mm; height: 9.5mm; box-sizing: border-box; border: .5mm solid #1e1e1e; border-radius: 50%; display: grid; place-content: center; text-align: center; }
 .pp-slot-more { border-style: dashed; }
 .pp-slot small { font: 6.5pt system-ui, sans-serif; color: #555; }
-.pp-unlimited { width: 12mm; box-sizing: border-box; border: .5mm dashed #1e1e1e; border-radius: 2mm; padding: 2mm 0; font: 700 8pt var(--hand); text-align: center; writing-mode: vertical-rl; align-items: center; background: #fff; }
-
-/* player aid */
-.pp-aid-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; font-size: 8.5pt; }
-.pp-aid-cols ol, .pp-aid-cols ul { margin: 0 0 1mm; padding-left: 4mm; }
-.pp-aid-cols p { margin: 0 0 1mm; }
-.pp-dice { border-collapse: collapse; width: 100%; margin-bottom: 1.5mm; font-size: 8pt; }
-.pp-dice caption { text-align: left; font-weight: 700; }
-.pp-dice td { border-bottom: .2mm solid #ccc; padding: .3mm 1mm; }
-.pp-dice td:first-child { width: 12mm; font-weight: 700; }
+.pp-unlimited { box-sizing: border-box; height: 9.5mm; padding: 0 4mm; border: .5mm dashed #1e1e1e; border-radius: 4.75mm; font: 700 9pt var(--hand); align-items: center; }
+/* a worker's icon behind a "no" sign: that worker may not take the space */
+.pp-no { position: relative; width: 8mm; height: 8mm; flex: none; }
+.pp-no > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* the icons are drawn white: inverted and lightened, a grey figure under the sign */
+.pp-no > svg:first-child { filter: invert(1) opacity(.45); transform: scale(.78); }
+.pp-no-sign { fill: none; stroke: #1e1e1e; stroke-width: 1.6; }
+/* a padlock: the space is set aside at the start, until science unlocks it */
+.pp-locked { display: flex; flex: none; }
+.pp-lock { width: 6mm; height: 6mm; }
+/* the phase: a large sun or moon before the word */
+.pp-tile-where { display: flex; align-items: center; gap: 1.2mm; }
+.pp-phase-icon { font-size: 14pt; line-height: 1; color: #1e1e1e; }
 
 /* cards */
 .pp-grid > .pp-card { padding: 4mm; display: flex; flex-direction: column; gap: 2mm; }
@@ -104,43 +122,39 @@ body.print-view { background: #8a8a8a; color: #1e1e1e; }
 .pp-card p { margin: 0; }
 .pp-summary { font-style: italic; }
 .pp-foot { margin-top: auto; font-size: 7pt; color: #777; text-align: center; }
-.pp-objective { background: linear-gradient(#f3e8ff, #fff 30mm); }
-.pp-research { background: linear-gradient(#e7f5ff, #fff 30mm); }
 
 /* mini cards: parts and workers */
 .pp-grid > .pp-part { padding: 2mm; display: flex; flex-direction: column; gap: 1mm; }
 .pp-part .pp-kind { font-size: 6pt; }
 .pp-part h4 { font-size: 9pt; line-height: 1.1; margin: 0; }
 .pp-part p { margin: 0; font-size: 8.5pt; font-weight: 700; }
-.pp-part-arm { background: linear-gradient(#ebfbee, #fff 14mm); }
-.pp-part-leg { background: linear-gradient(#fff4e6, #fff 14mm); }
-.pp-part-chest { background: linear-gradient(#ffe3e3, #fff 14mm); }
-.pp-part-head { background: linear-gradient(#e5dbff, #fff 14mm); }
-.pp-grid > .pp-worker { background: var(--seat); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2mm; }
-.pp-worker svg { width: 24mm; height: 24mm; }
+.pp-grid > .pp-worker { position: relative; background: var(--seat); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2mm; }
+.pp-worker svg { width: 22mm; height: 22mm; }
+/* the seat's shape, large in the corner, so seats differ in black and white too */
+.pp-worker .pp-mark { position: absolute; top: 2mm; left: 2mm; width: 8mm; height: 8mm; fill: #fff; stroke: #1e1e1e; stroke-width: .8; }
 .pp-worker .pp-outline { stroke: var(--seat); }
 .pp-worker b { font: 700 11pt/1.1 var(--hand); }
-.pp-worker small { font-size: 7pt; opacity: .9; }
+.pp-worker small { font: 700 8pt system-ui, sans-serif; }
 
-/* round tokens */
-.pp-grid > .pp-token { outline: none; border: .3mm dashed #999; border-radius: 50%; display: grid; place-content: center; text-align: center; line-height: 1.1; }
-.pp-token b { font: 700 13pt var(--hand); }
-.pp-token small { font-size: 6pt; }
-.pp-marker { background: #e9ecef; }
-.pp-grid > .pp-seat { background: var(--seat); color: #fff; }
-
-/* the rulebook */
-.pp-flow { padding: 12mm 14mm; font-size: 10.5pt; line-height: 1.45; }
-.pp-rulebook h1 { font: 700 24pt var(--hand); margin: 0 0 4mm; }
-.pp-rulebook h2 { font-size: 16pt; margin-top: 7mm; border-bottom: .4mm solid #1e1e1e; break-after: avoid; }
-.pp-rulebook h3 { font-size: 12.5pt; margin-top: 4mm; break-after: avoid; }
-.pp-rulebook table { border-collapse: collapse; margin: 2mm 0; break-inside: avoid; }
-.pp-rulebook th, .pp-rulebook td { border: .25mm solid #999; padding: 1mm 2mm; vertical-align: top; }
-.pp-rulebook th { background: #f1f3f5; }
-.pp-rulebook blockquote { margin: 2mm 0; padding: 1mm 4mm; border-left: 1mm solid #ffd43b; background: #fff9db; }
-.pp-rulebook code { font-size: 9pt; }
-.pp-rulebook li { margin: .5mm 0; }
-.pp-rulebook p > img:only-child { display: block; width: 55mm; height: auto; margin: 0 auto 4mm; }
+/* the rulebook: two columns to save paper */
+.pp-flow { padding: 2mm 3mm; font-size: 9pt; line-height: 1.28; }
+.pp-rulebook { columns: 2; column-gap: 7mm; column-rule: .2mm solid #bbb; }
+/* a page break in the rulebook ends one two-column block and starts the next on a new page */
+.pp-rulebook + .pp-rulebook { break-before: page; }
+.pp-rulebook p { margin: 0 0 1.3mm; }
+.pp-rulebook ul, .pp-rulebook ol { margin: 0 0 1.3mm; padding-left: 4.5mm; }
+.pp-rulebook h1 { column-span: all; font: 700 22pt var(--hand); text-align: center; margin: 0 0 3mm; }
+.pp-rulebook h2 { font-size: 14pt; margin: 3mm 0 1.2mm; border-bottom: .4mm solid #1e1e1e; break-after: avoid; }
+.pp-rulebook h3 { font-size: 11pt; margin: 2.5mm 0 .8mm; break-after: avoid; }
+.pp-rulebook table { break-inside: avoid; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; line-height: 1.2; width: 100%; }
+.pp-rulebook th, .pp-rulebook td { border: .25mm solid #888; padding: .5mm 1.2mm; vertical-align: top; }
+.pp-rulebook tr { break-inside: avoid; }
+.pp-rulebook th { background: #e9ecef; }
+.pp-rulebook blockquote { margin: 1.5mm 0; padding: 1mm 3mm; border-left: 1mm solid #1e1e1e; background: #f1f3f5; }
+.pp-rulebook code { font-size: 8pt; }
+.pp-rulebook li { margin: .3mm 0; }
+.pp-rulebook p:has(> img:only-child) { column-span: all; margin: 0; }
+.pp-rulebook p > img:only-child { display: block; width: 32mm; height: auto; margin: 0 auto 2mm; }
 .pp-error { color: #c92a2a; }
 
 @media (max-width: 760px) {

@@ -34,7 +34,7 @@ Behaviour is specified in [`specs/`](specs/000-specs.md), a set of short specs t
 
 The in-game **Rules** button shows the same summary.
 
-- **Setup:** each player starts with 3 money, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (31 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
+- **Setup:** each player starts with 3 Francs, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (31 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
 - **Objectives:**
   - *Prometheus*: be the only player whose Creature becomes stable in a round; win at dawn.
   - *Visionary*: two or more Creatures become stable in the same round.
@@ -45,7 +45,7 @@ The in-game **Rules** button shows the same summary.
 - **Workers:**
   - The Scientist acts once by day and once by night.
   - Everyone starts with one Igor. More cost a flat 4 (maximum 3 in all), can be hired by any worker and can act as soon as they're hired. Each Igor acts once per round in either phase. Igors may take every action except *Prepare resurrection*; only Igors may garrison.
-- **Day and night:** day actions generally cost money and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). No dice are rolled before resolution.
+- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). No dice are rolled before resolution.
 - **Actions** (capacity "2/3" means 2 slots with 3–4 players, 3 with 5–6):
 
   | Phase | Actions |
@@ -160,12 +160,14 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 | `PASS_TURN` | — (gives up all remaining placements this day/night) |
 | `PICK_PART` | `partId` — after buying specimens, the drawn part to keep; the only legal command until made |
 | `PUBLISH_SCIENCE` | `cardIds` — after research or experiments, the new cards to publish (none to all); the only legal command until made |
+| `REROLL_DICE` | `dice: [0, 2]` — die indices (possibly none) of a failed roll to reroll once, with Second Spark or Steady Nerve; the only legal command until made |
 | `SUBDUE_MONSTER` | `subdue: boolean` — only for the player currently deciding in a monster's control chain |
 | `PLACE_MEEPLE` | `workerId`, `actionId`, `choices` (below) |
 
 | `actionId` | `choices` |
 |---|---|
-| `medicine`, `hire`, `charity`, `garrison`, `graves`, `specimens`, `rest` | `{}` (or omitted) |
+| `medicine`, `hire`, `charity`, `garrison`, `graves`, `specimens`, `sacrifice`, `rest` | `{}` (or omitted) |
+| `letters` | `{ targetPlayerId: 'p3' }`: another player whose objective you have not seen (only with Purloined Letters) |
 | `research` | `{ researchCardId: 'card-17' }`: any market card |
 | `prepare` | `{ partIds: [...] }`: six parts from your hand, a full set whose Vitality meets the threshold |
 | `sell` | `{ partIds: ['part-3', 'part-9'] }`: exactly the configured number of parts from your hand |
@@ -174,7 +176,7 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 
 - **Worker IDs:**
   - Scientists are `scientist-p1`.
-  - Igors are `igor-p1-1`, `igor-p1-2` and so on.
+  - Igors are `igor-p1-1`, `igor-p1-2` and so on. A sacrificed Igor's ID is never reused.
 - **Choice constraints** returned by `getLegalCommands` take these forms:
   - `{ type: 'enum', values }`
   - `{ type: 'subset', min, max, values, perPartType?, minVitality?, vitalityBonus? }`
@@ -200,7 +202,16 @@ node bin/simulate.mjs --games 50 --players 4 --policy heuristic,random,random,he
 
 # balance experiment with config overrides, one JSON line per game
 node bin/simulate.mjs --games 500 --config overrides.json --jsonl --max-rounds 100
+
+# make a rare card show up: deal it into every starting market, or to one seat per game
+node bin/simulate.mjs --games 200 --feature neurology
+node bin/simulate.mjs --games 200 --grant neurology
+
+# is a card overpowered? baseline, featured and granted batches on the same seeds
+node bin/card-check.mjs --card neurology --games 600
 ```
+
+A single-copy science card shows up in few games, so a plain batch says little about it. The configuration hooks `featuredScience` (science types dealt into the starting market) and `grantedScience` (`{ "p1": ["type"] }`, dealt at setup) make sure it shows up; both are empty by default and never used in real games. Objectives are dealt before the science deck, so a game with a hook has the same objectives as the same seed without it. `card-check` compares the grantee's win rate, overall and by objective, with the same seat's win rate in the default game, and reports the standard error of the difference: the baseline is the game without the card, so the featured batch also shows what the card does to every role.
 
 Each game result records:
 
@@ -223,7 +234,7 @@ Policies: `random`, `heuristic`, and the heuristic's `cautious` and `bold` style
 Every result also has an `uptake` record, aggregated as `uptake`:
 - each science type: how often it was acquired (by research or experiment) and applied in rolls, with the win rate of the players who held it (a correlation, not a cause);
 - how often each part variant went into an attempted body;
-- suspicion lowered by Public Lectures, and money from Medical Expertise;
+- suspicion lowered by Public Lectures, and Francs from Medical Expertise;
 - the share of Igor-rounds and Scientist phases left idle, by objective and policy;
 - `rarelyUsed`: science and actions the bots barely touched. A new card here is weak or not understood by the AI; fix that before reading its balance numbers.
 
@@ -283,7 +294,7 @@ node bin/llm-playtest.mjs --objective visionary --players 5
 - **Effect values** (`src/sim/effect-values.js`): every policy values science from one two-layer table. Layer 1 (`EFFECT_IMPACT`) says what each effect kind does in a few game quantities (Vitality and Humanity points, control points, money, suspicion kept off the table, subduing one's own monster); it is the same for every role. Layer 2 prices each quantity per role, for itself (`QUANTITY_PRICE`) and in a rival's hands (`RIVAL_PRICE`). A new card that uses existing effect kinds needs no code. A new effect kind needs one layer-1 entry, and a new quantity only for a genuinely new kind of benefit, priced once per role.
 - **Body planning** (`src/sim/body-plan.js`): both AI policies plan the best full set a hand can make for their objective (Vitality first, then Humanity), with exact Humanity odds, and value a part by how much it improves that plan.
 - **Occasional tools**, too slow or too uncertain for routine use: tuning, best response and the LLM playtest.
-- **Tuning and best response** (`src/sim/tune.js`): the heuristic's numbers are `DEFAULT_WEIGHTS` in `src/sim/policies.js`, with per-role defaults in `OBJECTIVE_WEIGHTS` overridable with the `weights` option. `bin/tune.mjs` searches them for one objective with the cross-entropy method, as a best response to standard opponents, and saves them under `experiments/tuned/`. `bin/best-response.mjs` puts one seat of each role on its best known policy against a standard field: a large gap over the standard heuristic means that role's balance numbers measure AI skill as much as rules.
+- **Tuning and best response** (`src/sim/tune.js`): the heuristic's numbers are `DEFAULT_WEIGHTS` in `src/sim/policies.js`, with per-role defaults in `OBJECTIVE_WEIGHTS` and per-player-count ones in `PLAYER_COUNT_WEIGHTS` (`objectiveWeights(objective, playerCount)` combines them), all overridable with the `weights` option. `bin/tune.mjs` searches them for one objective with the cross-entropy method, as a best response to standard opponents, and saves them under `experiments/tuned/`. `bin/best-response.mjs` puts one seat of each role on its best known policy against a standard field: a large gap over the standard heuristic means that role's balance numbers measure AI skill as much as rules.
 - **LLM playtest** (`src/sim/llm-policy.js`): Claude (`claude-opus-5-5`, low effort, with server-side refusal fallbacks) plays one seat from `assets/rulebook.md`, one API call per decision, and writes a transcript of its moves and reasons and its feedback on unclear rules and unused content to `playtests/`. It needs `npm install @anthropic-ai/sdk` and credentials. Use it for qualitative checks of new content, not for statistics.
 - **Statistics** (`src/sim/stats.js`): Wilson intervals, two-proportion tests and `gamesForHalfWidth`. At a 50% rate, 100 games give about ±10 points and 500 about ±4.4.
 

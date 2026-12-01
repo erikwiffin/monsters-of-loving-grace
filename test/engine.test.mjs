@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import {
   createGame, dispatch, getLegalCommands, enumerateLegalCommands, getPlayerView, getPublicView,
   serialize, deserialize, replay, getReplayRecord, scienceCount, estimateResurrection, estimateControl,
-  bestVitality, vitalityBonus, canSubdue,
+  bestVitality, vitalityBonus, canSubdue, DEFAULT_CONFIG,
 } from '../src/engine/index.js';
 import { heuristicPolicy } from '../src/sim/policies.js';
 import { runGame, runBatch, aggregate } from '../src/sim/runner.js';
@@ -15,6 +15,8 @@ const ok = (state, cmd) => {
   return r.state;
 };
 const sci = (pid) => `scientist-${pid}`;
+// Cards in the default science deck (spec 023).
+const SCIENCE_DECK = Object.values(DEFAULT_CONFIG.science).reduce((a, d) => a + d.copies, 0);
 const passAllUntil = (s, pred) => {
   let guard = 0;
   while (!pred(s)) {
@@ -72,7 +74,7 @@ test('setup: money, empty hands, shuffled decks and N+1 objectives', () => {
       assert.ok(Object.values(p.body).every((x) => x === null));
     }
     assert.equal(s.market.length, 4);
-    assert.equal(s.deck.length, 31 - 4, '31 science cards, minus the market');
+    assert.equal(s.deck.length, SCIENCE_DECK - 4, 'the science deck, minus the market');
     assert.equal(s.partsDeck.length, 60);
     assert.deepEqual(s.partsDiscard, []);
     assert.equal(s.suspicion, 0);
@@ -200,11 +202,11 @@ test('everyone starts with an Igor; hired Igors act at once; an Igor acts once p
   assert.ok(legal.some((c) => c.workerId === sci(pid)), 'Scientist refreshes for night');
 });
 
-test('Igors may take every action except prepare; only Igors garrison; three Igors at most', () => {
+test('Igors may take every action except prepare; only Igors garrison or sacrifice; three Igors at most', () => {
   const cfg = createGame({}, 'perms').config.actions;
   for (const [id, a] of Object.entries(cfg)) {
     assert.equal(a.igor, id !== 'prepare', id);
-    assert.equal(a.scientist !== false, id !== 'garrison', id);
+    assert.equal(a.scientist !== false, !['garrison', 'sacrifice'].includes(id), id);
   }
   let s = createGame({ playerCount: 3, startingMoney: 30 }, 'max-igors');
   const pid = s.activePlayerId;
@@ -305,7 +307,7 @@ test('experiment: discard 2 parts, draw 2 science cards from the deck and keep b
   assert.deepEqual(player(s, pid).science.map((c) => c.id).sort(), top.map((c) => c.id).sort());
   assert.deepEqual(player(s, pid).hand, []);
   assert.equal(s.partsDiscard.length, 2);
-  assert.equal(s.deck.length, 27 - 2);
+  assert.equal(s.deck.length, SCIENCE_DECK - 4 - 2);
   assert.equal(s.suspicion, 1);
   assert.equal(s.pendingPick, null, 'nothing to pick: every card is kept');
   // Duplicates are kept too.
@@ -505,6 +507,25 @@ test('rest: the resting player goes first next round; otherwise first player rot
   const before = s.firstPlayerIndex;
   s = passAllUntil(s, (x) => x.round === 3);
   assert.equal(s.firstPlayerIndex, (before + 1) % 3, 'nobody rested: rotate one seat');
+});
+
+test('a player whose turn comes with no legal placement passes automatically and gets no further turn that phase', () => {
+  let s = createGame({ playerCount: 3, startingMoney: 0, actions: { medicine: { capacity: 1 } } }, 'autopass');
+  const a = s.activePlayerId;
+  const others = s.players.filter((p) => p.id !== a).map((p) => p.id);
+  // The others' Igors are spent and they have no Francs: once medicine is full, nothing is legal for them.
+  for (const pid of others) s.workers[`igor-${pid}-1`].usedThisRound = true;
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: a, workerId: sci(a), actionId: 'medicine' });
+  assert.equal(s.activePlayerId, a, 'the others are passed over');
+  for (const pid of others) {
+    assert.equal(player(s, pid).passed, true);
+    assert.ok(s.events.some((e) => e.type === 'TURN_PASSED' && e.playerId === pid && e.automatic && e.phase === 'day'), 'the automatic pass is logged');
+  }
+  // A placement opening up later does not bring them back this phase.
+  player(s, others[0]).money = 10;
+  s = ok(s, { type: 'PASS_TURN', playerId: a });
+  assert.equal(s.phase, 'night', 'the day ends without another turn for anyone who passed');
+  assert.ok(!s.events.some((e) => e.phase === 'day' && e.type === 'WORKER_PLACED' && e.playerId === others[0]));
 });
 
 // ---------------------------------------------------------------------------
@@ -837,7 +858,7 @@ test('heuristic: the Unleasher never subdues; the Inquisitor subdues rather than
 
 test('heuristic: suspicion is shared, so only danger or idle money justifies charity; the Inquisitor blocks a scarce charity slot', () => {
   const decideDay = (objective, suspicion, config = {}) => {
-    const s = createGame({ playerCount: 3, startingMoney: 8, ...config }, 'h-charity');
+    const s = createGame({ playerCount: 4, startingMoney: 8, ...config }, 'h-charity');
     const pid = s.activePlayerId;
     s.objectives[pid] = objective;
     s.suspicion = suspicion;
@@ -846,6 +867,9 @@ test('heuristic: suspicion is shared, so only danger or idle money justifies cha
   };
   assert.equal(decideDay('prometheus', 3).actionId, 'medicine', 'no charity while the mob is far off');
   assert.equal(decideDay('prometheus', 9).actionId, 'charity', 'charity when the mob is near');
+  // With three players the mob is half of Prometheus's problem, so it pays down sooner.
+  assert.equal(decideDay('prometheus', 3, { playerCount: 3 }).actionId, 'charity', 'at three players, charity sooner');
+  assert.equal(decideDay('unleasher', 3, { playerCount: 3 }).actionId, 'medicine', 'but not the Unleasher');
   const scarce = { actions: { charity: { cost: 1, reduction: 1, maxUnits: 4, capacity: 1 } } };
   const inq = decideDay('inquisitor', 6, scarce);
   assert.equal(inq.actionId, 'charity', 'the Inquisitor takes the only charity slot');
@@ -877,7 +901,7 @@ test('views hide the order of both decks but show the discard pile', () => {
   const v = getPublicView(s);
   assert.ok(!('partsDeck' in v) && !('deck' in v));
   assert.equal(v.partsDeckCount, 60);
-  assert.equal(v.deckCount, 27);
+  assert.equal(v.deckCount, SCIENCE_DECK - 4);
   assert.deepEqual(v.partsDiscard, []);
 });
 

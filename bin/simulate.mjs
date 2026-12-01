@@ -4,6 +4,8 @@
 //        [--policy heuristic|random|heuristic,random,...] [--max-commands 20000]
 //        [--max-rounds 200] [--hoard-money 25] [--hoard-parts 25] [--no-hoard-limit]
 //        [--config overrides.json] [--commands] [--out results.json] [--jsonl]
+//        [--feature type,...] deal science into the starting market of every game
+//        [--grant type,...]   deal science to one seat at setup, rotating seats by game
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runGame, aggregate, DEFAULT_HOARD_LIMIT } from '../src/sim/runner.js';
 import { resolveConfig } from '../src/engine/index.js';
@@ -15,7 +17,7 @@ const opt = (name, def) => {
 };
 const flag = (name) => args.includes(`--${name}`);
 if (flag('help')) {
-  console.log(readFileSync(new URL(import.meta.url)).toString().split('\n').slice(1, 6).join('\n'));
+  console.log(readFileSync(new URL(import.meta.url)).toString().split('\n').slice(1, 8).join('\n'));
   process.exit(0);
 }
 
@@ -37,10 +39,15 @@ const runOpts = {
   },
 };
 
+const list = (name) => (opt(name) ? opt(name).split(',') : []);
+if (list('feature').length) config.featuredScience = list('feature');
+const grants = list('grant');
+
 const results = [];
 for (let i = 0; i < games; i++) {
   const seed = games === 1 ? seedPrefix : `${seedPrefix}-${i}`;
-  const { summary } = runGame({ ...runOpts, seed });
+  const gameConfig = grants.length ? { ...config, grantedScience: { [`p${(i % players) + 1}`]: grants } } : config;
+  const { summary } = runGame({ ...runOpts, config: gameConfig, seed });
   results.push(summary);
   if (flag('jsonl')) process.stdout.write(`${JSON.stringify(summary)}\n`);
 }

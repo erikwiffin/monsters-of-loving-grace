@@ -3,22 +3,33 @@
 // in Node tests. Contains no rules logic — every number comes from the engine.
 
 import * as E from '../engine/index.js';
-import { esc, actionText, effectText } from './format.js';
+import { esc, actionText, effectText, fr } from './format.js';
+import { PAGE_BREAK } from './markdown.js';
 
 export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 3;
 export const SEAT_COLOURS = ['#e03131', '#1971c2', '#e8590c', '#6741d9', '#2f9e44', '#c2255c'];
 export const SEAT_NAMES = ['Red', 'Blue', 'Orange', 'Violet', 'Green', 'Magenta'];
+// A shape per seat, so seats stay distinct when printed in black and white.
+export const SEAT_MARKS = ['circle', 'square', 'triangle', 'diamond', 'star', 'cross'];
 
-/** Items per printed page for each layout. 'flow' pages break naturally. */
+/** Printable page height in millimetres: fits US Letter and A4 with 7 mm margins. */
+export const PAGE_HEIGHT = 264;
+
+/**
+ * Grid layouts: columns and row height in millimetres. Blocks of different
+ * layouts stack on one page while they fit. 'flow' pages break naturally.
+ * 'byColumn' layouts place each item in its component's column (day left,
+ * night right), so their height is set by the longer column.
+ */
 export const LAYOUTS = {
-  flow: { perPage: null },
-  sheet: { perPage: 1 },
-  actions: { perPage: 12 }, // day in the left column, night in the right
-  card: { perPage: 9 },
-  part: { perPage: 36 },
-  worker: { perPage: 24 },
-  token: { perPage: 70 },
+  flow: null,
+  sheet: { cols: 1, rowHeight: 264 },
+  half: { cols: 1, rowHeight: 132 },
+  actions: { cols: 2, rowHeight: 37, byColumn: true },
+  card: { cols: 3, rowHeight: 88 },
+  part: { cols: 6, rowHeight: 42 },
+  worker: { cols: 5, rowHeight: 38 },
 };
 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
@@ -53,17 +64,23 @@ export function objectiveCopies(cfg) {
   return most;
 }
 
-// Only restrictions are printed; a space any worker may take says nothing.
-function permissionText(def) {
-  if (def.scientist === false) return 'No Scientist';
-  if (def.igor === false) return 'No Igor';
+// Only restrictions are printed, as the worker's icon behind a "no" sign;
+// a space any worker may take shows nothing.
+const NO_SIGN = '<svg class="pp-no-sign" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6"/><line x1="4" y1="4" x2="16" y2="16"/></svg>';
+function permissionHtml(def) {
+  const no = (kind, label) => `<span class="pp-no" title="${label}" aria-label="${label}">${ICONS[kind]}${NO_SIGN}</span>`;
+  if (def.scientist === false) return no('scientist', 'No Scientist');
+  if (def.igor === false) return no('igor', 'No Igor');
   return '';
 }
 
 function costText(id, def) {
-  if (def.cost) return `Cost ${def.cost}`;
+  if (def.cost) return fr(def.cost);
   return 'Free';
 }
+
+// A padlock: the space starts out of play, until science unlocks it.
+const LOCK = '<svg class="pp-lock" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9 V6.5 a4 4 0 0 1 8 0 V9" fill="none" stroke="#1e1e1e" stroke-width="1.8"/><rect x="3.5" y="9" width="13" height="9.5" rx="1.5" fill="#1e1e1e"/><circle cx="10" cy="13" r="1.5" fill="#fff"/></svg>';
 
 function slotsHtml(cfg, id) {
   const caps = capacities(cfg, id);
@@ -76,6 +93,17 @@ function slotsHtml(cfg, id) {
   });
   return `<div class="pp-slots">${slots.join('')}</div>`;
 }
+
+const MARK_PATHS = {
+  circle: '<circle cx="10" cy="10" r="8"/>',
+  square: '<rect x="2.5" y="2.5" width="15" height="15"/>',
+  triangle: '<path d="M10 1.5 L18.5 17.5 H1.5 Z"/>',
+  diamond: '<path d="M10 1 L19 10 L10 19 L1 10 Z"/>',
+  star: '<path d="M10 1 L12.6 7.2 L19.3 7.6 L14.2 11.9 L15.8 18.5 L10 15 L4.2 18.5 L5.8 11.9 L0.7 7.6 L7.4 7.2 Z"/>',
+  cross: '<path d="M7 1.5 H13 V7 H18.5 V13 H13 V18.5 H7 V13 H1.5 V7 H7 Z"/>',
+};
+/** The seat's shape, filled with currentColor. */
+export const seatMark = (seat) => `<svg class="pp-mark" viewBox="0 0 20 20" aria-label="${SEAT_MARKS[seat]}">${MARK_PATHS[SEAT_MARKS[seat]]}</svg>`;
 
 const brand = '<span class="pp-brand">Monsters of Loving Grace</span>';
 
@@ -104,45 +132,60 @@ function villageBoard(cfg) {
   </div>`;
 }
 
-function actionTile(cfg, id, def) {
-  const phase = def.phase === 'day' ? '☀ Day' : '☾ Night';
+function actionTile(cfg, id, def, column) {
+  const phase = `<span class="pp-phase-icon" aria-hidden="true">${def.phase === 'day' ? '☀' : '☾'}</span>${def.phase === 'day' ? 'Day' : 'Night'}`;
   const note = id === 'charity' ? '<p class="pp-small">Only while suspicion is above 0.</p>' : '';
-  return `<div class="pp-tile pp-${def.phase}">
-    <div class="pp-tile-text">
-      <div class="pp-tile-head"><span>${phase} · ${esc(def.location)}</span><span>${[costText(id, def), permissionText(def)].filter(Boolean).join(' · ')}</span></div>
-      <h3>${esc(def.name)}</h3>
-      <p>${esc(actionText(id, def, cfg))}</p>
-      ${note}
-    </div>
+  // The padlock: set aside at the start, until science unlocks the space.
+  const locked = def.unlock ? `<span class="pp-locked" title="Set aside at the start" aria-label="Set aside at the start">${LOCK}</span>` : '';
+  return `<div class="pp-tile pp-${def.phase} pp-col-${column}${def.unlock ? ' pp-unlock' : ''}">
+    <div class="pp-tile-head"><span class="pp-tile-where">${phase} · ${esc(def.location)}</span><span class="pp-tile-tags"><b>${costText(id, def)}</b>${permissionHtml(def)}${locked}</span></div>
+    <h3>${esc(def.name)}</h3>
+    <p>${esc(actionText(id, def, cfg))}</p>
+    ${note}
     ${slotsHtml(cfg, id)}
   </div>`;
 }
 
+/**
+ * The column of each action tile: day spaces down the left, night spaces
+ * down the right, in actionOrder. When one phase has more spaces than half
+ * the tiles, its last spaces fill the other column's last rows, so the page
+ * fills evenly. Unlocked spaces come last, so they share the bottom row and
+ * can be cut off together.
+ */
+function actionColumns(actions) {
+  const rows = Math.ceil(actions.length / 2);
+  const out = new Map();
+  for (const [phase, own] of [['day', 0], ['night', 1]]) {
+    const list = actions.filter(([, d]) => d.phase === phase).map(([id]) => id);
+    const over = Math.max(0, list.length - rows);
+    list.forEach((id, i) => out.set(id, i >= list.length - over ? 1 - own : own));
+  }
+  return out;
+}
+
+/** Action spaces in print order: day, then night, each with its unlocked spaces last. */
+function actionOrder(actions) {
+  const phase = (p) => [...actions.filter(([, d]) => d.phase === p && !d.unlock), ...actions.filter(([, d]) => d.phase === p && d.unlock)];
+  return [...phase('day'), ...phase('night')];
+}
+
 function playerSheet(cfg, seat) {
-  const slot = (s) => `<div class="pp-bodyslot" style="grid-area:${s}"><b>${esc(cfg.partTypes[s.replace(/\d$/, '')]?.name || s)}</b></div>`;
+  const slot = (s) => `<div class="pp-bodyslot pp-at-${s}"><b>${esc(cfg.partTypes[s.replace(/\d$/, '')]?.name || s)}</b></div>`;
   const r = cfg.resurrection;
   const c = cfg.control;
-  const night = Object.values(cfg.actions).filter((a) => a.phase === 'night' && a.suspicion).map((a) => a.name);
   return `<div class="pp-player" style="--seat:${SEAT_COLOURS[seat]}">
-    <h2>${brand}<span>${SEAT_NAMES[seat]} scientist</span></h2>
+    <h2>${brand}<span>${seatMark(seat)} ${SEAT_NAMES[seat]} scientist</span></h2>
     <div class="pp-player-top">
       <div class="pp-body">${E.SLOT_ORDER.map(slot).join('')}</div>
-      <div>
-        <h4>Preparing a resurrection</h4>
-        <p>Choose two arms, two legs, a chest and a head from your hand and lay them on these slots. Add up their Vitality, plus your Vitality science: you may prepare only if the total is <b>${r.thresholds.vitality} or more</b>.</p>
-        <p class="pp-small">The parts stay here until resolution; they can't be sold, discarded or changed.</p>
-      </div>
-    </div>
-    <div class="pp-aid-cols">
-      <div>
+      <div class="pp-aid">
         <h4>Round</h4>
         <ol><li><b>Day</b>: in turn, place a worker and resolve it, or pass.</li>
           <li><b>Night</b>: the same. Scientists refresh; Igors used by day stay used.</li>
           <li><b>Resolution</b>: prepared resurrections, in turn order.</li>
           <li><b>Dawn</b>: any stable Creature ends the game. Otherwise the rester goes first, or initiative passes left.</li></ol>
-        <p class="pp-small">${esc(night.join(', '))}: suspicion +1 each. Keep money, your hand of parts and your science cards face up beside this sheet. Every science card you hold applies.</p>
-      </div>
-      <div>
+        <h4>Preparing a resurrection</h4>
+        <p>Choose two arms, two legs, a chest and a head from your hand and lay them on these slots. Add up their Vitality, plus your Vitality science: you may prepare only if the total is <b>${r.thresholds.vitality} or more</b>. The parts stay here until resolution; they can't be sold, discarded or changed.</p>
         <h4>Resurrection</h4>
         <p>Roll d${r.baseDie} plus every Humanity die from the six parts and your science. <b>${r.thresholds.humanity}+</b>: a stable Creature. Otherwise: a monster. Discard the six parts either way.</p>
         <h4>Control chain</h4>
@@ -161,7 +204,7 @@ const KIND_NAMES = { vitality: 'Vitality', humanity: 'Humanity', control: 'Contr
 
 function scienceCard(cfg, id) {
   const r = cfg.science[id];
-  return `<div class="pp-card pp-research pp-kind-${esc(r.kind)}"><div class="pp-kind">${esc(KIND_NAMES[r.kind] || 'Science')}</div><h3>${esc(r.name)}</h3><p>${esc(r.text)}</p><p class="pp-small">Applies for as long as you hold it. Every card you hold applies.</p><div class="pp-foot">${brand}</div></div>`;
+  return `<div class="pp-card pp-research pp-kind-${esc(r.kind)}"><div class="pp-kind">${esc(KIND_NAMES[r.kind] || 'Science')}</div><h3>${esc(r.name)}</h3><p>${esc(r.text)}</p><div class="pp-foot">${brand}</div></div>`;
 }
 
 function partCard(cfg, id) {
@@ -200,10 +243,8 @@ const ICONS = {
 
 function workerTile(seat, kind) {
   const label = kind === 'scientist' ? 'Scientist' : 'Igor';
-  return `<div class="pp-worker pp-worker-${kind}" style="--seat:${SEAT_COLOURS[seat]}">${ICONS[kind]}<b>${label}</b><small>${SEAT_NAMES[seat]}</small></div>`;
+  return `<div class="pp-worker pp-worker-${kind}" style="--seat:${SEAT_COLOURS[seat]}">${seatMark(seat)}${ICONS[kind]}<b>${label}</b><small>${SEAT_NAMES[seat]}</small></div>`;
 }
-
-const token = (label, extra = '', style = '') => `<div class="pp-token ${extra}"${style ? ` style="${style}"` : ''}>${label}</div>`;
 
 // ---------------------------------------------------------------------------
 // The component list
@@ -217,20 +258,19 @@ const token = (label, extra = '', style = '') => `<div class="pp-token ${extra}"
  */
 export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
   const cfg = E.resolveConfig({ ...config, playerCount: MAX_PLAYERS });
-  const actions = Object.entries(cfg.actions);
+  const actions = actionOrder(Object.entries(cfg.actions));
+  const columns = actionColumns(actions);
   const objectives = objectiveCopies(cfg);
   const seats = range(MAX_PLAYERS);
   return [
     { id: 'rulebook', name: 'Rulebook', layout: 'flow', components: [
-      { id: 'rulebook', name: 'Rulebook', copies: 1, render: () => `<div class="pp-rulebook">${rulebookHtml}</div>` },
+      { id: 'rulebook', name: 'Rulebook', copies: 1, render: () => rulebookHtml.split(PAGE_BREAK).map((part) => `<div class="pp-rulebook">${part}</div>`).join('') },
     ] },
     { id: 'village', name: 'Village board', layout: 'sheet', components: [
       { id: 'village-board', name: 'Village board', copies: 1, render: () => villageBoard(cfg) },
     ] },
-    { id: 'actions', name: 'Action spaces', layout: 'actions', components: [
-      ...actions.filter(([, d]) => d.phase === 'day'), ...actions.filter(([, d]) => d.phase === 'night'),
-    ].map(([id, def]) => ({ id: `action:${id}`, name: `${def.name} (${def.phase})`, copies: 1, render: () => actionTile(cfg, id, def) })) },
-    { id: 'players', name: 'Player sheets', layout: 'sheet', components: [
+    { id: 'actions', name: 'Action spaces', layout: 'actions', components: actions.map(([id, def]) => ({ id: `action:${id}`, name: `${def.name} (${def.phase})`, copies: 1, column: columns.get(id), render: () => actionTile(cfg, id, def, columns.get(id)) })) },
+    { id: 'players', name: 'Player sheets', layout: 'half', components: [
       { id: 'player-sheets', name: 'Player sheet', copies: MAX_PLAYERS, render: (i) => playerSheet(cfg, i) },
     ] },
     { id: 'objectives', name: 'Objective cards', layout: 'card', components:
@@ -248,32 +288,78 @@ export function buildSections({ config = {}, rulebookHtml = '' } = {}) {
         render: () => partCard(cfg, id),
       })) },
     { id: 'workers', name: 'Workers', layout: 'worker', components: seats.map((seat) => ({
-      id: `workers:${seat + 1}`, name: `${SEAT_NAMES[seat]} workers`, copies: 1 + cfg.maxIgors,
+      id: `workers:${seat + 1}`, name: `${SEAT_NAMES[seat]} workers`, copies: 1 + E.mostIgors(cfg),
       render: (i) => workerTile(seat, i === 0 ? 'scientist' : 'igor'),
     })) },
-    { id: 'tokens', name: 'Tokens', layout: 'token', components: [
-      { id: 'marker:suspicion', name: 'Suspicion marker', copies: 1, render: () => token('<b>!</b><small>suspicion</small>', 'pp-marker') },
-      { id: 'marker:first', name: 'First-player marker', copies: 1, render: () => token('<b>1st</b><small>player</small>', 'pp-marker') },
-    ] },
   ];
 }
 
 /** Every component ID, in print order. */
 export const componentIds = (sections) => sections.flatMap((s) => s.components.map((c) => c.id));
 
+/** Height in millimetres of a block of items, each { column }, in a layout. */
+export function blockHeight(layout, items) {
+  const L = LAYOUTS[layout];
+  if (!L.byColumn) return Math.ceil(items.length / L.cols) * L.rowHeight;
+  const perColumn = range(L.cols).map((c) => items.filter((it) => it.column === c).length);
+  return Math.max(...perColumn) * L.rowHeight;
+}
+
 /**
- * Lay the enabled components out on pages. Returns
- * [{ section, layout, items: [html] }] — one entry per printed page
- * (a 'flow' entry may print as several pages).
+ * Lay the enabled components out on as few pages as possible, in print order.
+ * Returns [{ layout: 'flow' | 'grid', blocks: [{ layout, sections, items: [html], itemSections }] }].
+ * A grid page stacks blocks while they fit; neighbouring sections with the same
+ * layout share a block. The rulebook ('flow') prints on its own pages.
  */
 export function paginate(sections, enabled) {
   const pages = [];
+  let page = null;
+  const used = (p) => p.blocks.reduce((h, b) => h + blockHeight(b.layout, b.cells), 0);
+  const lastSection = sections.filter((s) => s.components.some((c) => enabled(c.id))).at(-1);
   for (const s of sections) {
-    const items = s.components.filter((c) => enabled(c.id))
-      .flatMap((c) => range(c.copies).map((i) => c.render(i)));
-    if (!items.length) continue;
-    const n = LAYOUTS[s.layout].perPage || items.length;
-    for (let i = 0; i < items.length; i += n) pages.push({ section: s.id, layout: s.layout, items: items.slice(i, i + n) });
+    const comps = s.components.filter((c) => enabled(c.id));
+    if (!comps.length) continue;
+    if (!LAYOUTS[s.layout]) {
+      pages.push({ layout: 'flow', blocks: [{ layout: s.layout, sections: [s.id], items: comps.map((c) => c.render(0)) }] });
+      page = null;
+      continue;
+    }
+    // The last section starts a fresh page rather than split across two,
+    // when it fits on one: splitting it could never save a page.
+    if (s === lastSection && page) {
+      const cells = comps.flatMap((c) => range(c.copies).map(() => ({ column: c.column })));
+      const own = blockHeight(s.layout, cells);
+      const last = page.blocks.at(-1);
+      const extra = last && last.layout === s.layout ? blockHeight(s.layout, [...last.cells, ...cells]) - blockHeight(s.layout, last.cells) : own;
+      if (own <= PAGE_HEIGHT && used(page) + extra > PAGE_HEIGHT) page = null;
+    }
+    for (const c of comps) {
+      for (const i of range(c.copies)) {
+        const cell = { column: c.column, html: c.render(i), section: s.id };
+        for (let attempt = 0; attempt < 2; attempt++) {
+          if (!page) pages.push(page = { layout: 'grid', blocks: [] });
+          const last = page.blocks.at(-1);
+          const block = last && last.layout === s.layout ? last : { layout: s.layout, sections: [], cells: [] };
+          block.cells.push(cell);
+          if (block !== last) page.blocks.push(block);
+          if (used(page) <= PAGE_HEIGHT || block.cells.length === 1 && page.blocks.length === 1) {
+            if (!block.sections.includes(s.id)) block.sections.push(s.id);
+            break;
+          }
+          block.cells.pop();
+          if (!block.cells.length) page.blocks.pop();
+          page = null;
+        }
+      }
+    }
   }
+  for (const p of pages) for (const b of p.blocks) if (b.cells) { b.items = b.cells.map((c) => c.html); b.itemSections = b.cells.map((c) => c.section); delete b.cells; }
   return pages;
 }
+
+/** The pages a section prints on. */
+export const pagesOf = (pages, sectionId) => pages.filter((p) => p.blocks.some((b) => b.sections.includes(sectionId)));
+
+/** The printed items of a section, in order. */
+export const itemsOf = (pages, sectionId) => pages.flatMap((p) => p.blocks)
+  .flatMap((b) => b.items.filter((_, i) => (b.itemSections ? b.itemSections[i] : b.sections[0]) === sectionId));

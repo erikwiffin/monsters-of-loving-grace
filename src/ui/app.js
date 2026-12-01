@@ -4,7 +4,7 @@
 import * as E from '../engine/index.js';
 import {
   esc, variantText, variantName, actionText, workerLabel, describeEvent,
-  sourceLabel, pct,
+  sourceLabel, pct, fr,
 } from './format.js';
 import { POLICIES } from '../sim/policies.js';
 import { renderMarkdown } from './markdown.js';
@@ -189,7 +189,7 @@ function oddsLine(o) {
   if (!o) return '';
   return `<div class="odds" title="Vitality total, and exact Humanity odds with the player's science">
     <span>Vitality ${o.vitality.total}/${o.vitality.threshold}</span>
-    <span class="o-stable">Stable ${pct(o.pStable)}</span><span class="o-unleash">Monster ${pct(o.pMonster)}</span>
+    <span class="o-stable">Stable ${o.reroll && !o.reroll.exact ? 'at least ' : ''}${pct(o.pStable)}${o.reroll ? ' with the reroll' : ''}</span><span class="o-unleash">Monster ${pct(o.pMonster)}</span>
   </div>`;
 }
 
@@ -211,8 +211,8 @@ function playerPanel(view, p) {
   const canSub = p.garrisoned ? '<b>garrisoned</b>' : p.subdueOwn ? 'own monster only' : 'not garrisoned';
   const creatures = view.creatures.filter((c) => c.ownerId === p.id && c.status === 'stable').length;
   return `<section class="player seat-${p.seat} ${active ? 'active' : ''} ${p.passed && (view.phase === 'day' || view.phase === 'night') ? 'passed' : ''}">
-    <header><span class="pname pc pc-${p.seat}">${esc(p.name)}</span>${aiKind(p.id) ? `<span class="badge ai" title="${esc(AI_KINDS[aiKind(p.id)])}">AI</span>` : ''}${first ? '<span class="badge" title="Has initiative this round">1st</span>' : ''}${p.passed && (view.phase === 'day' || view.phase === 'night') ? '<span class="badge muted">passed</span>' : ''}<span class="money" title="Money">⚱ ${p.money}</span></header>
-    <div class="row" aria-label="Workers">${workers}${p.nextIgorCost != null ? `<span class="muted small" title="Next Igor costs ${p.nextIgorCost}">+Igor ${p.nextIgorCost}</span>` : ''}</div>
+    <header><span class="pname pc pc-${p.seat}">${esc(p.name)}</span>${aiKind(p.id) ? `<span class="badge ai" title="${esc(AI_KINDS[aiKind(p.id)])}">AI</span>` : ''}${first ? '<span class="badge" title="Has initiative this round">1st</span>' : ''}${p.passed && (view.phase === 'day' || view.phase === 'night') ? '<span class="badge muted">passed</span>' : ''}<span class="money" title="Francs">${fr(p.money)}</span></header>
+    <div class="row" aria-label="Workers">${workers}${p.nextIgorCost != null ? `<span class="muted small" title="Next Igor costs ${fr(p.nextIgorCost)}">+Igor ${fr(p.nextIgorCost)}</span>` : ''}</div>
     <div class="row"><span class="lbl">Science</span>${science || '<span class="muted">none</span>'}</div>
     <div class="row" title="${pct(p.controlChance)} chance per control roll"><span class="lbl">Control</span>${pct(p.controlChance)}/roll · ${canSub}</div>
     <div class="row"><span class="lbl">Hand</span>${partChips(cfg, p.hand)}</div>
@@ -404,6 +404,18 @@ function publishFlow() {
     '<button class="big" data-act="publish">Confirm</button>');
 }
 
+// A failed roll with a reroll card: choose any dice to reroll, once (public).
+function rerollFlow() {
+  const s = ui.state;
+  const cfg = s.config;
+  const k = s.reroll;
+  const boxes = k.dice.map((d, i) => `<label class="opt"><input type="checkbox" name="reroll" value="${i}"> ${esc(sourceLabel(cfg, d.source))}: ${d.source.kind === 'base' ? '' : d.sign < 0 ? '−' : '+'}d${d.die} rolled <b>${d.result}</b></label>`).join('');
+  const what = k.purpose === 'humanity' ? 'Humanity roll' : 'control roll';
+  return modal(`Reroll your ${what}?`,
+    `<p>Your ${what} scored <b>${k.score}</b>; it needs ${k.threshold}. You may reroll any of its dice once, keeping the rest. The new results stand.</p><div class="opts">${boxes}</div>`,
+    '<button class="big ghost" data-act="reroll" data-keep="1">Keep the roll</button><button class="big" data-act="reroll">Reroll selected</button>');
+}
+
 // Subduing is a public decision, so there is no pass-the-device screen.
 function subdueFlow() {
   const view = E.getPublicView(ui.state, { includeEvents: false });
@@ -429,10 +441,12 @@ function reportOverlay(rep) {
       const v = e.vitality;
       const vit = v.sources.map((x) => `<li>${esc(sourceLabel(cfg, x.source))}: ${x.amount >= 0 ? '+' : '−'}${Math.abs(x.amount)}</li>`).join('');
       const h = e.humanity;
-      const dice = h.dice.map((d) => `<li>${esc(sourceLabel(cfg, d.source))}: ${d.source.kind === 'base' ? '' : d.sign < 0 ? '−' : '+'}d${d.die} → <b>${d.sign < 0 ? '−' : ''}${d.result}</b></li>`).join('');
+      const dice = h.dice.map((d) => `<li>${esc(sourceLabel(cfg, d.source))}: ${d.source.kind === 'base' ? '' : d.sign < 0 ? '−' : '+'}d${d.die} → <b>${d.sign < 0 ? '−' : ''}${d.result}</b>${d.rerolledFrom !== undefined ? ` <small class="muted">(rerolled from ${d.rerolledFrom})</small>` : ''}</li>`).join('');
       const rows = `<div class="attr ok"><h4>Vitality <span>${v.total} vs ${v.threshold}+ ✓</span></h4><ul>${vit || '<li class="muted">no modifiers</li>'}</ul></div>`
         + `<div class="attr ${h.success ? 'ok' : 'no'}"><h4>Humanity <span>${h.score} vs ${h.threshold}+ ${h.success ? '✓' : '✗'}</span></h4><ul>${dice}</ul></div>`;
       blocks.push(`<div class="attempt"><h3><span class="pc pc-${c.seat(e.playerId)}">${esc(c.name(e.playerId))}</span></h3><div class="attrs">${rows}</div>`);
+    } else if (e.type === 'REROLL_OFFERED') {
+      blocks.push(`<p class="outcome minor">${esc(c.name(e.playerId))}'s ${e.purpose === 'humanity' ? 'Humanity' : 'control'} roll fails at ${e.score} of ${e.threshold}, but a reroll is possible…</p>`);
     } else if (e.type === 'CREATURE_STABILIZED') {
       blocks.push(`<p class="outcome stable">It lives — a stable, ${esc(e.disposition.replace(/_/g, ' '))} Creature!</p></div>`);
     } else if (e.type === 'MONSTER_CREATED') {
@@ -442,7 +456,7 @@ function reportOverlay(rep) {
     } else if (e.type === 'CONTROL_SKIPPED') {
       blocks.push(`<p class="outcome minor">${esc(c.name(e.playerId))} has no one in the garrison.</p>`);
     } else if (e.type === 'CONTROL_ROLLED') {
-      const parts = [...e.dice.map((d) => `${esc(sourceLabel(cfg, d.source))} d${d.die} → ${d.result}`), ...e.fixed.map((f) => `${esc(sourceLabel(cfg, f.source))} +${f.amount}`)].join(', ');
+      const parts = [...e.dice.map((d) => `${esc(sourceLabel(cfg, d.source))} d${d.die} → ${d.result}${d.rerolledFrom !== undefined ? ` (rerolled from ${d.rerolledFrom})` : ''}`), ...e.fixed.map((f) => `${esc(sourceLabel(cfg, f.source))} +${f.amount}`)].join(', ');
       blocks.push(`<p class="outcome minor">${esc(c.name(e.playerId))} tries to subdue it: ${parts} = <b>${e.score}</b> vs ${e.threshold}+ ${e.success ? '✓' : '✗ — it breaks free'}</p>`);
     } else if (e.type === 'MONSTER_SUBDUED') {
       blocks.push(`<p class="outcome stable">${esc(c.name(e.playerId))} subdues and destroys the monster.</p></div>`);
@@ -503,7 +517,7 @@ function choiceModal() {
     case 'experiment': body += `<h3>Discard exactly ${def.parts} parts</h3><div class="opts">${handOptions()}</div><p class="small muted">You draw ${def.cards} science cards from the deck and keep them all.</p>`; break;
     case 'sell': body += `<h3>Sell exactly ${def.parts} parts</h3><div class="opts">${handOptions()}</div>`; break;
     case 'transmute': body += `<h3>Discard exactly ${def.parts} part${def.parts === 1 ? '' : 's'}</h3><div class="opts">${handOptions()}</div><p class="small muted">You then draw ${def.draw} from the body-part deck, sight unseen.</p>`; break;
-    case 'specimens': body += `<p class="small muted">You draw ${def.draw} parts from the deck and keep one; the others are discarded.</p>`; break;
+    case 'specimens': body += `<p class="small muted">You draw ${E.specimensDraw(s, p.id)} parts from the deck and keep one; the others are discarded.</p>`; break;
     case 'prepare': {
       // A full set: two arms, two legs, a chest and a head, at the Vitality threshold.
       const byType = Object.entries(cfg.partTypes).map(([type, td]) => {
@@ -516,10 +530,17 @@ function choiceModal() {
     case 'charity': {
       const t = E.getLegalCommands(s, s.activePlayerId).find((c) => c.workerId === m.workerId && c.actionId === 'charity');
       const units = t && t.choiceConstraints ? t.choiceConstraints.units.values : [1];
-      if (units.length > 1) body += `<label class="sel">Units <select name="units">${units.map((u) => `<option value="${u}">${u} — pay ${u * def.cost}, suspicion −${u * def.reduction}</option>`).join('')}</select></label>`;
+      if (units.length > 1) body += `<label class="sel">Units <select name="units">${units.map((u) => `<option value="${u}">${u} — pay ${fr(u * def.cost)}, suspicion −${u * def.reduction}</option>`).join('')}</select></label>`;
       break;
     }
-    case 'hire': body += `<p>Cost: <b>${def.cost}</b> money. You have ${p.money}. The Igor can work straight away.</p>`; break;
+    case 'letters': {
+      const t = E.getLegalCommands(s, s.activePlayerId).find((c) => c.workerId === m.workerId && c.actionId === 'letters');
+      const ids = t ? t.choiceConstraints.targetPlayerId.values : [];
+      body += `<h3>Whose letters?</h3><div class="opts">${ids.map((id) => `<label class="opt"><input type="radio" name="target" value="${id}"> <span class="pc pc-${E.getPlayer(s, id).seat}">${esc(E.getPlayer(s, id).name)}</span></label>`).join('')}</div><p class="small muted">Only you will see their objective. Make sure nobody else can see the screen after you confirm.</p>`;
+      break;
+    }
+    case 'sacrifice': body += `<p>Your ${workerLabel(w)} will be destroyed for good. You may hire another later.</p>`; break;
+    case 'hire': body += `<p>Cost: <b>${fr(def.cost)}</b>. You have ${fr(p.money)}. The Igor can work straight away.</p>`; break;
     default: break;
   }
   return modal(title, body, '<button data-act="close" class="ghost">Cancel</button><button data-act="confirm-place" class="big">Confirm</button>');
@@ -533,6 +554,7 @@ function collectChoices() {
   const card = () => (q('.modal input[name=card]:checked') || {}).value;
   switch (m.actionId) {
     case 'research': return { researchCardId: card() };
+    case 'letters': return { targetPlayerId: (q('.modal input[name=target]:checked') || {}).value };
     case 'experiment': case 'sell': case 'transmute': case 'prepare': return { partIds: checkedParts() };
     case 'charity': return q('.modal select[name=units]') ? { units: Number(q('.modal select[name=units]').value) } : undefined;
     default: return undefined;
@@ -546,7 +568,10 @@ function peekOverlay() {
     return privacy(`<h2>Private: <span class="pc pc-${p.seat}">${esc(p.name)}</span> only</h2><p class="muted">Make sure nobody else can see the screen.</p>
       <div class="choice-row"><button class="big" data-act="peek-reveal">Reveal</button><button class="ghost" data-act="close">Cancel</button></div>`);
   }
-  return privacy(`<p class="eyebrow">${esc(p.name)}, your secret objective</p>${objectiveCard(s.objectives[p.id])}<button class="big" data-act="close">Hide</button>`);
+  // Objectives seen with Steal letters, newest first when just revealed.
+  const known = Object.entries(E.knownObjectives(s, p.id)).sort(([a], [b]) => (a === ui.modal.seen ? -1 : b === ui.modal.seen ? 1 : 0));
+  const seen = known.map(([pid, obj]) => `<p class="eyebrow"><span class="pc pc-${E.getPlayer(s, pid).seat}">${esc(E.getPlayer(s, pid).name)}</span>'s objective, from their letters</p>${objectiveCard(obj)}`).join('');
+  return privacy(`${ui.modal.seen ? seen : ''}<p class="eyebrow">${esc(p.name)}, your secret objective</p>${objectiveCard(s.objectives[p.id])}${ui.modal.seen ? '' : seen}<button class="big" data-act="close">Hide</button>`);
 }
 
 function confirmOverlay() {
@@ -642,6 +667,7 @@ function render() {
       const rep = pendingReport();
       if (rep) forced = reportOverlay(rep);
       else if (s.result && !ui.hideGameOver && !ui.modal) forced = gameOverOverlay();
+      else if (s.reroll && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = rerollFlow();
       else if (s.phase === 'resolution' && s.control && !aiKind(s.activePlayerId) && !ui.modal) forced = subdueFlow();
       else if (s.pendingPick && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = pickFlow();
       else if (s.pendingPublish && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = publishFlow();
@@ -770,6 +796,12 @@ const handlers = {
     act({ type: 'PUBLISH_SCIENCE', playerId: s.activePlayerId, cardIds });
     render();
   },
+  reroll(el) {
+    const s = ui.state;
+    const dice = el.dataset.keep ? [] : [...root.querySelectorAll('input[name=reroll]:checked')].map((x) => Number(x.value));
+    act({ type: 'REROLL_DICE', playerId: s.activePlayerId, dice });
+    render();
+  },
   subdue(el) {
     const s = ui.state;
     act({ type: 'SUBDUE_MONSTER', playerId: s.activePlayerId, subdue: el.dataset.v === '1' });
@@ -802,7 +834,8 @@ const handlers = {
     const r = E.validateCommand(ui.state, cmd);
     if (r) { toast(r.code === 'MISSING_CHOICE' ? 'Make a selection first.' : r.message); return; }
     ui.modal = null;
-    act(cmd);
+    // What stolen letters reveal is private: show it behind the privacy screen.
+    if (act(cmd) && m.actionId === 'letters') ui.modal = { kind: 'peek', pid: cmd.playerId, revealed: false, seen: choices.targetPlayerId };
     render();
   },
   'print-and-play'() { window.open('?print', '_blank', 'noopener'); },
