@@ -8,7 +8,7 @@ import { used as lexiconSize } from './lexicon.mjs';
 import { componentsSection } from './sections/setup.mjs';
 import { objectivesSection } from './sections/objectives.mjs';
 import { actionsSection } from './sections/actions.mjs';
-import { roundsSection, proceduresSection } from './sections/procedures.mjs';
+import { roundsSection, proceduresSection, defineKinds } from './sections/procedures.mjs';
 
 export function describe(src) {
   const model = load(src);
@@ -29,8 +29,9 @@ export function describe(src) {
   ctx.say.counter = null;
   const components = () => componentsSection(ctx);
   components();
+  defineKinds(ctx);
   const actions = actionsSection(ctx);
-  out.push(...components(), ...roundsSection(ctx), ...actions, ...objectivesSection(ctx), ...proceduresSection(ctx, ctx.described ?? new Set()));
+  out.push(...components(), ...roundsSection(ctx), ...actions, ...objectivesSection(ctx), ...proceduresSection(ctx, ctx.described ?? new Set(), ctx.owned));
 
   const text = `${out.join('\n\n')}\n`;
   const report = [

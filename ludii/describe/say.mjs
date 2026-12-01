@@ -28,6 +28,7 @@ export class Say {
     this.unknown = new Map();   // ludemes with no English, and how often
     this.roles = new Map();     // define -> [role of each parameter]
     this.counter = null;        // the define counting science cards, set by the caller
+    this.inline = new Set();    // defines written out where they are used, not by name
   }
 
   def(name) { return this.model.defines.get(name); }
@@ -219,6 +220,7 @@ export class Say {
     if (isCall(n, 'count') && positional(n)[0]?.v === 'Players') return 'the number of players';
     const per = this.byCount(n);
     if (per) return byPlayers(per);
+    if (this.isDef(n) && this.inline.has(callee(n))) return this.value(expand(this.model, n));
     if (this.isDef(n)) {
       const pc = this.perCard(n);
       if (pc) return `${pc.k === 1 ? '' : `${pc.k} × `}your copies of ${words(pc.card)}`;
@@ -393,6 +395,7 @@ export class Say {
   region(n) {
     if (!n) return '?';
     if (n.t === 'param') return `#${n.n}`;
+    if (this.isDef(n) && this.inline.has(callee(n))) return this.region(expand(this.model, n));
     const sv = this.fixed(n);
     if (Array.isArray(sv) && this.spaceLabels?.has(sv.join(','))) return `*${this.spaceLabels.get(sv.join(','))}*`;
     if (n.t === 'named') return this.region(n.value);
@@ -445,6 +448,7 @@ export class Say {
     const v = this.fixed(n);
     if (v === true) return 'always';
     if (v === false) return 'never';
+    if (this.isDef(n) && this.inline.has(callee(n))) return this.cond(expand(this.model, n));
     if (this.isDef(n)) {
       const name = callee(n);
       const d = this.def(name);

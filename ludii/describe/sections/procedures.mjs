@@ -132,47 +132,184 @@ export function roundsSection(ctx) {
   return out;
 }
 
-export function proceduresSection(ctx, skip) {
+// The defines a body calls directly.
+function calls(model, n) {
+  const out = new Set();
+  walk(n, (x) => { if (isDefineCall(model, x)) out.add(callee(x)); });
+  return out;
+}
+
+// A define whose body sets one of `vars` to a constant (or to its parameter):
+// the define that ends the game sets the variable the (end) rule tests, and
+// the one that starts a new round sets the phase counter back.
+function setsVar(ctx, name, vars) {
+  let yes = false;
+  walk(ctx.model.defines.get(name).body, (x) => {
+    if (isCall(x, 'set') && positional(x)[0]?.v === 'Var' && vars.has(positional(x)[1]?.v)) {
+      const v = positional(x)[2];
+      if (v.t === 'param' || typeof ctx.say.fixed(v) === 'number') yes = true;
+    }
+  });
+  return yes;
+}
+
+// An (if) that states a rule, rather than guarding against nothing to do,
+// such as (if (is Occupied site) ...), or repeating a step until done; or a
+// clamp, such as (max 0 ...).
+function hasRule(ctx, name) {
+  let yes = false;
+  walk(ctx.model.defines.get(name).body, (x) => {
+    // A clamp is a rule too: (max 0 ...) keeps a count from going below 0.
+    if (isCall(x, 'max') || isCall(x, 'min')) yes = true;
+    if (!isCall(x, 'if')) return;
+    const [c, , e] = positional(x);
+    const guard = isCall(c, 'is') || isCall(c, '>') && ctx.say.fixed(positional(c)[1]) === 0;
+    if (!guard && !(e && isCall(e, 'moveAgain'))) yes = true;
+  });
+  return yes;
+}
+
+// What each define is, and whether it gets an entry of its own. A value,
+// region or condition used in only one place is written where it is used
+// (added to say.inline), so this runs before any section is written.
+export function defineKinds(ctx) {
+  const { model, say } = ctx;
+  // How often each define is called anywhere: one used once is written where
+  // it is used.
+  const uses = new Map();
+  const count = (root) => walk(root, (x) => { if (isDefineCall(model, x)) uses.set(callee(x), (uses.get(callee(x)) ?? 0) + 1); });
+  for (const d of model.defines.values()) count(d.body);
+  count(model.game);
+
+  const info = new Map();
+  for (const [name, d] of model.defines) {
+    const call = { t: 'list', items: [{ t: 'str', v: name }, ...Array.from({ length: d.arity }, (_, i) => ({ t: 'param', n: i + 1 }))] };
+    let k = kind(ctx, d.body);
+    const roll = rollTerms(ctx, name);
+    if (roll && roll.throws) k = 'roll';
+    if (say.isPlace(call) || say.silent(name) || say.perCard(call) || isThrow(model, name) || isThrowEach(model, name) || k === 'layout') k = 'skip';
+    // A plain count, such as ("Francs" p), reads well by its name.
+    if (k === 'value' && (isCall(d.body, 'count') && !positional(d.body).some((x) => isCall(x, 'results')))) k = 'skip';
+    if (k === 'value' && name === say.counter) k = 'skip';   // explained with the science deck
+    info.set(name, { kind: k, roll });
+  }
+  for (const [name, i] of info) {
+    if (['value', 'region', 'bool'].includes(i.kind) && uses.get(name) === 1) { say.inline.add(name); i.kind = 'skip'; }
+  }
+
+  return info;
+}
+
+export function proceduresSection(ctx, described, owned = new Set()) {
   const { model, W, say } = ctx;
-  const out = ['## Procedures', 'Each phase plays the procedure shown. Procedures are listed in the order they are first used; names in italics refer to these entries.'];
   const phases = [];
   walk(W.game, (n) => { if (isCall(n, 'phase')) { phases.push(n); return false; } });
-  const queue = [];
-  const seen = new Set(skip);
-  const enqueue = (n) => walk(n, (x) => {
-    if (isDefineCall(model, x) && !seen.has(callee(x))) { seen.add(callee(x)); queue.push(callee(x)); }
-  });
-  for (const ph of phases) {
-    const play = positional(ph).find((x) => isCall(x, 'play'));
-    out.push(`**${positional(ph)[0].v}.** ${cap(say.effect(positional(play)[0], { verbose: true, stepNames: true }))}.`);
-    enqueue(play);
-  }
   let end = null;
   walk(W.game, (n) => { if (isCall(n, 'end')) { end = n; return false; } });
-  if (end) enqueue(end);
-  // Defines written out elsewhere are not listed again, but what they use is.
-  for (const name of skip) if (model.defines.has(name)) enqueue(model.defines.get(name).body);
-  const entries = [];
+
+  const info = defineKinds(ctx);
+
+  // Which defines get entries: those the phases reach, and, through the
+  // defines written out elsewhere, those that add a rule of their own.
+  const printed = new Set();
+  const queue = [];
+  const visit = (name, secondary) => {
+    if (printed.has(name) || owned.has(name) || described.has(name)) return;
+    const i = info.get(name);
+    if (i.kind === 'skip') {
+      // Not listed, but what it uses may be.
+      if (!queue.some((q) => q.name === name)) queue.push({ name, secondary, through: true });
+      return;
+    }
+    if (secondary && i.kind === 'effect' && !hasRule(ctx, name)) return;
+    printed.add(name);
+    queue.push({ name, secondary: false });
+  };
+  for (const ph of phases) for (const c of calls(model, positional(ph).find((x) => isCall(x, 'play')))) visit(c, false);
+  if (end) for (const c of calls(model, end)) visit(c, false);
+  for (const name of described) if (model.defines.has(name)) for (const c of calls(model, model.defines.get(name).body)) visit(c, true);
+  const done = new Set();
   while (queue.length) {
-    const name = queue.shift();
-    const d = model.defines.get(name);
-    const call = { t: 'list', items: [{ t: 'str', v: name }, ...Array.from({ length: d.arity }, (_, i) => ({ t: 'param', n: i + 1 }))] };
-    if (say.isPlace(call) || say.silent(name) || say.perCard(call)) continue;
-    if (isThrow(model, name) || isThrowEach(model, name)) continue;
-    const roll = rollTerms(ctx, name);
-    const k = kind(ctx, d.body);
-    let text;
-    if (roll && roll.throws) text = `roll ${rollText(roll.terms)}.`;
-    else if (k === 'layout') continue;
-    else if (k === 'bool') text = `${say.cond(d.body)}.`;
-    else if (k === 'region') text = `${say.region(d.body)}.`;
-    else if (k === 'value') text = `${say.value(d.body)}.`;
-    else text = `${say.effect(d.body, { verbose: true, stepNames: true })}.`;
-    entries.push(`- ***${words(name)}***${d.arity ? ` (${Array.from({ length: d.arity }, (_, i) => `#${i + 1}`).join(', ')})` : ''}: ${cap(text)}`);
-    enqueue(d.body);
+    const { name, secondary } = queue.shift();
+    if (done.has(`${name}|${secondary}`)) continue;
+    done.add(`${name}|${secondary}`);
+    for (const c of calls(model, model.defines.get(name).body)) visit(c, secondary);
   }
-  out.push(entries.join('\n'));
-  return out;
+
+  // Sections: the phases that reach a define, with two roots of their own:
+  // the define that ends the game, and the one that starts the next round.
+  const endVars = new Set();
+  if (end) walk(end, (x) => { if (isCall(x, 'var')) endVars.add(positional(x)[0].v); });
+  const phaseVars = new Set();
+  walk(W.game, (x) => { if (isCall(x, 'nextPhase')) walk(x, (y) => { if (isCall(y, 'var')) phaseVars.add(positional(y)[0].v); }); });
+  const endRoots = [...printed].filter((n) => setsVar(ctx, n, endVars));
+  const roundRoots = [...printed].filter((n) => !endRoots.includes(n) && setsVar(ctx, n, phaseVars));
+  const reach = (roots, blocked) => {
+    const seen = new Set();
+    const q = [...roots];
+    while (q.length) {
+      const n = q.shift();
+      if (seen.has(n) || blocked.has(n) || owned.has(n)) continue;
+      seen.add(n);
+      for (const c of calls(model, model.defines.get(n).body)) q.push(c);
+    }
+    return seen;
+  };
+  const blocked = new Set([...endRoots, ...roundRoots]);
+  const byPhase = phases.map((ph) => ({ name: positional(ph)[0].v, reach: reach([...calls(model, positional(ph).find((x) => isCall(x, 'play')))], blocked) }));
+  const roundReach = reach(roundRoots, new Set(endRoots));
+  const endReach = reach(endRoots, new Set());
+  // Phases that play the same procedure, such as Day and Night both playing
+  // ("Turn" ...), share a section.
+  const head = (ph) => callee(positional(positional(ph).find((x) => isCall(x, 'play')))[0]) ?? positional(ph)[0].v;
+  const sectionOf = new Map();
+  for (const ph of phases) {
+    const same = phases.filter((o) => head(o) === head(ph)).map((o) => positional(o)[0].v);
+    sectionOf.set(positional(ph)[0].v, list(same));
+  }
+  // A define goes in the section of the first phase that reaches it.
+  const groupOf = (n) => {
+    const p = byPhase.find((x) => x.reach.has(n));
+    if (p) return sectionOf.get(p.name);
+    if (roundReach.has(n)) return words(roundRoots[0]);
+    if (endReach.has(n)) return 'End of the game';
+    return 'Other';
+  };
+
+  // Write the sections in the order of the phases, then the round's end and
+  // the game's end. Each phase's own play opens its section.
+  const groups = new Map();
+  const add = (g, line) => { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(line); };
+  for (const ph of phases) {
+    const name = positional(ph)[0].v;
+    const play = positional(ph).find((x) => isCall(x, 'play'));
+    const g = sectionOf.get(name);
+    add(g, `**${name}.** ${cap(say.effect(positional(play)[0], { verbose: true, stepNames: true }))}.`);
+  }
+  // Within a section: procedures, then rolls, then conditions, then definitions.
+  const rank = { effect: 0, roll: 1, bool: 2, value: 3, region: 3 };
+  const ordered = [...printed].map((n, i) => [n, i]).sort((a, b) => rank[info.get(a[0]).kind] - rank[info.get(b[0]).kind] || a[1] - b[1]).map(([n]) => n);
+  for (const name of ordered) {
+    const d = model.defines.get(name);
+    const i = info.get(name);
+    let text;
+    if (i.kind === 'roll') text = `roll ${rollText(i.roll.terms)}.`;
+    else if (i.kind === 'bool') text = `${say.cond(d.body)}.`;
+    else if (i.kind === 'region') text = `${say.region(d.body)}.`;
+    else if (i.kind === 'value') text = `${say.value(d.body)}.`;
+    else text = `${say.effect(d.body, { verbose: true, stepNames: true })}.`;
+    add(groupOf(name), `- ***${words(name)}***${d.arity ? ` (${Array.from({ length: d.arity }, (_, j) => `#${j + 1}`).join(', ')})` : ''}: ${cap(text)}`);
+  }
+  // Sections in phase order (the order their plays were added), then the
+  // round's end, then the game's end.
+  const tail = [...roundRoots.map(words), 'End of the game', 'Other'];
+  const keys = [...groups.keys()].filter((g) => !tail.includes(g)).concat(tail.filter((g) => groups.has(g)));
+  const out = ['## Procedures', 'Each phase plays the procedure that opens its section. Names in italics refer to the entries below them.'];
+  for (const g of keys) {
+    const lines = groups.get(g);
+    out.push(`### ${g}`, lines.filter((l) => !l.startsWith('- ')).join('\n\n'), lines.filter((l) => l.startsWith('- ')).join('\n'));
+  }
+  return out.filter(Boolean);
 }
 
 const BOOL = new Set(['and', 'or', 'not', '>=', '<=', '>', '<', '=', '!=', 'is', 'can']);

@@ -41,7 +41,10 @@ How it works, in `describe/`:
    - **Action spaces:** an action space is an option that moves a worker from its home to a space with a capacity test. A step started with `(set Var "step" k) (moveAgain)` is joined back to the action that starts it.
    - **Rolls:** a roll is a define made of throws, and a throw is an `add` of a die piece with a random count up to its `Faces`.
    - **Objectives:** each leaf of the payoff define is one way to win. The variables it tests are explained by where they are set, and the conditions on the way there.
-   - **Procedures:** every other define the phases reach is written out once, in the order it is first used.
+   - **Procedures:** the defines the phases reach that no other section covers, each written out once.
+     - **What is left out:** defines already written into the action tables are not repeated. Defines reached only through those tables are listed only if they add a rule of their own: a condition, a roll, a real `if` or a clamp.
+     - **What is folded in:** a value, region or condition used in just one place is written into that place. A plain count, such as *Francs*, reads well by its name and gets no entry.
+     - **How it is grouped:** each entry goes under the first phase that reaches it. Day and Night share a section because they play the same procedure. *Dawn* and *End of the game* get sections of their own, found by what they do: one sets the phase counter back to the start, the other sets the variable the `(end)` rule tests. Within a section, procedures come first, then rolls, conditions and definitions.
 5. **`lexicon.mjs` holds the only hand-written words:** six names, such as "science just gained" for `Bench`. It states no rules.
 
 **What comes from comments.** Action names, such as "Practice medicine", exist only as trailing comments in the `.lud`, so the action tables use them. One objective quotes the comment beside the code that sets it, marked "source comment". Nothing else is taken from comments, and the metadata's `(rules "...")` summary is not used.
@@ -54,7 +57,7 @@ Counting the implied ones as achievable would lower the score. The coverage repo
 
 **Where it still reads like a program.**
 - **Implementation pieces show through:** "igor home", "the science just gained", "the site just moved to", and variables such as *step*, *phase* and *chain*.
-- **The ordering is mechanical:** procedures are listed in the order they are first used, not the order a reader needs them.
+- **Mechanism is translated literally.** The check that a hand can still complete a body (*Can still live* and *Best*), the −100 marker in *Best*, the +10 stored with Vitality and the hidden-flag plumbing (*Hide*, *Show own*, *Reveal*) are written out as they are coded, not replaced by the rule they serve.
 - **Some rules are stated only as mechanism.** "A Scientist acts once by day and once by night" is never said. The reader has to infer it from *End of phase* putting Scientists home after the day.
 
 

@@ -56,6 +56,7 @@ export function objectivesSection(ctx) {
   let winner = null;
   walk(rule, (n) => { if (isDefineCall(model, n) && model.defines.get(callee(n)).arity === 1) { winner = callee(n); return false; } });
   if (!winner) return [];
+  ctx.owned = new Set([winner]);
 
   // Objective cards: the pieces of the deck that varies with player count.
   const roles = new Set(startPlaces(W, ctx.P).filter((p) => p.place?.within && !p.place.player && ctx.variesWithPlayers?.has(p.place.name)).map((p) => p.piece));

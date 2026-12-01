@@ -131,7 +131,10 @@ function guarded(ctx, s, node) {
   const or = [...s.path].reverse().find((x) => isCall(x, 'or'));
   if (or) {
     const rest = items(or).filter((x) => !contains(x, node)).map((x) => negate(say.cond(x)));
+    // The condition by its name, even where it is otherwise written out in full.
+    const folded = say.inline.delete(s.within);
     const what = say.cond({ t: 'list', items: [{ t: 'str', v: s.within }] });
+    if (folded) say.inline.add(s.within);
     return `${what} even if ${list(rest, 'and')}${when ? `, when ${when}` : ''}`;
   }
   return `${lower(s.within)}${when ? ` when ${when}` : ''}`;

@@ -61,7 +61,7 @@ For 3–6 players.
 | Medical Expertise | 1 | gain +1 fr. (Practice medicine) |
 | Public Lectures | 1 | lower suspicion +1 (Conduct research) |
 | Parish Benefactor | 1 | lower suspicion +1 (Donate to charity) |
-| Neural Conditioning | 1 | you can subdue even if you are not garrisoned, when you are the *creator* |
+| Neural Conditioning | 1 | you can subdue even if you don't have a worker on *Garrison the watch*, when you are the *creator* |
 | Loyal Retainers | 1 | igor limit +1 |
 | Steady Nerve | 1 | when dice total is less than 14, reroll control (subdue) |
 | Willing Subject | 1 | lets you use Sacrifice an Igor |
@@ -100,7 +100,7 @@ After Setup, the game repeats a round of 3 phases: **Day**, **Night** and **Reso
 | **Conduct research** | Scientist or Igor | 2 with 3–4 players, 3 with 5–6 players | You have at least 2 fr. and there is a card in the market | Pay 2 fr.; then move a card from the market to the science just gained, then draw science to the site just moved from; lower suspicion by your copies of Public Lectures; then move a card from the science just gained to the published science, then repeat until the science just gained is empty or pass, then keep all |
 | **Buy specimens** | Scientist or Igor | 2 with 3–4 players, 3 with 5–6 players | You have at least 2 fr. and there is a card in the part deck or the discard pile | Pay 2 fr.; draw part to the specimens (×3); if you have Resurrectionist Contacts, draw part to the specimens; then move a card from the specimens to into hand, then discard the specimens (×4) |
 | **Donate to charity** | Scientist or Igor | 2 with 3–4 players, 3 with 5–6 players | You have at least 3 fr. and suspicion is more than 0 | Pay 3 fr.; lower suspicion by 2 (+1 per Parish Benefactor) |
-| **Hire an Igor** | Scientist or Igor | 2 with 3–4 players, 3 with 5–6 players | You have at least 4 fr. and your igors is less than your Igor limit | Pay 4 fr.; add an Igor to your igor home |
+| **Hire an Igor** | Scientist or Igor | 2 with 3–4 players, 3 with 5–6 players | You have at least 4 fr. and your igors is less than 3 (+1 per Loyal Retainers) | Pay 4 fr.; add an Igor to your igor home |
 | **Garrison the watch** | Igor | 3 | — | — |
 
 ## Night actions
@@ -131,75 +131,66 @@ The game ends as soon as *over* is more than 0 or suspicion is at least 10. Then
 
 ## Procedures
 
-Each phase plays the procedure shown. Procedures are listed in the order they are first used; names in italics refer to these entries.
+Each phase plays the procedure that opens its section. Names in italics refer to the entries below them.
+
+### Setup
 
 **Setup.** Pass, then set *phase* to 0; set *step* to 0; set *need* to 0; set *rester* to 0; set *attempt* to 0; set *creator* to 0; set *chain* to 0; set *stable* to 0; set *over* to 0; set *first* to a random number from 1 to the number of players; hide; deal for each player; show own; draw science to the market (×4); *first* plays next.
-
-**Day.** Turn day actions.
-
-**Night.** Turn night actions.
-
-**Resolution.** If *step* is 9, reroll, then humanity outcome; otherwise if *step* is 10, reroll, then control outcome; otherwise if the monster is empty, (if you are prepared, resurrect; otherwise pass, then next attempt); otherwise if you can subdue, subdue or decline; otherwise pass, then next in chain.
 
 - ***Hide***: For each player: for each card in the objective pool: hide the piece at that site from each player; for each player: if the value is not each player, hide the piece at the objective from each player.
 - ***Deal*** (#1): If #1 is at most the number of players, move a random card from the objective pool to player #1's objective.
 - ***Show Own***: For each player: show the piece at each player's objective to each player.
 - ***Draw Science*** (#1): Move a random card from the science deck to #1.
+
+### Day and Night
+
+**Day.** Turn day actions.
+
+**Night.** Turn night actions.
+
 - ***Turn*** (#1): If *step* is not 0, finish action; otherwise if your passed is empty, (if you have a legal move, `#1` or pass turn; otherwise pass turn).
-- ***Reroll*** (#1): Choose one of the rerollable, then move again or pass, then for each card in the dice row, where the state of that site is 1: set the count at that site to a random number from 1 to the faces of the piece at that site; set *step* to 0; `#1`.
+- ***Draw Part*** (#1): If the part deck is empty, move every card in the discard pile to the part deck; move a random card from the part deck to #1.
+- ***Lower Suspicion*** (#1): If there is a Unrest at the suspicion, set the count at the suspicion to the larger of 0 and suspicion − #1.
+- ***Raise Suspicion*** (#1): If the smaller of #1 and 10 − suspicion is more than 0, add the smaller of #1 and 10 − suspicion suspicion to the suspicion; if suspicion is at least 10, reveal.
+- ***Pass Turn***: Pass, then add a Passed to your passed; if the number of Passeds is the number of players, end of phase.
+- ***Reveal***: For each player: for each card in the objective pool: show the piece at that site to each player; for each player: show the piece at the objective to each player.
+- ***End Of Phase***: For each player: remove the piece at each player's passed; if *phase* is 0, scientists home; otherwise set *attempt* to 0; *phase* goes up by 1; *first* plays next.
+- ***Scientists Home***: For each player: if each player's scientist home is empty, add a Scientist to each player's scientist home.
+- ***Discard*** (#1): If there is a piece at #1, move #1 to the discard pile.
+- ***Prepared*** (#1): The number of cards in player #1's body slots is 6.
+- ***Can Still Live*** (#1): The sum, over each card in player #1's body slots, the card's vit + 2 × your copies of Galvanic Mastery + 3 × your copies of Voltaic Pile (+1 per Comparative Anatomy) + best (#1, arm) + best (#1, leg) + best (#1, chest) + best (#1, head) is at least 10.
+- ***Next Slot***: The first empty site of your body slots.
+- ***Stealable***: Every player's objective, where the site is not your objective and you have not seen the piece at that site.
+- ***Vit*** (#1): The vitality of the piece at #1 − 10.
+- ***Best*** (#1, #2): 0 if need (#1, #2) is 0, else -100 if player #1's hand of type is empty, else the most, over each card in player #1's hand of type, the card's vit if need (#1, #2) is 1, else the most, over pairs of cards in player #1's hand of type, the card's vit + the other card's vit if the card is not the other card or the count of the card is more than 1, else -100.
+- ***Hand Of Type*** (#1, #2): Player #1's hand, where its part type is #2.
+
+### Resolution
+
+**Resolution.** If *step* is 9, reroll, then humanity outcome; otherwise if *step* is 10, reroll, then control outcome; otherwise if the monster is empty, (if you are prepared, resurrect; otherwise pass, then next attempt); otherwise if you have a worker on *Garrison the watch* or you are the *creator* and you have Neural Conditioning, subdue or decline; otherwise pass, then next in chain.
+
+- ***Reroll*** (#1): Choose one of the dice row, where its state of that site is 0 and the faces is more than 0, then move again or pass, then for each card in the dice row, where the state of that site is 1: set the count at that site to a random number from 1 to the faces of the piece at that site; set *step* to 0; `#1`.
 - ***Humanity Outcome***: If dice total is at least 20, stable; otherwise monstrous.
 - ***Control Outcome***: If dice total is at least 14, subdued; otherwise next in chain.
-- ***Prepared*** (#1): The number of cards in player #1's body slots is 6.
 - ***Resurrect***: Pass, then humanity roll you; if dice total is less than 20 and you have Second Spark, reroll humanity; otherwise humanity outcome.
 - ***Next Attempt***: *attempt* goes up by 1; if *attempt* is at least the number of players, dawn; otherwise seat (*first*, *attempt*) plays next.
-- ***Can Subdue***: You are garrisoned or you are the *creator* and you have Neural Conditioning.
 - ***Subdue***: Choose one of the monster, then control roll you; if dice total is less than 14 and you have Steady Nerve, reroll control; otherwise control outcome.
 - ***Decline***: Pass, then raise suspicion by 2; if suspicion is at least 10, game over 2; otherwise next in chain.
 - ***Next In Chain***: *chain* goes up by 1; if *chain* is at least the number of players, game over 2; otherwise seat (*creator*, *chain*) plays next.
-- ***Suspicion***: The count at the suspicion.
-- ***Won*** (#1): If *over* is 2, is (#1, Unleasher); otherwise if *over* is 3, (if *stable* is 1, is (#1, Prometheus) and player #1 has a Creature; otherwise is (#1, Visionary)); otherwise is (#1, Inquisitor).
-- ***Gain*** (#1): Add #1 fr. to your purse.
-- ***Francs*** (#1): The count at player #1's purse.
-- ***Pay*** (#1): Set the count at your purse to your francs − #1.
-- ***Draw Part*** (#1): If the part deck is empty, move every card in the discard pile to the part deck; move a random card from the part deck to #1.
-- ***Lower Suspicion*** (#1): If there is a Unrest at the suspicion, set the count at the suspicion to the larger of 0 and suspicion − #1.
-- ***Igors*** (#1): The number of Igors.
-- ***Igor Limit*** (#1): 3 (+1 per Loyal Retainers).
-- ***Discard*** (#1): If there is a piece at #1, move #1 to the discard pile.
-- ***Next Slot***: The first empty site of your body slots.
-- ***Can Still Live*** (#1): The sum, over each card in player #1's body slots, the card's vit + player #1's science vitality + best (#1, arm) + best (#1, leg) + best (#1, chest) + best (#1, head) is at least 10.
-- ***Discard From Hand*** (#1): Move a card from your hand to the discard pile, then after discard, then `#1`.
-- ***Raise Suspicion*** (#1): If the smaller of #1 and 10 − suspicion is more than 0, add the smaller of #1 and 10 − suspicion suspicion to the suspicion; if suspicion is at least 10, reveal.
-- ***Stealable***: The objective sites, where the site is not your objective and you have not seen the piece at that site.
-- ***Keep All***: Keep the science just gained (×2); set *step* to 0.
-- ***Parts In Hand*** (#1): The number of pieces in player #1's hand.
-- ***Holds*** (#1, #2): The count at player #1's science + the count at the published science.
-- ***Pass Turn***: Pass, then add a Passed to your passed; if the number of Passeds is the number of players, end of phase.
-- ***Rerollable***: The dice row, where its state of that site is 0 and the faces is more than 0.
-- ***Dice Total***: The sum, over each card in the dice row, 0 − the count of the card if the subtracts of the card is 1, else the count of the card.
 - ***Stable***: Add a Creature to your creature; *stable* goes up by 1; spend body; next attempt.
 - ***Monstrous***: Add a Monster to the monster; you become the *creator*; set *chain* to 0; spend body; move again.
 - ***Subdued***: Remove the piece at the monster; raise suspicion by 1; next attempt.
-- ***Humanity Roll*** (#1): Roll d20 + the humanity die of player #1's body slots + d4 per Sentimental Education + d6 per Moral Philosophy + d8 per Natural Theology.
-- ***Dawn***: If suspicion is less than 10, (if *stable* is more than 0, game over 3; otherwise set *first* to *rester* if *rester* is more than 0, else seat (*first*, 1); set *rester* to 0; set *phase* to 0; for each player: if each player has an Igor, set the count at each player's igor home to each player's igors; otherwise if each player's igors is more than 0, add each player's igors Igors to each player's igor home; clear the action spaces; scientists home; *first* plays next).
-- ***Garrisoned***: You have a worker on *Garrison the watch*.
-- ***Control Roll*** (#1): Roll d20 + 3 per Restraining Apparatus + d6 per Mesmerism.
-- ***Game Over*** (#1): Set *over* to #1; reveal.
-- ***Is*** (#1, #2): The piece at player #1's objective is #2.
-- ***Vit*** (#1): The vitality of the piece at #1 − 10.
-- ***Science Vitality*** (#1): 2 × your copies of Galvanic Mastery + 3 × your copies of Voltaic Pile (+1 per Comparative Anatomy).
-- ***Best*** (#1, #2): 0 if need (#1, #2) is 0, else -100 if player #1's hand of type is empty, else best one (#1, #2) if need (#1, #2) is 1, else best two (#1, #2).
-- ***After Discard*** (#1): Set *need* to *need* − 1; repeat until *need* is 0; then `#1`.
-- ***Reveal***: For each player: for each card in the objective pool: show the piece at that site to each player; for each player: show the piece at the objective to each player.
-- ***Objective Sites***: Every player's objective.
-- ***Keep*** (#1): If there is a piece at #1, move #1 to your science.
-- ***End Of Phase***: For each player: remove the piece at each player's passed; if *phase* is 0, scientists home; otherwise set *attempt* to 0; *phase* goes up by 1; *first* plays next.
 - ***Spend Body***: Discard your body slots (×6).
 - ***Clear Dice***: Clear the dice row.
+- ***Humanity Roll*** (#1): Roll d20 + the humanity die of player #1's body slots + d4 per Sentimental Education + d6 per Moral Philosophy + d8 per Natural Theology.
+- ***Control Roll*** (#1): Roll d20 + 3 per Restraining Apparatus + d6 per Mesmerism.
 - ***Part Die*** (#1): Roll the humanity die of #1.
-- ***Scientists Home***: For each player: if each player's scientist home is empty, add a Scientist to each player's scientist home.
-- ***Need*** (#1, #2): The number of cards in player #1's slots of type.
-- ***Hand Of Type*** (#1, #2): Player #1's hand, where its part type is #2.
-- ***Best One*** (#1, #2): The most, over each card in player #1's hand of type, the card's vit.
-- ***Best Two*** (#1, #2): The most, over pairs of cards in player #1's hand of type, the card's vit + the other card's vit if the card is not the other card or the count of the card is more than 1, else -100.
-- ***Slots Of Type*** (#1, #2): Player #1's body slots, where the slot type of that site is #2.
+- ***Dice Total***: The sum, over each card in the dice row, 0 − the count of the card if the subtracts of the card is 1, else the count of the card.
+
+### Dawn
+
+- ***Dawn***: If suspicion is less than 10, (if *stable* is more than 0, game over 3; otherwise set *first* to *rester* if *rester* is more than 0, else seat (*first*, 1); set *rester* to 0; set *phase* to 0; for each player: if each player has an Igor, set the count at each player's igor home to each player's igors; otherwise if each player's igors is more than 0, add each player's igors Igors to each player's igor home; clear the action spaces; scientists home; *first* plays next).
+
+### End of the game
+
+- ***Game Over*** (#1): Set *over* to #1; reveal.
