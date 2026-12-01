@@ -5,7 +5,19 @@ An experimental port of the game to the [Ludii](https://ludii.games/) general ga
 - `monsters-of-loving-grace.lud` is the game, about 760 lines, of which about 80 are display metadata. It is generated, so edit the generator instead.
 - `generate-lud.mjs` writes it. The rules are hand-written Ludii in a template; only the catalogue (pieces, part effects, deck contents), the numbers (prices, capacities, thresholds) and the board layout come from the engine configuration. Run `node ludii/generate-lud.mjs [--config overrides.json]`; `--config` takes the same overrides as `bin/simulate.mjs`.
 - `ai/HonestUCT.java` is a UCT agent that can't see hidden objectives (see issue 1).
-- `test/` holds the harnesses used to check the port. They need a Ludii build on the classpath. `Check.java` plays random games and checks invariants. `Hid.java` checks hidden information. `odds.mjs` compares logged rolls with exact odds. `Shot.java` opens the game in Ludii's desktop app, plays some random moves and saves a screenshot; run it under `xvfb-run` on a machine without a display.
+- `test/` holds the harnesses used to check the port. They need a Ludii build on the classpath. `Check.java` plays random games and checks invariants. `Hid.java` checks hidden information. `odds.mjs` compares logged rolls with exact odds. `Shot.java` opens the game in Ludii's desktop app, plays some random moves and saves a screenshot; run it under `xvfb-run` on a machine without a display. `ToEnglish.java` prints Ludii's own English description of the game (see below). Ludii must be compiled with `javac -parameters`, or the game won't load.
+- `english/` holds English descriptions generated from the `.lud`.
+
+## English descriptions
+
+An experiment in turning the `.lud` back into something like `assets/rulebook.md`.
+
+- `english/ludii-toenglish.txt` is Ludii's own translation, from each ludeme's `toEnglish()` method, for 4 players (other player counts differ only in the first line and the setup). Run `java ToEnglish ludii/monsters-of-loving-grace.lud Players/4`. It is the baseline, and it shows why we need our own translator:
+  - **It doesn't finish.** Called whole, `Game.toEnglish()` throws, because `Result.toEnglish()` only handles win, loss and draw, not `(payoffs)`. `ToEnglish.java` translates each part separately and prints the error in place of the part that fails, so the "Aim" section is just that error.
+  - **It is long.** About 27,600 words, against about 3,000 in the rulebook. The rules are one line of 200,000 characters.
+  - **Names are gone.** Defines are expanded before translation and comments are dropped, so `"RaiseSuspicion"` or `// Practice medicine` never appear. What's left is site arithmetic such as "add the following values: [690, multiply all the values in [60, current value minus 1]], 51".
+  - **Some ludemes are missing.** `(is Hidden What ...)` prints as a placeholder, `<game.functions.booleans.is.Hidden.IsHiddenWhat>`. A `(place ...)` on a single site prints nothing, so the setup omits every single card, the Visionary, the Inquisitor, the Unleasher, and each player's Scientist, Igor and Francs.
+  - **Plurals are made by rule:** "ComparativeAnatomys", "PublicLectureses", "Ds".
 
 ## How it's modelled
 
