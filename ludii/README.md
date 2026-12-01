@@ -18,6 +18,7 @@ An experiment in turning the `.lud` back into something like `assets/rulebook.md
   - **Names are gone.** Defines are expanded before translation and comments are dropped, so `"RaiseSuspicion"` or `// Practice medicine` never appear. What's left is site arithmetic such as "add the following values: [690, multiply all the values in [60, current value minus 1]], 51".
   - **Some ludemes are missing.** `(is Hidden What ...)` prints as a placeholder, `<game.functions.booleans.is.Hidden.IsHiddenWhat>`. A `(place ...)` on a single site prints nothing, so the setup omits every single card, the Visionary, the Inquisitor, the Unleasher, and each player's Scientist, Igor and Francs.
   - **Plurals are made by rule:** "ComparativeAnatomys", "PublicLectureses", "Ds".
+- `english/describe.md` is our own translation, written by `node ludii/describe.mjs` from the `.lud` alone: no engine code, no configuration, no LLM, and the same output every time. Its tests are in `ludii/test/describe.test.mjs` (`node --test ludii/test/describe.test.mjs`). It is a work in progress; see `describe/` for how it works.
 
 ## How it's modelled
 
