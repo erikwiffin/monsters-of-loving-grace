@@ -1,0 +1,58 @@
+/* Dice roller (index.html?dice). Builds on styles.css. Blue and red dice are
+   also told apart by the minus sign on red results, not by colour alone. */
+.dice-view { --die-blue: #1971c2; --die-red: #e03131; }
+.dr-view { max-width: 820px; margin: 0 auto; padding: 18px 16px 40px; }
+.dr-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dr-head h1 { font-size: 2rem; }
+.dr-head a { color: inherit; }
+.dr-view .panel { padding: 14px 16px; margin: 14px 0; background: var(--panel); }
+.dr-presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.dr-presets small { color: var(--muted); }
+.dr-row { margin: 12px 0; }
+.dr-row h2 small { font-weight: 400; }
+.dr-counters { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.dr-counter { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.dr-step { display: flex; align-items: center; gap: 6px; }
+.dr-step button { padding: .05em .55em; font-size: 1.1rem; line-height: 1.2; }
+.dr-step button:disabled { opacity: .35; cursor: default; translate: none; }
+.dr-step output { min-width: 1.6em; text-align: center; font-size: 1.2rem; font-weight: 700; }
+
+/* a die: a coloured shape, with the size or result in the middle */
+.dr-die {
+  --c: var(--die-blue); width: 54px; height: 54px; display: inline-flex; flex-direction: column;
+  align-items: center; justify-content: center; color: #fff; background: var(--c);
+  border-radius: 10px; font: 700 1rem/1 var(--hand); padding: 0; box-shadow: var(--shadow);
+}
+.dr-die.dr-red { --c: var(--die-red); }
+.dr-die small { font-size: 11px; font-weight: 400; opacity: .9; margin-top: 2px; }
+.dr-d4 { clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; padding-top: 16px; }
+.dr-d8 { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border-radius: 0; }
+.dr-d10 { clip-path: polygon(50% 0, 100% 40%, 82% 100%, 18% 100%, 0 40%); border-radius: 0; padding-top: 6px; }
+.dr-d12 { clip-path: polygon(50% 0, 98% 35%, 80% 100%, 20% 100%, 2% 35%); border-radius: 0; padding-top: 6px; }
+.dr-d20 { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); border-radius: 0; }
+.dr-d6 { border-radius: 10px; }
+
+/* result dice are buttons; drop the sketch stroke the base styles give buttons */
+button.dr-die::before, button.dr-die::after { display: none; }
+button.dr-die { width: 64px; height: 64px; font-size: 1.45rem; background: var(--c); color: #fff; }
+button.dr-die:hover { filter: brightness(1.1); }
+button.dr-die.is-sel { outline: 3px dashed var(--ink); outline-offset: 3px; filter: brightness(.8) saturate(1.2); }
+button.dr-die.is-re small::after { content: " ↻"; }
+.dr-dice { display: flex; flex-wrap: wrap; gap: 14px; padding: 6px 4px 10px; }
+.dr-dice .is-sel { translate: 0 -3px; }
+
+.dr-fields { display: flex; flex-wrap: wrap; gap: 18px; margin: 10px 0; }
+.dr-fields input { width: 5.5em; font: inherit; }
+.dr-formula { font-size: 1.2rem; margin: 10px 0; }
+.dr-sum { font-size: 1.3rem; margin: 6px 0 10px; }
+.dr-total { font-size: 2rem; }
+.dr-verdict { margin-left: .6em; font-weight: 700; }
+.dr-verdict.ok { color: var(--good); }
+.dr-verdict.fail { color: var(--bad); }
+.dr-verdict small { font-weight: 400; color: var(--muted); }
+.dr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dr-actions button:disabled { opacity: .4; cursor: default; translate: none; }
+.dr-history { padding-left: 1.4em; }
+.dr-history li { margin: 3px 0; }
+.dr-history small { color: var(--muted); }
+button.dr-die.dr-d4 { font-size: 1.1rem; padding-top: 22px; }

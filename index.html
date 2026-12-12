@@ -21,9 +21,12 @@
   <div id="app"><noscript>This prototype requires JavaScript.</noscript></div>
 
 
-  <!-- index.html?print opens the print-and-play view (spec 032) instead of the game. -->
+  <!-- index.html?print opens the print-and-play view (spec 032) and
+       index.html?dice the dice roller, instead of the game. -->
   <script type="module">
-    if (new URLSearchParams(location.search).has('print')) import('./src/ui/print.js');
+    const q = new URLSearchParams(location.search);
+    if (q.has('print')) import('./src/ui/print.js');
+    else if (q.has('dice')) import('./src/ui/dice.js');
     else import('./src/ui/app.js');
   </script>
 </body>

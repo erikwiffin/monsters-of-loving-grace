@@ -322,6 +322,7 @@ function renderBoard() {
         ${Object.keys(ui.meta.ai || {}).length && !view.result ? `<button data-act="ai-pause" class="ghost">${ui.aiPaused ? '▶ Resume AI' : '⏸ Pause AI'}</button>` : ''}
         <button data-act="rules" class="ghost">Rules</button>
         <button data-act="print-and-play" class="ghost">Print</button>
+        <button data-act="dice-roller" class="ghost">Dice</button>
         <button data-act="export" class="ghost">Export</button>
         <button data-act="import" class="ghost">Import</button>
         <button data-act="restart" class="ghost">Restart</button>
@@ -643,6 +644,7 @@ function renderMenu() {
         <h2>Learn</h2>
         <button data-act="rules">Rulebook</button>
         <button data-act="print-and-play">Print and play</button>
+        <button data-act="dice-roller">Dice roller</button>
         <label class="debug-toggle"><input type="checkbox" id="debug" ${ui.debug ? 'checked' : ''}> Developer / debug mode <small>(reveals hidden information)</small></label>
       </section>
     </div>
@@ -839,6 +841,7 @@ const handlers = {
     render();
   },
   'print-and-play'() { window.open('?print', '_blank', 'noopener'); },
+  'dice-roller'() { window.open('?dice', '_blank', 'noopener'); },
   'debug-panel'() { ui.modal = { kind: 'debug' }; render(); },
   'dbg-dispatch'() {
     let cmd;

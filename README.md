@@ -21,6 +21,7 @@ Behaviour is specified in [`specs/`](specs/000-specs.md), a set of short specs t
 | Run the tests | `npm test` (Node ≥ 18, no dependencies) |
 | Simulate games | `npm run simulate -- --games 200 --policy heuristic` |
 | Print and play | Open `index.html?print` (or **Print and play** in the main menu) to print every component and the [rulebook](assets/rulebook.md) for a physical playtest. Untick components you don't need to reprint. |
+| Dice roller | Open `index.html?dice` (or **Dice roller** in the main menu, **Dice** in game) to roll for a physical game: choose how many of each die to roll, blue dice added and red subtracted, with an optional modifier and target. Presets set up the Humanity and control rolls, and any dice can be picked and rerolled. |
 
 ### GitHub Pages deployment
 
