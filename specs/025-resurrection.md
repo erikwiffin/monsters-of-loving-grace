@@ -1,6 +1,6 @@
 # 025 — Resurrection
 
-Resurrection is optional, and happens after the night actions. Everything before it is known or chosen; the whole game builds to a single roll of a handful of dice, and the counter-rolls of the players who answer a monster. Humanity is the only route to a stable Creature; garrisoned players are the table's shared defence against monsters.
+Resurrection is optional, and happens after the night actions. The game also allows mob defence (spec 020). Resurrection builds to a single roll of a handful of dice, and the counter-rolls of the players who answer a monster. Humanity is the only route to a stable Creature; garrisoned players are the table's shared defence against monsters.
 
 ## Preparing: Vitality
 
@@ -35,7 +35,7 @@ When a monster is created, a control chain begins with its creator and continues
 
 **Ruling:** to try to subdue any monster, a player needs an Igor in the garrison this round (spec 022). This includes the creator, except that a creator holding Neural Conditioning (spec 023) needs no garrison for their own monster. A player who can't try is skipped automatically, adds no suspicion, and the skip is logged. There is no limit on how many monsters a player may try to subdue over a game. Every player who can try decides publicly, one at a time, with `SUBDUE_MONSTER` (spec 011):
 
-- **Try to subdue.** The player makes a control roll (below). If it fails, nothing else happens: no suspicion is added, and the chain moves to the next player. If it succeeds, the monster is destroyed: no Creature exists, nothing is recorded as a stable transition, and the subduer gains nothing. Then suspicion rises by 1, attributed to the subduing player; the monster is already destroyed, so if this forms the mob, the Inquisitor wins as usual. Otherwise the chain ends, and resolution continues with the next attempt.
+- **Try to subdue.** The player makes a control roll (below). If it fails, nothing else happens: no suspicion is added, and the chain moves to the next player. If it succeeds, the monster is destroyed: no Creature exists, nothing is recorded as a stable transition, and the subduer gains nothing. Then suspicion rises by 1, attributed to the subduing player; the monster is already destroyed, so if this raises a mob, the watch may disperse it (spec 020). Otherwise the chain ends, and resolution continues with the next attempt.
 - **Decline.** The player does not try. Suspicion rises by 2, attributed to the declining player, and the chain moves to the next player. This applies to the creator as well.
 
 **Ruling: control rolls.** A control roll is a fair d20 plus the player's control science (spec 023): one fixed modifier or die per card, in alphabetical order of type ID. It succeeds if the score is 14 or more. Body parts never modify control. **Ruling:** with Steady Nerve (spec 023), when the roll fails its holder may reroll any of its dice once, with `REROLL_DICE`, keeping the rest and the modifiers; the new score stands. Every die, modifier, score and outcome is logged publicly.

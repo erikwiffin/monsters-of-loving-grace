@@ -108,8 +108,8 @@ export const PUBLISH_PRICE = {
   // Every Creature helps, and every monster stopped keeps the game going.
   visionary: { vitality: 0.5, humanity: 0.8, control: 0.6, calm: 0.5, hunting: 0.8 },
   // A stable Creature or an unleashing ends the game for it; subdues add
-  // suspicion, and calm takes it away.
-  inquisitor: { vitality: 0.1, humanity: -0.5, control: 0.4, money: -0.2, calm: -1.3, hunting: 0.3 },
+  // suspicion, but publishing Control also lets the watch disperse the mob.
+  inquisitor: { vitality: 0.1, humanity: -0.5, control: -0.4, money: -0.2, calm: -1.3, hunting: 0.3 },
   // More bodies, fewer consciences, nobody able to stop them.
   unleasher: { vitality: 0.3, humanity: -0.6, control: -0.6, calm: 0.2, hunting: -1 },
 };

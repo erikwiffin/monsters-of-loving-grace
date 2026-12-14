@@ -181,8 +181,7 @@ for (const policy of BUILDERS) {
   });
 }
 
-// An Unleasher never garrisons, so it never decides in a control chain in
-// play; test/engine.test.mjs checks its decision on a constructed monster.
+// An Unleasher may defend against mobs but still wants monsters to escape.
 
 test('heuristic: an Inquisitor near the mob robs graves at night', () => {
   const { s, pid } = scenario({ phase: 'night', objective: 'inquisitor', suspicion: 8 });
@@ -199,4 +198,21 @@ test('heuristic: a Visionary with a body worth joining keeps its Igors home by d
   const me = getPlayerView(night, pid, { includeEvents: false }).players.find((p) => p.id === pid);
   assert.ok(me.workers.filter((w) => w.kind === 'igor' && w.availableNow).length >= 1, JSON.stringify(cmds));
   assert.equal(placed(cmds, 'medicine').filter((c) => c.workerId.startsWith('igor')).length, 0, JSON.stringify(cmds));
+});
+
+test('Inquisitor buys Igors and saves them to turn stored parts into four suspicion in one night', () => {
+  const { s, pid } = scenario({ objective: 'inquisitor', suspicion: 6, money: 4, config: { startingIgors: 2 }, hand: GOOD_HAND });
+  const day = playPhase(s, pid, 'heuristic');
+  assert.equal(placed(day.cmds, 'hire').length, 1);
+  const night = playPhase(day.s, pid, 'heuristic');
+  const risky = night.cmds.filter((c) => s.config.actions[c.actionId]?.suspicion > 0);
+  assert.equal(new Set(risky.map((c) => c.workerId)).size, 4);
+  assert.ok(placed(risky, 'experiment').length + placed(risky, 'sell').length >= 2);
+  assert.equal(night.s.result.reason, 'mob');
+});
+
+test('the watch is worth staffing before any rival has a body when the mob is near', () => {
+  const { s, pid } = scenario({ objective: 'prometheus', suspicion: 9, money: 0 });
+  const { cmds } = playPhase(s, pid, 'heuristic');
+  assert.equal(placed(cmds, 'garrison').length, 1);
 });

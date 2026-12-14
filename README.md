@@ -39,14 +39,14 @@ The in-game **Rules** button shows the same summary.
 - **Objectives:**
   - *Prometheus*: be the only player whose Creature becomes stable in a round; win at dawn.
   - *Visionary*: two or more Creatures become stable in the same round.
-  - *Inquisitor*: suspicion reaches the mob threshold of 10.
+  - *Inquisitor*: the mob arrests everyone.
   - *Unleasher*: any monster is unleashed.
-- **Catastrophes:** the mob (suspicion at the threshold) or an unleashed monster ends the game immediately. Only the matching antagonist wins, if that role was dealt; otherwise everyone loses. If the mob forms while a monster awaits subduing, the monster is unleashed instead.
+- **Catastrophes:** an undispersed mob or an unleashed monster ends the game immediately. Only the matching antagonist wins, if that role was dealt; otherwise everyone loses. If the mob forms while a monster awaits subduing, the monster is unleashed instead.
 - **Round:** Day → Night → resolution of every prepared resurrection, in initiative order → Dawn (objective check; any stable Creature ends the game; otherwise whoever rested goes first, or initiative rotates).
 - **Workers:**
   - The Scientist acts once by day and once by night.
   - Everyone starts with one Igor. More cost a flat 4 (maximum 3 in all), can be hired by any worker and can act as soon as they're hired. Each Igor acts once per round in either phase. Igors may take every action except *Prepare resurrection*; only Igors may garrison.
-- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). No dice are rolled before resolution.
+- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). At 10 suspicion, unless a monster is loose, each garrisoned player clockwise from the instigator may roll Control once. First success resets suspicion to 5 and play resumes. Otherwise the mob wins.
 - **Actions** (capacity "2/3" means 2 slots with 3–4 players, 3 with 5–6):
 
   | Phase | Actions |
@@ -162,6 +162,7 @@ Every command needs `type` and `playerId`; `seq` is optional. Unknown fields are
 | `PICK_PART` | `partId` — after buying specimens, the drawn part to keep; the only legal command until made |
 | `PUBLISH_SCIENCE` | `cardIds` — after research or experiments, the new cards to publish (none to all); the only legal command until made |
 | `REROLL_DICE` | `dice: [0, 2]` — die indices (possibly none) of a failed roll to reroll once, with Second Spark or Steady Nerve; the only legal command until made |
+| `DISPERSE_MOB` | `attempt: boolean` — only the current defender |
 | `SUBDUE_MONSTER` | `subdue: boolean` — only for the player currently deciding in a monster's control chain |
 | `PLACE_MEEPLE` | `workerId`, `actionId`, `choices` (below) |
 

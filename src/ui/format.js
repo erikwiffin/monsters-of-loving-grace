@@ -44,7 +44,7 @@ function baseActionText(id, def, cfg) {
     case 'charity': return (def.maxUnits || 1) > 1
       ? `Pay ${fr(def.cost)} per unit, up to ${def.maxUnits} units: suspicion −${def.reduction} per unit${has(cfg, 'charityBonus') ? ', −1 more with Parish Benefactor' : ''}.`
       : `Pay ${fr(def.cost)}: suspicion −${def.reduction}.${has(cfg, 'charityBonus') ? ' −1 more with Parish Benefactor.' : ''}`;
-    case 'garrison': return 'Lets you try to subdue monsters this round, your own included.';
+    case 'garrison': return 'Until dawn, try to disperse mobs or subdue monsters, including your own.';
     case 'graves': return `Draw ${def.parts} body parts.${plusSuspicion(def)}`;
     case 'sell': return `Discard ${def.parts} parts: gain ${fr(def.gain)}.${plusSuspicion(def)}`;
     case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night.`;
@@ -66,7 +66,7 @@ export function workerLabel(w) {
 const REASONS = {
   medicine: 'medicine', research: 'research', specimens: 'specimens', hire: 'hiring', charity: 'charity',
   graves: 'grave robbing', sell: 'selling parts', experiment: 'experiments', public_lecture: 'public lecture',
-  monster_not_subdued: 'monster not subdued', monster_subdued: 'monster subdued', letters: 'stolen letters',
+  mob_dispersed: 'mob dispersed', monster_not_subdued: 'monster not subdued', monster_subdued: 'monster subdued', letters: 'stolen letters',
 };
 
 /** One-line description of a public event, or null to omit it from the log. */
@@ -110,6 +110,12 @@ export function describeEvent(e, ctx) {
     case 'DICE_REROLLED': return e.indices.length ? `${n(e.playerId)} rerolls ${e.indices.length} ${e.indices.length === 1 ? 'die' : 'dice'}: ${e.before} → <b>${e.score}</b> vs ${e.threshold}+ ${e.score >= e.threshold ? '✓' : '✗'}.` : `${n(e.playerId)} keeps the roll.`;
     case 'WORKER_DESTROYED': return `${n(e.playerId)}'s Igor is taken apart on the dissecting table.`;
     case 'WORKER_ACTIVATED': return `${n(e.playerId)}'s new Igor reports for duty.`;
+    case 'MOB_THREATENED': return 'The mob gathers. The watch can intervene.';
+    case 'MOB_DECLINED': return `${n(e.playerId)} stands aside.`;
+    case 'MOB_CONTROL_ROLLED': {
+      const terms = [...e.dice.map((d) => `d${d.die} (${d.result})`), ...e.fixed.map((f) => f.amount)];
+      return `${n(e.playerId)} rolls ${terms.join(' + ')} = <b>${e.score}</b> vs ${e.threshold}+ and ${e.success ? 'disperses the mob' : 'fails to disperse the mob'}.`;
+    }
     case 'MOB_FORMED': return e.overwhelmed ? '<b class="danger">The villagers form a mob — but the monster tears through it!</b>' : '<b class="danger">The villagers form a mob!</b>';
     case 'SCIENTISTS_ARRESTED': return 'Every scientist is dragged from their laboratory and arrested.';
     case 'OBJECTIVES_REVEALED': return 'All secret objectives are revealed.';

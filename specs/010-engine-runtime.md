@@ -22,7 +22,7 @@ All randomness comes from a seeded pseudo-random generator whose complete state 
 Randomness is consumed in a fixed, documented order, so replays are stable:
 
 - At setup: choose the starting player, then shuffle the objective deck, then the science deck, then the body-part deck.
-- During day and night, randomness is used only to shuffle the body-part discard pile into a new deck when a draw finds the deck empty (spec 024). No action rolls dice.
+- During day and night, apart from mob Control rolls (spec 020), randomness is used only to shuffle the body-part discard pile into a new deck when a draw finds the deck empty (spec 024). No action rolls dice.
 - Humanity and control rolls: see spec 025.
 
 Random draws use unbiased rejection sampling, and shuffles use Fisher–Yates.

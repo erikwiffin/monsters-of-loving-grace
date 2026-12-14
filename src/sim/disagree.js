@@ -20,6 +20,8 @@ import { runGame } from './runner.js';
 export function describe(cmd) {
   if (!cmd) return '-';
   if (cmd.type === 'PASS_TURN') return 'pass';
+  if (cmd.type === 'DISPERSE_MOB') return cmd.attempt ? 'disperse' : 'stand aside';
+  if (cmd.type === 'REROLL_DICE') return `reroll ${cmd.dice.join(',') || 'none'}`;
   if (cmd.type === 'SUBDUE_MONSTER') return cmd.subdue ? 'subdue' : 'decline';
   if (cmd.type === 'PICK_PART') return `keep ${cmd.partId}`;
   if (cmd.type === 'PUBLISH_SCIENCE') return cmd.cardIds.length ? `publish ${cmd.cardIds.join(',')}` : 'publish none';
@@ -30,7 +32,7 @@ export function describe(cmd) {
 }
 
 /** What kind of choice a command is, ignoring part and card details. */
-const kindOf = (cmd) => (cmd.type === 'PLACE_MEEPLE' ? cmd.actionId : cmd.type === 'SUBDUE_MONSTER' ? (cmd.subdue ? 'subdue' : 'decline') : cmd.type === 'PASS_TURN' ? 'pass' : cmd.type === 'PUBLISH_SCIENCE' ? 'publish' : 'pick');
+const kindOf = (cmd) => (cmd.type === 'DISPERSE_MOB' ? describe(cmd) : cmd.type === 'PLACE_MEEPLE' ? cmd.actionId : cmd.type === 'SUBDUE_MONSTER' ? (cmd.subdue ? 'subdue' : 'decline') : cmd.type === 'PASS_TURN' ? 'pass' : cmd.type === 'PUBLISH_SCIENCE' ? 'publish' : 'pick');
 
 /**
  * Replays a game (seed, config, seating as for runGame) to its command number

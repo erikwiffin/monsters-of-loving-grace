@@ -80,6 +80,8 @@ export const DEFAULT_WEIGHTS = {
   // What an Igor in the watch is worth when a rival (or I) may prepare
   // tonight (whole-role best responses, experiments/README.md).
   garrisonValue: 4.5,
+  mobWatchValue: 12, // weighted by the chance this defender makes the difference
+  burstValue: 6, // Inquisitor: build a reserve, then spend it in one night
   // The Unleasher filling a garrison slot so rivals can't: a best response
   // found its Igor worth more elsewhere (experiments/README.md).
   blockGarrison: -1,
@@ -250,7 +252,11 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         return best;
       };
 
-      if (view.pendingPublish) {
+      if (view.mob && !view.reroll) {
+        const chosen = legal.find((c) => c.attempt === !wantsSuspicion);
+        return report('mob', legal.map((command) => ({ command, score: command === chosen ? 1 : 0 })), chosen);
+      }
+      if (view.pendingPublish && !view.mob) {
         const typeOf = (id) => me.science.find((c) => c.id === id).type;
         const value = (c) => c.cardIds.reduce((a, id) => a + pubValue(typeOf(id)), 0);
         let best = legal[0];
@@ -303,7 +309,12 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const pace = Math.min(1, recentRise / view.suspicionMax);
       // The price of one point of suspicion: rises steeply as the mob nears.
       // Suspicion is the Inquisitor's only route to victory, so it buys it eagerly.
-      const suspicionPrice = wantsSuspicion ? -4 : st.suspicionCost * W.suspicionCost * (1 + W.suspicionCurve * susp * susp + W.suspicionPace * pace);
+      // Estimate the chance a mob will get through. Never use secret roles.
+      const breakthrough = view.players.reduce((p, defender) => {
+        if (!defender.garrisoned || known[defender.id] === 'inquisitor' || (wantsSuspicion && defender.id === me.id)) return p;
+        return p * (1 - defender.controlChance);
+      }, 1);
+      const suspicionPrice = wantsSuspicion ? -4 : breakthrough * st.suspicionCost * W.suspicionCost * (1 + W.suspicionCurve * susp * susp + W.suspicionPace * pace);
       // Paying suspicion down near the mob is priced apart from taking risks:
       // a player may take risks freely and still defend against the mob.
       const dangerPrice = st.suspicionCost * W.dangerScale * (1 + W.suspicionCurve * susp * susp + W.suspicionPace * pace);
@@ -316,7 +327,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         const add = (def && def.suspicion) || 0;
         if (!add) return 0;
         const mob = view.suspicion + add >= view.suspicionMax ? 1 : 0;
-        return add * suspicionPrice + (wantsSuspicion ? -1 : 1) * W.mobStake * mob;
+        return add * suspicionPrice + (wantsSuspicion ? -1 : 1) * W.mobStake * mob * breakthrough;
       };
 
       // Money matters less the more of it a player already holds.
@@ -388,6 +399,12 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // An Igor used by day can't act tonight, so a day placement costs what
       // that Igor would have earned at night.
       const freeIgors = me.workers.filter((w) => w.kind === 'igor' && w.availableNow).length;
+      // Stock up for a night with one grave robbery and a sale or experiment
+      // per Igor. Once in striking distance, spend even the last pair of parts.
+      const pairCost = cfg.actions.experiment?.parts ?? cfg.actions.sell?.parts ?? 2;
+      const reserveParts = pairCost * igorCount;
+      const inReach = view.suspicionMax - view.suspicion <= 1 + igorCount;
+      const burst = wantsSuspicion && (inReach || rivalsNearlyReady || me.hand.length >= reserveParts);
       const capOf = (id) => { const c = (view.capacities || {})[id]; return c == null ? 3 : c; };
       // What an Igor still earns: medicine over the rounds likely left, as for hiring.
       const igorWorth = () => (cfg.actions.medicine ? cfg.actions.medicine.gain : 2) * Math.min(Math.max(0, W.expectedRounds - view.round), 5) * W.hireValue;
@@ -480,13 +497,14 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           case 'transmute':
             return transmuteValue(c.choices.partIds) + feed(c.choices.partIds) - susCost - sciTax;
           case 'garrison': {
-            // A garrisoned Igor lets its owner subdue monsters, its own included;
-            // for the Unleasher, filling the space keeps others from doing so.
-            if (!rivalsNearlyReady && !iMayAttempt) return -0.2;
-            if (wantsMonster) return W.blockGarrison;
             if (me.garrisoned) return -0.2;
+            // A mob can arrive even when nobody has a viable body.
+            const threatened = view.suspicionMax - view.suspicion <= Math.max(3, recentRise);
+            const watch = threatened && !wantsSuspicion ? W.mobWatchValue * me.controlChance * breakthrough : 0;
+            if (!rivalsNearlyReady && !iMayAttempt) return watch || -0.2;
+            if (wantsMonster) return watch || W.blockGarrison;
             const gLeft = capOf('garrison') - ((view.occupancy.day || {}).garrison || []).length;
-            return W.garrisonValue + (gLeft <= 1 ? 1 : 0);
+            return Math.max(watch, W.garrisonValue + (gLeft <= 1 ? 1 : 0));
           }
           case 'prepare': {
             if (visionaryWaiting) return -5;
@@ -521,7 +539,26 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         // Keep the Scientist free for what only it can do.
         const sciTax = isSci && igorFree && a !== 'prepare' && view.phase === 'night' && myBestOdds ? 0.3 : 0;
         const susCost = riskCost(def);
-        const value = actionScore(c, a, def, isSci, sciTax, susCost);
+        let value = actionScore(c, a, def, isSci, sciTax, susCost);
+        if (wantsSuspicion && W.burstValue) {
+          if (view.phase === 'day') {
+            // Hire with the Scientist first. A new Igor works immediately.
+            if (a === 'hire') value += W.burstValue + (isSci ? 1 : 0);
+            if (!isSci && burst && a !== 'hire') reserve += W.burstValue;
+          } else if (def.suspicion > 0) {
+            const needsCash = canHireMore && me.money < cfg.actions.hire.cost;
+            if (a === 'graves' && me.hand.length < reserveParts) value += W.burstValue;
+            if (a === 'sell' && needsCash) value += W.burstValue;
+            if (burst) {
+              // Value the suspicion even if the Francs themselves are worthless.
+              value = Math.max(value, -susCost) + W.burstValue * def.suspicion;
+              if (a === 'experiment' && me.hand.length >= reserveParts) value += 2;
+              if (a === 'sell' && me.money + def.gain > 20 && !inReach) value -= W.burstValue * 2;
+            } else if (a === 'experiment' || (a === 'sell' && !needsCash)) {
+              value -= W.burstValue;
+            }
+          }
+        }
         lastParts = { value, risk: susCost, sciTax, reserve };
         return value - reserve;
       };

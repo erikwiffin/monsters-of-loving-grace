@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 198963d6 -->
+<!-- rules-fingerprint: e4e70cb0 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -37,7 +37,7 @@ The game is played in rounds. Each round has four phases:
 3. **Resolution**: everyone who prepared a resurrection attempts it.
 4. **Dawn**: check whether the game is over; otherwise pass initiative and begin a new round.
 
-There is no last round. The game ends when a Creature becomes stable, the mob forms, or a monster is unleashed.
+There is no last round. The game ends when a Creature becomes stable, the mob arrests everyone, or a monster is unleashed.
 
 Everything is public except the objective cards and the order of the two decks: Francs, hands of parts, science, workers and suspicion are all open for everyone to see. There is no trading between players.
 
@@ -68,7 +68,7 @@ Your objective is secret. It gives you no special actions: everyone plays by the
 |---|---|
 | **Prometheus** — *Create life.* | Your Creature is the **only** Creature that became stable this round. |
 | **Visionary** — *Witness a new age.* | **Two or more** Creatures became stable in the same round, whoever made them. Not used with 3 players. |
-| **Inquisitor** — *Expose the blasphemers.* | Suspicion reaches the mob threshold (10). |
+| **Inquisitor** — *Expose the blasphemers.* | The mob arrests the scientists. |
 | **Unleasher** — *Let the monster loose.* | Any monster is unleashed, whoever made it. With 6 players there are two Unleashers: they win together, though neither knows who the other is. |
 
 If the role that matches the ending was not dealt, for example because it is the unseen card, everyone loses.
@@ -105,7 +105,7 @@ An action needs its full cost and every prerequisite. Francs never go below 0.
 | **Buy specimens** | Anatomical supplier | Pay 2 fr. Draw 3 body parts and keep one. Discard the rest. |
 | **Donate to charity** | Town hall | Pay 3 fr. Suspicion −2, to a minimum of 0. Only allowed while suspicion is above 0. |
 | **Hire an Igor** | Tavern | Pay 4 fr. Take one of your reserve Igors; it can act at once. At most 3 Igors each. |
-| **Garrison the watch** | Watch house | Igors only. No cost and no immediate effect. Until dawn, you may try to subdue monsters, your own included (see *Control*). |
+| **Garrison the watch** | Watch house | Igors only. No cost and no immediate effect. Until dawn, you may try to disperse mobs (see *Suspicion*) and subdue monsters, your own included (see *Control*). |
 
 ## Night actions
 
@@ -188,7 +188,12 @@ Suspicion is one shared track from 0 to 10. It rises for:
 - subduing a monster (+1);
 - letting a monster pass when you could have tried (+2).
 
-**When suspicion reaches 10, the mob forms** and arrests every scientist: the game ends at once unless there is an uncontrolled monster to be dealt with.
+**At 10 suspicion, pause play.** If a monster is still loose, it is unleashed immediately. If you just subdued it, it is already gone and the watch can act.
+
+Start with the player who raised suspicion and go clockwise. Each player with one or more Igors on **Garrison the watch** may make **one Control roll** (d20 plus Control science, 14+ succeeds, Steady Nerve applies). Passing or missing adds no suspicion. Neural Conditioning alone cannot defend against a mob.
+
+- **First success** — disperse the mob, set suspicion to **5** and resume where you stopped, including any decision to publish science. The same watch can defend again until dawn.
+- **No success** — if nobody succeeds or nobody is on watch, the mob arrests everyone immediately.
 
 ## Dawn
 
@@ -202,7 +207,7 @@ If a Creature became stable, the game ends. Otherwise:
 
 The game ends immediately, in any phase, when:
 
-- **The mob forms.** The Inquisitor wins, if that card was dealt.
+- **The mob arrests everyone.** The Inquisitor wins, if that card was dealt.
 - **A monster is unleashed.** Every Unleasher who was dealt a card wins. If letting it pass brings the mob, it still counts as an unleashing, not a mob.
 
 After a catastrophe, everyone else loses, even someone who stabilized a Creature this round.

@@ -287,6 +287,10 @@ function turnBar(view) {
   if (view.result) {
     return `<div class="turnbar over"><b>The game is over.</b> <button data-act="show-gameover">Show results</button></div>`;
   }
+  if (view.mob) {
+    const p = view.players.find((x) => x.id === view.activePlayerId);
+    return `<div class="turnbar seat-${p.seat}">Mob at the gates · ${esc(p.name)} ${aiKind(p.id) ? (ui.aiPaused ? '· AI paused' : '· AI is thinking…') : 'decides whether to disperse it'}</div>`;
+  }
   if (view.phase === 'resolution' && view.control) {
     const p = view.players.find((x) => x.id === view.activePlayerId);
     return `<div class="turnbar seat-${p.seat}"><span class="who">A monster is loose — <span class="pc pc-${p.seat}">${esc(p.name)}</span> decides whether to subdue it</span>
@@ -418,6 +422,17 @@ function rerollFlow() {
 }
 
 // Subduing is a public decision, so there is no pass-the-device screen.
+function mobFlow() {
+  const view = E.getPublicView(ui.state, { includeEvents: false });
+  const me = view.players.find((p) => p.id === view.activePlayerId);
+  const later = view.mob.slice(1).map((id) => esc(ctx().name(id)));
+  const { control, mobReset } = view.config;
+  return modal('The mob is gathering',
+    `<p><b>${esc(me.name)}</b>, your Igor is on watch. Roll d${control.baseDie} plus Control science. On ${control.threshold}+, suspicion falls to ${mobReset} and play resumes.</p>
+    <p>Pass or miss and ${later.length ? 'the watch turns to ' + later.join(', then ') : 'the mob arrests everyone and the Inquisitor wins if dealt'}.</p>`,
+    `<button class="big" data-act="mob" data-v="1">Disperse mob (${pct(me.controlChance)})</button><button class="big ghost" data-act="mob" data-v="0">Stand aside</button>`);
+}
+
 function subdueFlow() {
   const view = E.getPublicView(ui.state, { includeEvents: false });
   const k = view.control;
@@ -463,10 +478,12 @@ function reportOverlay(rep) {
       blocks.push(`<p class="outcome stable">${esc(c.name(e.playerId))} subdues and destroys the monster.</p></div>`);
     } else if (e.type === 'CREATURE_UNLEASHED') {
       blocks.push('<p class="outcome unleash">The monster is UNLEASHED!</p></div>');
+    } else if (e.type.startsWith('MOB_') && e.type !== 'MOB_FORMED') {
+      blocks.push(`<p class="outcome minor">${describeEvent(e, c)}</p>`);
     } else if (e.type === 'MOB_FORMED') {
       blocks.push(e.overwhelmed ? '<p class="outcome unleash">The mob forms — but it cannot stop the monster!</p>' : '<p class="outcome unleash">The suspicion is too much: the mob forms!</p>');
-    } else if (e.type === 'SUSPICION_CHANGED' && (e.reason === 'monster_not_subdued' || e.reason === 'monster_subdued')) {
-      blocks.push(`<p class="outcome minor">Suspicion +${e.delta} → ${e.value}/${e.max}.</p>`);
+    } else if (e.type === 'SUSPICION_CHANGED' && (e.reason === 'monster_not_subdued' || e.reason === 'monster_subdued' || e.reason === 'mob_dispersed')) {
+      blocks.push(`<p class="outcome minor">Suspicion ${e.delta > 0 ? '+' : ''}${e.delta} → ${e.value}/${e.max}.</p>`);
     }
   }
   const reveal = `Attempting: ${rep.reveal.playerIds.map((pid) => `<span class="pc pc-${c.seat(pid)}">${esc(c.name(pid))}</span>`).join(' · ')}`;
@@ -670,6 +687,7 @@ function render() {
       if (rep) forced = reportOverlay(rep);
       else if (s.result && !ui.hideGameOver && !ui.modal) forced = gameOverOverlay();
       else if (s.reroll && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = rerollFlow();
+      else if (s.mob && !aiKind(s.activePlayerId) && !ui.modal) forced = mobFlow();
       else if (s.phase === 'resolution' && s.control && !aiKind(s.activePlayerId) && !ui.modal) forced = subdueFlow();
       else if (s.pendingPick && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = pickFlow();
       else if (s.pendingPublish && !s.result && !aiKind(s.activePlayerId) && !ui.modal) forced = publishFlow();
@@ -802,6 +820,10 @@ const handlers = {
     const s = ui.state;
     const dice = el.dataset.keep ? [] : [...root.querySelectorAll('input[name=reroll]:checked')].map((x) => Number(x.value));
     act({ type: 'REROLL_DICE', playerId: s.activePlayerId, dice });
+    render();
+  },
+  mob(el) {
+    act({ type: 'DISPERSE_MOB', playerId: ui.state.activePlayerId, attempt: el.dataset.v === '1' });
     render();
   },
   subdue(el) {

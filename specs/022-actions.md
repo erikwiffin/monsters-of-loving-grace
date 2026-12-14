@@ -9,7 +9,7 @@ Each action space has a phase, a capacity, a worker permission and an effect. An
 
 Night mirrors day: rob graves mirrors buy specimens (random parts versus a chosen one), sell mirrors medicine (Francs), and experiment mirrors research (science cards). A night action that costs parts gives more to compensate. Sweeps (spec 016) should keep an Igor's night work worth about as much as its day work.
 
-**No dice before resolution.** Nothing in the day or night uses dice. The only randomness before resolution is the order of the shuffled decks. The game builds to one Humanity roll per attempt, and the control rolls that answer a monster (spec 025).
+**Action spaces** never roll dice. A mob may interrupt play for Control rolls (spec 020). The game builds to one Humanity roll per attempt, and the control rolls that answer a monster (spec 025).
 
 ## Capacity
 
@@ -32,7 +32,7 @@ Some spaces are unlocked by science (spec 023): only a player to whom a card unl
 | specimens | Buy specimens | Anatomical supplier | 2/3 | Pay 2 fr. Draw 3 body parts, +1 per Resurrectionist Contacts card held, and keep one (spec 024). |
 | charity | Donate to charity | Town hall | 2/3 | Buy 1 unit: pay 3 fr., suspicion −2 (more with Parish Benefactor), minimum 0. Only legal while suspicion is above 0. |
 | hire | Hire an Igor | Tavern | 2/3 | Pay 4 fr. Gain one Igor, who can act at once. At most three Igors per player, counting the starting one; four with Loyal Retainers. |
-| garrison | Garrison the watch | Watch house | 3 | Igors only. No cost or immediate effect. Lets the player try to subdue monsters this round (spec 025). |
+| garrison | Garrison the watch | Watch house | 3 | Igors only. No cost or immediate effect. Lets the player try to disperse mobs and subdue monsters this round (spec 025). |
 
 ## Night actions
 

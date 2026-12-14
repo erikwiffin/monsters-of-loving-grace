@@ -4,7 +4,7 @@ Every committed action that a player would perform at the physical table is a se
 
 ## What is and isn't a command
 
-Commands are player decisions: placing a worker with all of its choices, picking a drawn body part, publishing new science, passing, choosing whether to subdue a monster, and choosing dice to reroll. Resurrection attempts are not separate commands: they are effects of the prepare placement (spec 022). Clicking, hovering, highlighting, selecting an option before confirming, opening a panel and acknowledging a privacy screen are UI interactions, not commands, and never reach the engine.
+Commands are player decisions: placing a worker with all of its choices, picking a drawn body part, publishing new science, passing, choosing whether to disperse a mob or subdue a monster, and choosing dice to reroll. Resurrection attempts are not separate commands: they are effects of the prepare placement (spec 022). Clicking, hovering, highlighting, selecting an option before confirming, opening a panel and acknowledging a privacy screen are UI interactions, not commands, and never reach the engine.
 
 Dice outcomes, suspicion changes, resource grants, card draws, market refills, deck reshuffles, phase transitions, resurrection results, victory and defeat are never commands. The engine resolves them automatically.
 
@@ -16,6 +16,7 @@ Every command has a `type` and the acting `playerId`. It may also carry an optio
 - `PICK_PART` with `partId` is legal only for the player who has just bought specimens, and is then their only legal command. It names one of the drawn parts to keep (spec 022).
 - `PUBLISH_SCIENCE` with `cardIds` is legal only for the player who has just gained science by research or experiments, and is then their only legal command. It lists the new cards to publish, from none to all of them (spec 023).
 - `REROLL_DICE` with `dice`, a list of die indices, possibly empty, is legal only for a player whose roll just failed and who may reroll it (spec 025), and is then their only legal command.
+- `DISPERSE_MOB` with `attempt: true | false` is the only decision for the next garrisoned player facing a mob (spec 020), except during a reroll.
 - `SUBDUE_MONSTER` with `subdue: true | false` is legal only for the player currently deciding in a monster's control chain during resolution (spec 025).
 - `PLACE_MEEPLE` names a `workerId`, an `actionId` and a `choices` object. `choices` may be omitted for actions that need no choices. The choices required by each action are:
 
@@ -67,6 +68,7 @@ A command may include `seq`, equal to the number of commands accepted so far. If
 - one entry per available worker and legal action;
 - one `PICK_PART` per drawn part while a specimens pick is pending;
 - one `PUBLISH_SCIENCE` while a publishing decision is pending, with a `subset` constraint over the new cards;
+- both mob options during a mob challenge;
 - both subdue options for the player deciding in a control chain;
 - one `REROLL_DICE` while a reroll is pending, with a `subset` constraint over the dice.
 

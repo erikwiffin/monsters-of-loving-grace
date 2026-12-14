@@ -19,14 +19,14 @@ Objectives are secret. Each player sees only their own objective, through a pass
 |---|---|
 | Prometheus | The player's Creature is the *only* Creature that became stable that round. Checked at dawn, provided the mob has not formed. |
 | Visionary | At least two distinct Creatures became stable in the same round, whoever created them. Checked at dawn. |
-| Inquisitor | Suspicion reaches the mob threshold before the game ends. |
+| Inquisitor | The mob arrests the scientists. |
 | Unleasher | Any monster is unleashed because its Humanity fails and no player subdues it, whoever created it (spec 025). |
 
 ## Catastrophes
 
 Two catastrophes end the game immediately, in whatever phase they happen. No further actions, rolls or resurrection attempts are resolved after them.
 
-- **The mob.** When suspicion reaches the mob threshold, the villagers form a mob and arrest every scientist. The Inquisitor wins if that card was dealt to a player.
+- **The mob.** If the watch fails to disperse the mob at the threshold, the villagers arrest every scientist. The Inquisitor wins if that card was dealt to a player.
 - **An unleashed monster.** Every Unleasher dealt to a player wins.
 
 **Ruling:** if the mob forms while a monster awaits subduing, the mob cannot stop it. The monster is unleashed instead, and the game ends as an unleashing, not a mob.
@@ -56,9 +56,11 @@ Only these things raise suspicion:
 - subduing a monster (+1 per subdue);
 - declining to subdue a monster when able to (+2 per player who declines).
 
-Only these things lower it: donating to charity and conducting research with Public Lectures (specs 022 and 023). **Ruling:** there is no free night action that lowers suspicion; transmutation and the spaces science unlocks leave it unchanged.
+Dispersing a mob lowers suspicion, as do donating to charity and conducting research with Public Lectures (specs 022 and 023). **Ruling:** there is no free night action that lowers suspicion; transmutation and the spaces science unlocks leave it unchanged.
 
-**Ruling:** a stable Creature adds no suspicion. A subdue destroys the monster before its +1 is added, so a mob formed by a subdue is an ordinary mob, won by the Inquisitor (spec 025).
+**Ruling:** a stable Creature adds no suspicion. A subdue destroys the monster before its +1 is added, so the watch may disperse the resulting mob (spec 025).
+
+At the threshold, unless a monster is loose, pause play before any pending publication. Starting with whoever raised suspicion and proceeding clockwise, each player with at least one garrisoned Igor may make one public Control roll (including science and Steady Nerve, spec 025). Passing or missing adds nothing. On the first success, set suspicion to 5 (`mobReset`, capped below the threshold) and resume play. The watch remains available for later threats. If no one succeeds, including when the watch is empty, the scientists are arrested immediately.
 
 Specs 022 and 025 give the details. Suspicion never rises automatically, at dawn or over time, and dawn does not change it.
 

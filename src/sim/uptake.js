@@ -43,6 +43,7 @@ export function uptakeMetrics(state) {
         for (const d of e.humanity.dice) credit(d.source);
         for (const x of e.vitality.sources) credit(x.source);
         break;
+      case 'MOB_CONTROL_ROLLED':
       case 'CONTROL_ROLLED':
         for (const d of e.dice) credit(d.source);
         for (const f of e.fixed) credit(f.source);
