@@ -216,3 +216,21 @@ test('the watch is worth staffing before any rival has a body when the mob is ne
   const { cmds } = playPhase(s, pid, 'heuristic');
   assert.equal(placed(cmds, 'garrison').length, 1);
 });
+
+test('a stocked Inquisitor spends parts on science instead of accumulating cash or more parts', () => {
+  const { s, pid } = scenario({ phase: 'night', objective: 'inquisitor', money: 20,
+    config: { startingIgors: 3 }, hand: [...GOOD_HAND, ...GOOD_HAND], suspicion: 6 });
+  const { cmds } = playPhase(s, pid, 'heuristic');
+  assert.equal(cmds[0].actionId, 'experiment');
+  assert.equal(placed(cmds, 'sell').length, 0);
+  assert.equal(placed(cmds, 'graves').length, 0);
+});
+
+test('a wealthy Inquisitor still sells for an immediate undefended win', () => {
+  const { s, pid } = scenario({ phase: 'night', objective: 'inquisitor', money: 20,
+    hand: GOOD_HAND, suspicion: 9 });
+  const legal = enumerateLegalCommands(s, pid).filter((c) => c.actionId === 'sell' || c.type === 'PASS_TURN');
+  const decision = makePolicy('heuristic', 'last-sale').decide({ playerId: pid, view: getPlayerView(s, pid), legal });
+  assert.equal(decision.actionId, 'sell');
+  assert.equal(dispatch(s, decision).state.result.reason, 'mob');
+});

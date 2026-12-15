@@ -1,5 +1,26 @@
 # How the watch changes the race to 10 suspicion
 
+## Current results after bounding the Inquisitor's reserves
+
+The prior AI could keep selling for suspicion despite surplus cash or draw parts faster than it could use them. On the 240 `watch-check` starts below, the simulator stopped 37 games for Inquisitor money and five for Inquisitor parts. These were simulator cutoffs, not proof the games could never end.
+
+The Inquisitor now avoids selling when it already has a sale's proceeds beyond planned expenses. It stops gathering parts once it holds enough for a full night of sales or experiments. It still takes an immediate undefended mob win. Neither the game rules nor the simulation limits changed in this follow-up.
+
+| Same 240 deals | Before | Bounded reserves |
+|---|---:|---:|
+| Hoarding stops | 42 | 0 |
+| Games with a four-action Inquisitor night | 42 | 33 |
+| Unleasher wins per seat dealt | 18.9% | 19.3% |
+| Inquisitor | 26.2% | 26.2% |
+| Prometheus | 19.2% | 26.1% |
+| Visionary | 4.1% | 8.3% |
+
+All 240 games finished. Earlier runs counted truncated seats as dealt without wins, so changes in these percentages reflect both strategy and completion rates. For example, the earlier replay without hoarding limits already put Prometheus at 26.3%.
+
+For a larger check, run `node bin/simulate.mjs --games 200 --players 4 --seed garrison` at each player count from three through six. These seeds overlap the earlier study. Of 800 starts, 798 finished. In three-player games `garrison-18` and `garrison-157`, an Unleasher held 26 parts. No Inquisitor triggered a stop. The Inquisitor had four risky actions in one night in 77 games. Neither batch produced invalid commands.
+
+## Historical comparison before reserve limits
+
 We ran 1,000 games at each player count from three through six in each of three stages. All seats used the standard heuristic. Each stage used the same seeds, from `garrison-0` through `garrison-999`. The same deals can diverge after the first new decision or die roll.
 
 1. **Original** used commit `0578876` before any edits.
@@ -59,7 +80,7 @@ For the next playtest, check whether an Inquisitor facing an imminent resurrecti
 
 ## Follow-up on AI counterplay
 
-The measurements above describe the first implementation in `6a28043`. The current defaults give Prometheus and the Visionary a Garrison value of 10, a Control science multiplier of 2 and a Humanity science multiplier of 1.5. The Inquisitor and Unleasher keep their previous policies.
+The measurements above describe the first implementation in `6a28043`. Commit `a8ccfd8` gave Prometheus and the Visionary a Garrison value of 10, a Control science multiplier of 2 and a Humanity science multiplier of 1.5. The Inquisitor and Unleasher keep their previous policies.
 
 I selected the strategy with the smallest gap between the highest and lowest win rates per seat dealt. Each row uses the same 400 starts, 100 per player count, with seeds `garrison-0` through `garrison-99`. Every seat of the specified role uses the override.
 

@@ -55,9 +55,10 @@ const isNonNegInt = (x) => Number.isInteger(x) && x >= 0;
 function validateConfig(cfg) {
   const n = cfg.playerCount;
   if (!Number.isInteger(n) || n < 3 || n > 6) throw new Error('playerCount must be an integer from 3 to 6');
-  if (!Number.isInteger(cfg.mobReset) || cfg.mobReset < 0) throw new Error('mobReset must be a non-negative integer');
-  cfg.mobReset = Math.min(cfg.mobReset, cfg.suspicionMax - 1);
   if (!Number.isInteger(cfg.suspicionMax) || cfg.suspicionMax < 1) throw new Error('suspicionMax must be a positive integer');
+  if (!isNonNegInt(cfg.mobReset) || cfg.mobReset >= cfg.suspicionMax) {
+    throw new Error('mobReset must be a non-negative integer below suspicionMax');
+  }
   if (!Number.isInteger(cfg.startingIgors) || cfg.startingIgors < 0 || cfg.startingIgors > cfg.maxIgors) throw new Error('startingIgors must be an integer from 0 to maxIgors');
   if (!isNonNegInt(cfg.marketSize)) throw new Error('marketSize must be a non-negative integer');
   const pub = cfg.publishScience;

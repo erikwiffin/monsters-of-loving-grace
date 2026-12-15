@@ -29,7 +29,7 @@ Each worker has a stable ID. There are two kinds.
 
 **Ruling: there is no secret commitment.** A player attempts a resurrection by placing their Scientist on Prepare resurrection during the night, laying out a full set of body parts whose Vitality meets the threshold (spec 025). Preparing is public and binding, and the chosen parts are committed at once. When night ends, the attempts of every player who prepared are announced together, then resolve in initiative order: each is a single Humanity roll, made automatically (spec 025). If nobody prepared, the phase passes immediately.
 
-Each stable Creature is recorded as a stable transition for the round. When an attempt creates a monster, resolution pauses while garrisoned players decide in its control chain, starting with its creator and going clockwise (spec 025), and continues with the next attempt once the monster is subdued. If the mob forms or a monster is unleashed during resolution, resolution stops at once: attempts not yet resolved have no effect.
+Record each stable Creature as a stable transition for the round. A monster pauses resolution for its control chain, starting with its creator and going clockwise (spec 025). After a subdue, resolve any resulting mob before the next attempt. If the watch disperses the mob, resolution continues. An arrest or unleashing ends the game immediately and cancels all remaining attempts.
 
 ## Dawn
 

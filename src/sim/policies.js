@@ -544,6 +544,13 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         // Keep the Scientist free for what only it can do.
         const sciTax = isSci && igorFree && a !== 'prepare' && view.phase === 'night' && myBestOdds ? 0.3 : 0;
         const susCost = riskCost(def);
+        // Stock only what a full night can consume. Once the next day's
+        // purchases and a spare sale are covered, spend parts on experiments.
+        // Still take an immediate win when nobody can disperse the mob.
+        if (wantsSuspicion && !(breakthrough === 1 && view.suspicion + def.suspicion >= view.suspicionMax)) {
+          if (a === 'sell' && surplus >= def.gain) return -1;
+          if (['graves', 'sacrifice', 'specimens'].includes(a) && me.hand.length >= reserveParts + pairCost) return -1;
+        }
         let value = actionScore(c, a, def, isSci, sciTax, susCost);
         if (wantsSuspicion && W.burstValue) {
           if (view.phase === 'day') {
@@ -558,7 +565,6 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
               // Value the suspicion even if the Francs themselves are worthless.
               value = Math.max(value, -susCost) + W.burstValue * def.suspicion;
               if (a === 'experiment' && me.hand.length >= reserveParts) value += 2;
-              if (a === 'sell' && me.money + def.gain > 20 && !inReach) value -= W.burstValue * 2;
             } else if (a === 'experiment' || (a === 'sell' && !needsCash)) {
               value -= W.burstValue;
             }

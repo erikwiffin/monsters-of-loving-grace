@@ -714,8 +714,17 @@ test('Visionary wins when two Creatures stabilize in one round; two Prometheus b
   assert.equal(s.result.collectiveDefeat, true);
 });
 
+test('mob reset must be a valid position below the threshold', () => {
+  assert.throws(() => createGame({ suspicionMax: 0, mobReset: -1 }, 'bad'), /^Error: suspicionMax/);
+  for (const mobReset of [-1, 1.5, '2', 10, 11]) {
+    assert.throws(() => createGame({ mobReset }, 'bad'), /mobReset/);
+  }
+  assert.throws(() => createGame({ suspicionMax: 5 }, 'bad'), /mobReset/);
+  assert.equal(createGame({ suspicionMax: 5, mobReset: 4 }, 'ok').config.mobReset, 4);
+});
+
 test('mob forms at the threshold; Inquisitor wins', () => {
-  let s = createGame({ playerCount: 3, suspicionMax: 1 }, 'mob');
+  let s = createGame({ playerCount: 3, suspicionMax: 1, mobReset: 0 }, 'mob');
   s.objectives = { p1: 'inquisitor', p2: 'prometheus', p3: 'visionary' };
   s = passAllUntil(s, (x) => x.phase === 'night');
   const pid = s.activePlayerId;

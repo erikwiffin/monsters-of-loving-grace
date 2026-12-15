@@ -49,7 +49,7 @@ After resolution, a resurrection report shows who attempted and, for every attem
 
 ## Subduing monsters
 
-Mob defence is public. Show the defender, Control odds, reset value and consequences of passing or failing. Subduing is a public decision, so there is no pass-the-device screen. While a human player is deciding in a control chain (spec 025), a dialog over the board names the monster's creator and shows the player's exact chance of a successful control roll, what a success gives them, the suspicion a decline adds, and who comes next in the chain, or that nobody else can stop the monster. It offers Try to subdue and Let it pass. Every player panel shows that player's control chance and whether they can subdue, and the turn bar names who is deciding.
+Control decisions are public. No privacy screen intervenes. Against a mob (spec 020), the dialog names the defender, shows their odds and the suspicion reset, and explains what happens if they pass or miss. Against a monster (spec 025), it names the creator, gives the defender's odds and the consequences of success or declining, including added suspicion, and identifies any remaining defenders. It offers Try to subdue and Let it pass. Player panels show Control odds and eligibility. The turn bar names the decision maker.
 
 ## Game controls
 

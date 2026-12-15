@@ -1,10 +1,10 @@
 # 011 — Command bus
 
-Every committed action that a player would perform at the physical table is a serializable command, submitted through one dispatch interface: `dispatch(state, command)`. Everything else is either a UI interaction or an automatic engine consequence.
+Every committed player decision is a serializable command submitted through `dispatch(state, command)`.
 
 ## What is and isn't a command
 
-Commands are player decisions: placing a worker with all of its choices, picking a drawn body part, publishing new science, passing, choosing whether to disperse a mob or subdue a monster, and choosing dice to reroll. Resurrection attempts are not separate commands: they are effects of the prepare placement (spec 022). Clicking, hovering, highlighting, selecting an option before confirming, opening a panel and acknowledging a privacy screen are UI interactions, not commands, and never reach the engine.
+Commands cover placements and their choices, picks, publication, passing, mob and monster defence, and rerolls. Resurrection follows Prepare automatically (spec 022). UI interactions such as tentative selections and privacy acknowledgements never reach the engine.
 
 Dice outcomes, suspicion changes, resource grants, card draws, market refills, deck reshuffles, phase transitions, resurrection results, victory and defeat are never commands. The engine resolves them automatically.
 
@@ -12,9 +12,9 @@ Dice outcomes, suspicion changes, resource grants, card draws, market refills, d
 
 Every command has a `type` and the acting `playerId`. It may also carry an optional `seq`, described below. Unknown command types and unknown fields are rejected.
 
-- `PASS_TURN` gives up all of the player's remaining placements in the current day or night phase. Passing is irrevocable for that phase.
-- `PICK_PART` with `partId` is legal only for the player who has just bought specimens, and is then their only legal command. It names one of the drawn parts to keep (spec 022).
-- `PUBLISH_SCIENCE` with `cardIds` is legal only for the player who has just gained science by research or experiments, and is then their only legal command. It lists the new cards to publish, from none to all of them (spec 023).
+- `PASS_TURN` irrevocably ends placements for this player this phase.
+- Only the specimen buyer may issue `PICK_PART` with a drawn `partId`. They must choose one (spec 022).
+- After research or experiments and any mob defence, only the recipient may act. They must send `PUBLISH_SCIENCE` with `cardIds` listing any subset of new cards (spec 023).
 - `REROLL_DICE` with `dice`, a list of die indices, possibly empty, is legal only for a player whose roll just failed and who may reroll it (spec 025), and is then their only legal command.
 - `DISPERSE_MOB` with `attempt: true | false` is the only decision for the next garrisoned player facing a mob (spec 020), except during a reroll.
 - `SUBDUE_MONSTER` with `subdue: true | false` is legal only for the player currently deciding in a monster's control chain during resolution (spec 025).
@@ -41,7 +41,7 @@ Before changing anything, dispatch checks:
 - that the player exists and is the one whose decision it is;
 - that the phase is right for the command;
 - that the worker belongs to the player, is active and has not already acted;
-- that an Igor may take the action, and that a Scientist may (one action is Igor-only, another Scientist-only);
+- that the worker kind permits this action (spec 022);
 - that the space has capacity left at this player count;
 - that the player can pay the full cost and meets every prerequisite;
 - that every choice is valid.
@@ -52,7 +52,7 @@ A rejected command returns `{ ok: false, error }`, where `error` is a structured
 
 ## Acceptance and automatic progression
 
-An accepted command returns `{ ok: true, state, events }`, with a new state and the ordered domain events produced. The command is appended to the state's command log, without its `seq`. The engine then automatically processes every forced transition and system outcome until it reaches the next player decision or a terminal result. This includes resolving dice, ending phases when nobody can act, passing for players whose turn comes up with no legal placement, resolving resurrections, checking objectives at dawn and starting the next round. No acknowledgement from the UI and no "advance phase" command is ever needed. At any moment, `state.activePlayerId` names the only player who may act, or is `null` once the game has ended.
+Dispatch returns `{ ok: true, state, events }` with the new state and ordered events. It logs the command without `seq` and automatically resolves forced transitions until a decision or game end. These include dice, automatic passes without legal placements, phase changes, resurrections, dawn checks and new rounds. No UI acknowledgement or advance command is needed. Only `state.activePlayerId` may act. It becomes `null` at game end.
 
 Terminal states reject all gameplay commands with `GAME_OVER`.
 
@@ -64,7 +64,7 @@ A command may include `seq`, equal to the number of commands accepted so far. If
 
 `getLegalCommands(state, playerId)` returns nothing unless that player is the one to act. Otherwise it lists every legal command template:
 
-- `PASS_TURN`, which is always legal in day or night;
+- `PASS_TURN` during a placement decision;
 - one entry per available worker and legal action;
 - one `PICK_PART` per drawn part while a specimens pick is pending;
 - one `PUBLISH_SCIENCE` while a publishing decision is pending, with a `subset` constraint over the new cards;
