@@ -1,12 +1,12 @@
 # 023 — Science
 
-Science cards are persistent technology for building an engine. A card is never spent or consumed: once a player holds it, it applies for the rest of the game. Francs (the game's money) and body parts are the consumable resources. Francs, body parts and science are the game's only three primary resources.
+Science is permanent. Francs and body parts, the other two primary resources, are consumable.
 
-A card a player holds helps only that player, unless it is published: a published card helps every player (below). Every science effect is positive.
+Every science effect is positive. Held cards help their owner and published cards help everyone.
 
 ## Kinds of card
 
-Every science card is one of four kinds. Each kind has a strong identity, and the deck holds them in different numbers.
+The deck contains four kinds of science.
 
 | Kind | What it does | Copies in the deck |
 |---|---|---|
@@ -42,7 +42,7 @@ The deck holds 37 cards. Effects are defined as data (spec 010), not scripts, an
 
 ## Market and deck
 
-The science deck is shuffled at setup, and four cards are dealt face up as the market. When a card is taken from the market by the research action, the market refills immediately from the top of the deck while cards remain. There is no reshuffle and no market cycling. Once the deck is empty, the market shrinks as cards are taken.
+Shuffle the science deck at setup and deal four face-up market cards. Research immediately refills an empty slot from the top while cards remain. The market then shrinks. There is no reshuffle or market cycling.
 
 Experiments draw from the top of the deck instead of the market, and the player keeps every card drawn (spec 022). The deck order is hidden; only its size is public.
 
@@ -50,9 +50,9 @@ The research action may take any card in the market, and is unavailable only whe
 
 ## Publishing
 
-Whenever a player gains science cards by conducting research or conducting experiments, they may publish any of the cards just gained, from none to all of them, with `PUBLISH_SCIENCE` (spec 011), before play moves on. The decision is public and is made at once: a card kept is never published later, and a published card is never taken back. If the action ends the game, for example when an experiment's suspicion forms the mob, there is no decision.
+After research or experiments, the player publicly chooses any subset of the new cards to publish with `PUBLISH_SCIENCE` (spec 011). This choice is immediate and final. If experiments raise a mob, resolve it first. Dispersing it restores the publication choice. Arrest ends the game without publication.
 
-A published card leaves its owner's cards for the published science space on the village board. It belongs to no one, and applies in full to every player, its publisher included, for the rest of the game. Wherever other specs speak of the science a player holds, published cards count as held by every player. In roll order (spec 025), a type's published cards follow the cards of that type the player holds.
+Move published cards to the village board. They belong to nobody but count as held by everyone, including the publisher, for the rest of the game. For each type, roll personally held cards before published copies (spec 025).
 
 **Ruling:** publishing lets the table coordinate against the Unleasher, by publishing Humanity and control science. It is configuration: `publishScience` is `true` (the default), `false`, or a list of the kinds of card that may be published; cards of other kinds are kept without a decision.
 

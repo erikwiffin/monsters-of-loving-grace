@@ -2,8 +2,8 @@
 // Everything here is copied into the game state's `config` at creation, so
 // experiments can override any value via createGame(configOverrides, seed).
 
-export const ENGINE_VERSION = '0.17.0';
-export const SCHEMA_VERSION = 12;
+export const ENGINE_VERSION = '0.18.0';
+export const SCHEMA_VERSION = 13;
 
 export const SLOT_ORDER = ['arm1', 'arm2', 'leg1', 'leg2', 'chest', 'head'];
 export const ATTRIBUTES = ['vitality', 'humanity'];
@@ -24,7 +24,7 @@ export const OBJECTIVE_INFO = {
   inquisitor: {
     name: 'Inquisitor',
     summary: 'Expose the blasphemers.',
-    condition: 'Village suspicion reaches the mob threshold before the game ends.',
+    condition: 'The mob arrests the scientists after any Garrison defence fails.',
   },
   unleasher: {
     name: 'Unleasher',
@@ -44,6 +44,7 @@ export const DEFAULT_CONFIG = {
   startingMoney: 3,
   // The mob threshold, the same at every player count.
   suspicionMax: 10,
+  mobReset: 5,
   maxIgors: 3, // including the starting Igor(s)
   startingIgors: 1,
   marketSize: 4,
@@ -63,7 +64,7 @@ export const DEFAULT_CONFIG = {
     baseDie: 20,
     thresholds: { vitality: 10, humanity: 20 },
   },
-  // Subduing a monster whose Humanity failed (spec 025).
+  // Control rolls against mobs and monsters (specs 020 and 025).
   control: {
     // A control roll succeeds on baseDie + control science >= threshold.
     baseDie: 20,

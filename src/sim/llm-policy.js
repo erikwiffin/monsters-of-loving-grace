@@ -71,6 +71,7 @@ export function summarizeView(view, recent = []) {
   lines.push(player(me, true));
   for (const p of view.players) if (p.id !== me.id) lines.push(player(p, false));
   if ((view.prepared || []).length) lines.push(`Prepared to resurrect tonight: ${view.prepared.join(', ')}.`);
+  if (view.mob) lines.push(`The mob threatens. Remaining defenders in order: ${view.mob.join(', ')}. Success resets suspicion to ${view.config.mobReset}.`);
   if (view.control) lines.push(`A monster made by ${view.control.creatorId} is loose; you decide now whether to try to subdue it. Players after you who could still subdue it: ${view.control.upcoming.join(', ') || 'none'}.`);
   if (view.pendingPublish) lines.push(`You just gained ${view.pendingPublish.cardIds.map((id) => cfg.science[me.science.find((k) => k.id === id).type].name).join(' and ')}. Choose which, if any, to publish: a published card applies to every player, you included.`);
   if (view.reroll) lines.push(`Your ${view.reroll.purpose} roll scored ${view.reroll.score}, short of ${view.reroll.threshold}. You may reroll any of its dice once: ${view.reroll.dice.map((d, i) => `#${i} d${d.die}${d.sign < 0 ? ' (negative)' : ''} rolled ${d.result}`).join('; ')}.`);
@@ -83,6 +84,7 @@ export function summarizeView(view, recent = []) {
 export function describeMove(view, cmd) {
   const cfg = view.config;
   if (cmd.type === 'PASS_TURN') return 'Pass for the rest of this phase.';
+  if (cmd.type === 'DISPERSE_MOB') return cmd.attempt ? 'Roll Control to disperse the mob.' : 'Stand aside.';
   if (cmd.type === 'SUBDUE_MONSTER') return cmd.subdue ? 'Try to subdue the monster.' : 'Decline to subdue the monster.';
   if (cmd.type === 'REROLL_DICE') return cmd.dice.length ? `Reroll dice ${cmd.dice.map((i) => `#${i}`).join(', ')}.` : 'Keep the roll as it is.';
   if (cmd.type === 'PICK_PART') {

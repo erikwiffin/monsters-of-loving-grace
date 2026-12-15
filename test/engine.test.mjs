@@ -714,8 +714,17 @@ test('Visionary wins when two Creatures stabilize in one round; two Prometheus b
   assert.equal(s.result.collectiveDefeat, true);
 });
 
+test('mob reset must be a valid position below the threshold', () => {
+  assert.throws(() => createGame({ suspicionMax: 0, mobReset: -1 }, 'bad'), /^Error: suspicionMax/);
+  for (const mobReset of [-1, 1.5, '2', 10, 11]) {
+    assert.throws(() => createGame({ mobReset }, 'bad'), /mobReset/);
+  }
+  assert.throws(() => createGame({ suspicionMax: 5 }, 'bad'), /mobReset/);
+  assert.equal(createGame({ suspicionMax: 5, mobReset: 4 }, 'ok').config.mobReset, 4);
+});
+
 test('mob forms at the threshold; Inquisitor wins', () => {
-  let s = createGame({ playerCount: 3, suspicionMax: 1 }, 'mob');
+  let s = createGame({ playerCount: 3, suspicionMax: 1, mobReset: 0 }, 'mob');
   s.objectives = { p1: 'inquisitor', p2: 'prometheus', p3: 'visionary' };
   s = passAllUntil(s, (x) => x.phase === 'night');
   const pid = s.activePlayerId;
@@ -802,7 +811,7 @@ test('if a decline brings the mob, the monster is unleashed: the Unleasher wins,
   assert.ok(s.events.some((e) => e.type === 'MOB_FORMED' && e.overwhelmed));
 });
 
-test('a subdue that forms the mob is an ordinary mob, won by the Inquisitor', () => {
+test('after a subdue the watch may disperse the mob or let the Inquisitor win', () => {
   let s = resurrectionGame({ ...MONSTERS, control: { threshold: -100 } }, (st) => {
     st.objectives = { p1: 'prometheus', p2: 'unleasher', p3: 'inquisitor' };
     garrison(st, 'p1');
@@ -810,6 +819,11 @@ test('a subdue that forms the mob is an ordinary mob, won by the Inquisitor', ()
     giveBody(st, 'p1');
   });
   s = ok(s, { type: 'SUBDUE_MONSTER', playerId: 'p1', subdue: true });
+  assert.deepEqual(s.mob, ['p1']);
+  const saved = ok(s, { type: 'DISPERSE_MOB', playerId: 'p1', attempt: true });
+  assert.equal(saved.suspicion, 5);
+  assert.equal(saved.round, 2);
+  s = ok(s, { type: 'DISPERSE_MOB', playerId: 'p1', attempt: false });
   assert.equal(s.result.reason, 'mob');
   assert.deepEqual(s.result.winners, ['p3']);
 });
@@ -1086,4 +1100,96 @@ test('dispatch shares frozen configuration and log entries, and never mutates th
   const view = getPlayerView(s, s.players[0].id);
   assert.throws(() => { view.config.suspicionMax = 99; });
   assert.throws(() => { view.suspicionHistory[0].value = 99; });
+});
+
+// Use real placements so the interrupted night can be saved and replayed.
+function mobNight(threshold, extra = {}) {
+  let s = createGame({ playerCount: 3, control: { threshold }, actions: { graves: { suspicion: 10 } }, ...extra }, 'watch');
+  const order = [];
+  for (let i = 0; i < 2; i++) {
+    const pid = s.activePlayerId;
+    order.push(pid);
+    s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: `igor-${pid}-1`, actionId: 'garrison' });
+  }
+  s = passAllUntil(s, (x) => x.phase === 'night');
+  assert.equal(s.activePlayerId, order[0]);
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: order[0], workerId: sci(order[0]), actionId: 'graves' });
+  assert.deepEqual(s.mob, order);
+  return s;
+}
+
+test('mob decisions interrupt the night, survive replay and resume at the next placement', () => {
+  let s = mobNight(1);
+  const [a, b] = s.mob;
+  assert.deepEqual(getLegalCommands(s, a).map((c) => c.attempt), [true, false]);
+  assert.equal(dispatch(s, { type: 'PASS_TURN', playerId: a }).error.code, 'MOB_PENDING');
+  assert.equal(dispatch(s, { type: 'DISPERSE_MOB', playerId: a, attempt: 1 }).ok, false);
+  s = ok(s, { type: 'DISPERSE_MOB', playerId: a, attempt: false });
+  assert.equal(s.activePlayerId, b);
+  s = ok(deserialize(serialize(s)), { type: 'DISPERSE_MOB', playerId: b, attempt: true });
+  assert.equal(s.suspicion, 5);
+  assert.equal(s.phase, 'night');
+  assert.equal(s.activePlayerId, b);
+  assert.equal(s.mob, null);
+  assert.equal(s.suspicionHistory.at(-1).playerId, b);
+  assert.equal(serialize(replay(getReplayRecord(s))), serialize(s));
+});
+
+test('a failed mob roll allows Steady Nerve, then passes once per defender', () => {
+  let s = mobNight(100, { grantedScience: { p1: ['nerve'], p2: ['nerve'], p3: ['nerve'] },
+    science: { nerve: { copies: 3 } } });
+  for (const playerId of s.mob) {
+    s = ok(s, { type: 'DISPERSE_MOB', playerId, attempt: true });
+    assert.equal(getLegalCommands(s, playerId)[0].type, 'REROLL_DICE');
+    s = ok(s, { type: 'REROLL_DICE', playerId, dice: [0] });
+  }
+  assert.equal(s.result.reason, 'mob');
+  assert.equal(s.events.filter((e) => e.type === 'MOB_CONTROL_ROLLED').length, 2);
+});
+
+test('a mob interrupts experiments before publication and the same watch can defend twice', () => {
+  let s = mobNight(1, { actions: { graves: { suspicion: 10 }, experiment: { suspicion: 5 } } });
+  const [first, second] = s.mob;
+  s = ok(s, { type: 'DISPERSE_MOB', playerId: first, attempt: true });
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: second, workerId: sci(second), actionId: 'graves' });
+  assert.deepEqual(s.mob, [second, first]);
+  s = ok(s, { type: 'DISPERSE_MOB', playerId: second, attempt: true });
+  s = passAllUntil(s, (x) => x.round === 2);
+  const defender = s.activePlayerId;
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: defender, workerId: `igor-${defender}-1`, actionId: 'garrison' });
+  s = passAllUntil(s, (x) => x.phase === 'night');
+  const exp = enumerateLegalCommands(s, defender).find((c) => c.actionId === 'experiment');
+  s = ok(s, exp);
+  assert.equal(s.pendingPublish.playerId, defender);
+  const keep = { type: 'PUBLISH_SCIENCE', playerId: defender, cardIds: [] };
+  assert.equal(dispatch(s, keep).error.code, 'MOB_PENDING');
+  const lost = ok(s, { type: 'DISPERSE_MOB', playerId: defender, attempt: false });
+  assert.equal(lost.result.reason, 'mob');
+  assert.equal(lost.pendingPublish, null);
+  s = ok(s, { type: 'DISPERSE_MOB', playerId: defender, attempt: true });
+  assert.equal(ok(s, keep).pendingPublish, null);
+});
+
+test('two garrisoned Igors give one decision, only their owner can roll and Control science applies', () => {
+  let s = createGame({ playerCount: 3, startingIgors: 2, control: { threshold: 1 }, mobReset: 4 }, 'double-watch');
+  s = passAllUntil(s, (x) => x.phase === 'night');
+  const pid = s.activePlayerId;
+  const other = s.players.find((p) => p.id !== pid).id;
+  s.occupancy.day.garrison = [`igor-${pid}-1`, `igor-${pid}-2`];
+  giveScience(s, other, 'neurology');
+  giveScience(s, pid, 'restraint', 'mesmerism');
+  s.suspicion = 9;
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'graves' });
+  assert.deepEqual(s.mob, [pid]);
+  assert.deepEqual(getLegalCommands(s, other), []);
+  const legal = enumerateLegalCommands(s, pid);
+  for (const objective of ['inquisitor', 'unleasher', 'visionary', 'prometheus']) {
+    s.objectives[pid] = objective;
+    assert.equal(heuristicPolicy().decide({ view: getPlayerView(s, pid), legal }).attempt, objective !== 'inquisitor');
+  }
+  s = ok(s, { type: 'DISPERSE_MOB', playerId: pid, attempt: true });
+  const roll = s.events.find((e) => e.type === 'MOB_CONTROL_ROLLED');
+  assert.equal(roll.fixed[0].amount, 3);
+  assert.deepEqual(roll.dice.map((d) => d.die), [20, 6]);
+  assert.equal(s.suspicion, 4);
 });

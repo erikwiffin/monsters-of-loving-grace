@@ -56,6 +56,9 @@ function validateConfig(cfg) {
   const n = cfg.playerCount;
   if (!Number.isInteger(n) || n < 3 || n > 6) throw new Error('playerCount must be an integer from 3 to 6');
   if (!Number.isInteger(cfg.suspicionMax) || cfg.suspicionMax < 1) throw new Error('suspicionMax must be a positive integer');
+  if (!isNonNegInt(cfg.mobReset) || cfg.mobReset >= cfg.suspicionMax) {
+    throw new Error('mobReset must be a non-negative integer below suspicionMax');
+  }
   if (!Number.isInteger(cfg.startingIgors) || cfg.startingIgors < 0 || cfg.startingIgors > cfg.maxIgors) throw new Error('startingIgors must be an integer from 0 to maxIgors');
   if (!isNonNegInt(cfg.marketSize)) throw new Error('marketSize must be a non-negative integer');
   const pub = cfg.publishScience;
@@ -349,14 +352,14 @@ function changeMoney(s, p, delta, reason) {
   emit(s, 'MONEY_CHANGED', { playerId: p.id, delta, balance: p.money, reason });
 }
 
-function changeSuspicion(s, delta, reason, playerId = null, onMob = formMob) {
+function changeSuspicion(s, delta, reason, playerId = null, onMob = challengeMob) {
   const max = s.config.suspicionMax;
   const before = s.suspicion;
   const after = Math.max(0, Math.min(max, before + delta));
   s.suspicion = after;
   s.suspicionHistory.push(Object.freeze({ eventSeq: s.events.length + 1, round: s.round, phase: s.phase, value: after, delta: after - before, reason, playerId }));
   emit(s, 'SUSPICION_CHANGED', { playerId, requested: delta, delta: after - before, value: after, max, reason });
-  if (delta > 0 && after >= max) onMob(s);
+  if (delta > 0 && after >= max) onMob(s, playerId);
 }
 
 /** Draws the top body part, first shuffling the discard pile into a new deck if the deck is empty. Null if none is left. */
@@ -601,7 +604,7 @@ export const HANDLERS = {
   },
   garrison: {
     // No effect of its own: a garrisoned Igor lets its owner try to subdue
-    // monsters during this round's resolution (spec 025).
+    // monsters and disperse mobs until dawn (specs 020 and 025).
     choiceKeys: [],
     prereq: () => null,
     apply() {},
@@ -819,6 +822,7 @@ export function createGame(config = {}, seed) {
     resolution: null,
     restedBy: null,
     control: null,
+    mob: null,
     pendingPick: null,
     pendingPublish: null,
     stableTransitions: [],
@@ -986,6 +990,8 @@ function advance(s) {
   let guard = 0;
   while (!s.result) {
     if (++guard > 100000) throw new Error('advance(): no decision point reached');
+    // A mob interrupts placement (even before publication) or resolution.
+    if (s.mob) { s.activePlayerId = s.mob[0]; return; }
     if (s.phase === 'day' || s.phase === 'night') {
       if (s.pendingPick) { s.activePlayerId = s.pendingPick.playerId; return; }
       if (s.pendingPublish) { s.activePlayerId = s.pendingPublish.playerId; return; }
@@ -1214,6 +1220,14 @@ function finishControl(s, pid, acc) {
   const threshold = s.config.control.threshold;
   const score = acc.dice.reduce((a, d) => a + d.value, 0) + acc.fixed.reduce((a, f) => a + f.amount, 0);
   const success = score >= threshold;
+  if (s.mob) {
+    emit(s, 'MOB_CONTROL_ROLLED', { playerId: pid, dice: clone(acc.dice), fixed: clone(acc.fixed), threshold, score, success });
+    if (success) {
+      s.mob = null;
+      changeSuspicion(s, s.config.mobReset - s.suspicion, 'mob_dispersed', pid);
+    } else passMob(s);
+    return;
+  }
   emit(s, 'CONTROL_ROLLED', { playerId: pid, creatureId: k.creatureId, dice: clone(acc.dice), fixed: clone(acc.fixed), threshold, score, success });
   k.record.controlDecisions.push({ playerId: pid, subdue: true, score, threshold, success });
   if (success) { subdue(s, pid); return; }
@@ -1357,6 +1371,24 @@ function rerollChance(effects, threshold) {
 // Game end
 // ---------------------------------------------------------------------------
 
+function challengeMob(s, pid) {
+  const seat = getPlayer(s, pid).seat;
+  const eligible = [...s.players.slice(seat), ...s.players.slice(0, seat)]
+    .map((p) => p.id).filter((id) => garrisoned(s, id));
+  if (!eligible.length) return formMob(s);
+  s.mob = eligible;
+  emit(s, 'MOB_THREATENED', { playerId: pid, defenders: [...eligible] });
+}
+
+function passMob(s) {
+  s.mob.shift();
+  if (!s.mob.length) {
+    s.mob = null;
+    s.pendingPublish = null;
+    formMob(s);
+  }
+}
+
 function formMob(s) {
   emit(s, 'MOB_FORMED', { suspicion: s.suspicion });
   emit(s, 'SCIENTISTS_ARRESTED', { playerIds: s.players.map((p) => p.id) });
@@ -1386,6 +1418,7 @@ function endGame(s, reason, winners) {
 const COMMAND_FIELDS = {
   PLACE_MEEPLE: { required: ['type', 'playerId', 'workerId', 'actionId'], optional: ['choices', 'seq'] },
   PASS_TURN: { required: ['type', 'playerId'], optional: ['seq'] },
+  DISPERSE_MOB: { required: ['type', 'playerId', 'attempt'], optional: ['seq'] },
   SUBDUE_MONSTER: { required: ['type', 'playerId', 'subdue'], optional: ['seq'] },
   PICK_PART: { required: ['type', 'playerId', 'partId'], optional: ['seq'] },
   PUBLISH_SCIENCE: { required: ['type', 'playerId', 'cardIds'], optional: ['seq'] },
@@ -1419,6 +1452,11 @@ export function validateCommand(s, cmd) {
     return null;
   }
   if (s.reroll) return err('REROLL_PENDING', 'Choose which dice to reroll first.');
+  if (cmd.type === 'DISPERSE_MOB') {
+    if (!s.mob) return err('WRONG_PHASE', 'There is no mob to disperse.');
+    return typeof cmd.attempt === 'boolean' ? null : err('INVALID_CHOICE', 'attempt must be a boolean.');
+  }
+  if (s.mob) return err('MOB_PENDING', 'Decide whether to disperse the mob first.');
   if (cmd.type === 'SUBDUE_MONSTER') {
     if (s.phase !== 'resolution' || !s.control) return err('WRONG_PHASE', 'There is no monster to subdue.');
     if (typeof cmd.subdue !== 'boolean') return err('INVALID_CHOICE', 'subdue must be a boolean.');
@@ -1489,6 +1527,12 @@ function applyCommand(s, cmd) {
     s.pendingPublish = null;
   } else if (cmd.type === 'REROLL_DICE') {
     applyReroll(s, p.id, cmd.dice);
+  } else if (cmd.type === 'DISPERSE_MOB') {
+    if (cmd.attempt) attemptControl(s, p.id);
+    else {
+      emit(s, 'MOB_DECLINED', { playerId: p.id });
+      passMob(s);
+    }
   } else if (cmd.type === 'SUBDUE_MONSTER') {
     if (cmd.subdue) attemptControl(s, p.id);
     else declineSubdue(s, p.id);
@@ -1540,6 +1584,7 @@ export function getLegalCommands(s, pid) {
   if (s.reroll) {
     return [{ type: 'REROLL_DICE', playerId: pid, choiceConstraints: { dice: { type: 'subset', min: 0, max: s.reroll.dice.length, values: s.reroll.dice.map((_, i) => i) } } }];
   }
+  if (s.mob) return [true, false].map((attempt) => ({ type: 'DISPERSE_MOB', playerId: pid, attempt }));
   if (s.phase === 'resolution') {
     return [
       { type: 'SUBDUE_MONSTER', playerId: pid, subdue: true },
@@ -1761,6 +1806,7 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     prepared: (s.occupancy.night.prepare || []).map((wid) => s.workers[wid].ownerId),
     restedBy: s.restedBy,
     resolution: s.resolution ? { order: [...s.resolution.order], resolved: s.resolution.resolved } : null,
+    mob: s.mob ? [...s.mob] : null,
     pendingPick: s.pendingPick ? clone(s.pendingPick) : null,
     pendingPublish: s.pendingPublish ? clone(s.pendingPublish) : null,
     // A failed roll waiting for its holder to choose dice to reroll (public).

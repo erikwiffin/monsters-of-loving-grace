@@ -143,6 +143,7 @@ test('two player sheets per page; all workers on one page; seats have distinct s
   assert.match(board, /pp-track pp-track-line/);
   const sheet = sections.find((s) => s.id === 'players').components[0].render(0);
   assert.match(sheet, /Preparing a resurrection/);
+  assert.match(sheet, /each garrisoned player may roll Control once.*resets suspicion to 5/);
   assert.doesNotMatch(sheet, /Control attempts|Random body part|loose/i);
 });
 
