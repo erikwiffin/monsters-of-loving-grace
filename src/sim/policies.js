@@ -111,6 +111,10 @@ export const DEFAULT_WEIGHTS = {
   denyRousing: 8, // 8 brought the Inquisitor with Purloined Letters in the market from 0.51 to 0.28 (0.25 without the card)
 };
 
+// With the Inquisitor saving workers for night, both builders prioritize
+// staffing the watch and improving Control and Humanity (experiments/garrison-mob.md).
+const BUILDER_WEIGHTS = { garrisonValue: 10, controlScale: 2, humanityScience: 1.5 };
+
 /**
  * Per-objective defaults over DEFAULT_WEIGHTS, for roles whose best weights
  * measurably beat the defaults when every seat of that role plays them
@@ -122,7 +126,8 @@ export const OBJECTIVE_WEIGHTS = {
   // (control threshold 14, vespers capped). After transmutation replaced
   // vespers, the Unleasher gained most by leaving charity to the others: it
   // waits for the mob's last steps and pays down only what it must.
-  prometheus: { dangerScale: 0.5 },
+  prometheus: { ...BUILDER_WEIGHTS, dangerScale: 0.5 },
+  visionary: { ...BUILDER_WEIGHTS },
   unleasher: { dangerScale: 0.5, dangerMargin: 0, charityScale: 1 },
 };
 

@@ -60,6 +60,19 @@ test('uptake is reported per game and aggregated', () => {
   for (const x of Object.values(agg.uptake.idle)) assert.ok(x.idleIgorShare >= 0 && x.idleIgorShare <= 1);
 });
 
+test('only Prometheus and the Visionary prioritize the watch and protective science', () => {
+  for (const count of [3, 4, 5, 6]) {
+    for (const key of ['garrisonValue', 'controlScale', 'humanityScience']) {
+      for (const role of ['prometheus', 'visionary']) {
+        assert.ok(objectiveWeights(role, count)[key] > DEFAULT_WEIGHTS[key], role + ' ' + key);
+      }
+      for (const role of ['inquisitor', 'unleasher']) {
+        assert.equal(objectiveWeights(role, count)[key], DEFAULT_WEIGHTS[key]);
+      }
+    }
+  }
+});
+
 test('heuristic: per-player-count weights apply only at their count', () => {
   for (const [n, byObj] of Object.entries(PLAYER_COUNT_WEIGHTS)) for (const [o, w] of Object.entries(byObj)) for (const k of Object.keys(w)) assert.ok(k in DEFAULT_WEIGHTS, `${n}p ${o}.${k}`);
   assert.equal(objectiveWeights('prometheus', 3).dangerMargin, 6);

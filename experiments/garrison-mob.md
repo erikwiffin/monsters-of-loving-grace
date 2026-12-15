@@ -56,3 +56,31 @@ The watch alone reduced mob endings by 278. With the adapted policies, the Inqui
 **Balance risk.** The Unleasher won 53.5% of its seats with the adapted policies. Across all resurrection records, Inquisitors tried to subdue monsters 964 times originally, 1,023 times with the watch rule alone and zero times with the adapted policies. Reserving Igors for the night leaves fewer defenders against monsters. The AI changes were tested together, so this result does not isolate any one scoring change.
 
 For the next playtest, check whether an Inquisitor facing an imminent resurrection should keep one Igor on watch when the remaining workers cannot reach 10. Track the Unleasher and Visionary alongside the Inquisitor. The higher rate of hoarding stops (4.7% of starts) also makes these win rates conservative. These are bot outcomes, and human groups may coordinate their defence differently.
+
+## Follow-up on AI counterplay
+
+The measurements above describe the first implementation in `6a28043`. The current defaults give Prometheus and the Visionary a Garrison value of 10, a Control science multiplier of 2 and a Humanity science multiplier of 1.5. The Inquisitor and Unleasher keep their previous policies.
+
+I selected the strategy with the smallest gap between the highest and lowest win rates per seat dealt. Each row uses the same 400 starts, 100 per player count, with seeds `garrison-0` through `garrison-99`. Every seat of the specified role uses the override.
+
+| Policy | Unleasher | Inquisitor | Prometheus | Visionary | Hoarding stops |
+|---|---:|---:|---:|---:|---:|
+| First implementation | 54.2% | 25.5% | 9.0% | 2.9% | 27 |
+| Inquisitor Garrison value 16 | 33.2% | 38.5% | 12.5% | 6.2% | 29 |
+| Builders Garrison value 8 | 36.3% | 18.0% | 14.9% | 8.3% | 55 |
+| **Builders Garrison and science (selected)** | **21.2%** | **24.5%** | **15.9%** | **10.0%** | **84** |
+| Selected plus Inquisitor Garrison value 16 | 12.6% | 29.5% | 16.4% | 9.1% | 99 |
+
+### Fresh seeds
+
+Run `node bin/simulate.mjs --players 4 --games 60 --seed watch-check` for each player count from 3 through 6. The middle row changes only `garrisonValue` to 8 for both builders relative to the first implementation.
+
+| Policy | Unleasher | Inquisitor | Prometheus | Visionary | Hoarding stops |
+|---|---:|---:|---:|---:|---:|
+| First implementation | 57.5% | 26.2% | 8.8% | 5.5% | 11 |
+| Builders Garrison value 8 | 33.5% | 21.5% | 17.3% | 7.6% | 22 |
+| Selected | 18.9% | 26.2% | 19.2% | 4.1% | 42 |
+
+The selected policy narrowed the gap from 52.0 to 22.1 percentage points on fresh seeds. The Inquisitor had four risky actions in one night in 42 games, up from 27. The Visionary remains weak, and the watch may be especially strong at five players, where the Unleasher won only 4% of its seats in this small sample.
+
+To check the effect of early stops, I replayed the same 240 starts with the new defaults. Raising the money limit to 100 Francs while retaining the parts limit left 12 stops and an Unleasher win rate of 19.3%. With both hoarding limits removed, 239 games finished. The four-player batch used a 40-round budget after the longer run stalled. One game reached that budget. The other player counts finished within 25 rounds. Win rates were 19.7% for the Unleasher, 26.2% for the Inquisitor, 26.3% for Prometheus and 6.2% for the Visionary. All fresh comparisons and replays had zero invalid commands.
