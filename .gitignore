@@ -2,3 +2,4 @@ node_modules/
 *.log
 sim-results*.json
 playtests/
+.DS_Store

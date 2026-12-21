@@ -9,7 +9,7 @@
 
 You are a scientist, studying the mystical secrets of creating life. In defiance of God and Nature, you believe you have found a way to imbue not just vitality, but humanity, into non-living flesh. There's just one problem... all the other scientists in your village have had the same idea! *But they'll do it wrong.* You are certain that if they are allowed to complete their experiments, they will create a monstrous being, bent on the destruction of human life. That's why it's imperative that you **build The Creature first**!
 
-Along the way, you will face challenges such as suspicious villagers, unreliable assistants, and other scientists whose true motivations are not quite what they seem.
+Along the way, you will face such challenges as suspicious villagers, unreliable assistants, and rival scientists whose true motivations are not quite what they seem.
 
 ## Components
 
@@ -22,7 +22,7 @@ The print view prints everything except the dice and Francs.
 - **7 objective cards**: 3 Prometheus, 1 Visionary, 1 Inquisitor, 2 Unleashers.
 - **37 science cards** of 18 types (see *Science*).
 - **60 body-part cards** of 29 variants (see *Body parts*).
-- **Worker tiles**: per colour, 1 Scientist and 4 Igors. Each colour also has a shape, shown on its tiles and player sheet, so seats can be told apart in black and white.
+- **Worker tiles**: per colour, 1 Scientist and 4 Igors.
 - **Francs (not printed)**: the game's money, written "2 fr.". Use coins, poker chips, or pencil and paper. Francs are unlimited.
 - **Markers (not printed)**: use a coin or any small object to mark suspicion on the village board, and any object to show who is first player.
 - Everything prints single-sided. Use card stock or opaque sleeves so the decks don't show through from the back.
@@ -43,7 +43,7 @@ Everything is public except the objective cards and the order of the two decks: 
 
 ## Setup
 
-1. **Seats.** Sit in a circle. Each player takes a colour, its player sheet, and its Scientist and 4 Igors.
+1. **Seats.** Sit in a circle. Each player takes a color, its player sheet, and its Scientist and 4 Igors.
 2. **Starting resources.** Each player places their Scientist and **one** Igor in front of them, ready to work. The other Igors stay beside the sheet until hired. Each player takes **3 fr.**
 3. **The village.** Put the village board in the middle. Place a coin or any small object on **0** of the suspicion track. Put the action board beside it, and the Francs. Set the two padlocked spaces, *Sacrifice an Igor* and *Steal letters*, aside: each joins the action board the first time someone gains the science card that unlocks it.
 4. **Science.** Shuffle the 37 science cards into a face-down deck on the village board. Deal the top **4** face up into the market.
@@ -104,7 +104,7 @@ An action needs its full cost and every prerequisite. Francs never go below 0.
 | **Conduct research** | University | Pay 2 fr. Take any science card from the market. Refill the market from the deck at once. You may publish the card. |
 | **Buy specimens** | Anatomical supplier | Pay 2 fr. Draw 3 body parts and keep one. Discard the rest. |
 | **Donate to charity** | Town hall | Pay 3 fr. Suspicion −2, to a minimum of 0. Only allowed while suspicion is above 0. |
-| **Hire an Igor** | Tavern | Pay 4 fr. Take one of your reserve Igors; it can act at once. At most 3 Igors each. |
+| **Hire an Igor** | Tavern | Pay 4 fr. Take one of your reserve Igors; it can act this round. At most 3 Igors each. |
 | **Garrison the watch** | Watch house | Igors only. No cost and no immediate effect. Until dawn, you may try to disperse mobs (see *Suspicion*) and subdue monsters, your own included (see *Control*). |
 
 ## Night actions
@@ -134,7 +134,7 @@ Science cards are permanent: once you hold one, it applies for the rest of the g
 
 There are four kinds of science card: Vitality, Humanity, Control and Other. Each card states its effect.
 
-Every science effect is positive. For example, two Galvanic Mastery and a Comparative Anatomy add +5 Vitality to every body you prepare, and two Moral Philosophy add two d6 to every Humanity roll.
+Every science effect is additive. For example, two Galvanic Mastery and a Comparative Anatomy add +5 Vitality to every body you prepare, and two Moral Philosophy add two d6 to every Humanity roll.
 
 ### Publishing
 
@@ -173,12 +173,12 @@ Either way, discard the six parts. Then:
 
 When a monster is created, a **control chain** begins with its creator and goes clockwise, giving each player exactly one chance at it:
 
-- Only players with an **Igor on Garrison the watch** this round may try, **the creator included**. (Neural Conditioning lets its holder try to subdue their own monster without one.) Anyone else is skipped, with no suspicion.
+- Only players with an **Igor on Garrison the watch** this round may try, unless the player who created the monster holds the Neural Conditioning science card. Anyone else is skipped.
 - Every player who may try chooses, openly:
   - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. With **Steady Nerve**, if your control roll fails you may roll any of its dice once more, keeping the rest; the new total stands. Then suspicion +1, and the chain ends. A failed roll adds nothing, and the chain moves on.
   - **Let it pass.** Suspicion +2, and the chain moves on.
 
-You may try to subdue any number of monsters over a game. Body parts never affect control rolls. If the chain gets back to the creator without anyone subduing the monster, it is **unleashed** and the game ends at once.
+You may try to subdue any number of monsters over a game. Body parts never affect control rolls. If available control attempts are exhausted without anyone subduing the monster, it is **unleashed** and the game ends at once.
 
 ## Suspicion
 
@@ -190,7 +190,7 @@ Suspicion is one shared track from 0 to 10. It rises for:
 
 **At 10 suspicion, pause play.** If a monster is still loose, it is unleashed immediately. If you just subdued it, it is already gone and the watch can act.
 
-Start with the player who raised suspicion and go clockwise. Each player with one or more Igors on **Garrison the watch** may make **one Control roll** (d20 plus Control science, 14+ succeeds, Steady Nerve applies). Passing or missing adds no suspicion. Neural Conditioning alone cannot defend against a mob.
+Start with the player who raised suspicion and go clockwise. Each player with one or more Igors on **Garrison the watch** may make **one Control roll per Igor** (d20 plus Control science, 14+ succeeds, Steady Nerve applies). Passing or missing adds no suspicion. Neural Conditioning alone cannot defend against a mob.
 
 - **First success** — disperse the mob, set suspicion to **5** and resume where you stopped, including any decision to publish science. The same watch can defend again until dawn.
 - **No success** — if nobody succeeds or nobody is on watch, the mob arrests everyone immediately.
@@ -199,7 +199,7 @@ Start with the player who raised suspicion and go clockwise. Each player with on
 
 If a Creature became stable, the game ends. Otherwise:
 
-1. The player who rested becomes the first player. If nobody rested, the first player's object moves one seat clockwise.
+1. The player who rested becomes the first player. If nobody rested, the first player marker moves one seat clockwise.
 2. Every worker returns to its owner.
 3. Begin a new day.
 
