@@ -37,16 +37,16 @@ export function actionText(id, def, cfg) {
 
 function baseActionText(id, def, cfg) {
   switch (id) {
-    case 'medicine': return `Gain ${fr(def.gain)}.${has(cfg, 'medicineBonus') ? ' +1 with Medical Expertise.' : ''}`;
-    case 'research': return `Pay ${fr(def.cost)}: take any science card from the market.${has(cfg, 'researchCalm') ? ' Public Lectures: suspicion −1.' : ''}`;
-    case 'specimens': return `Pay ${fr(def.cost)}: draw ${def.draw} body parts, keep one, discard the rest.${has(cfg, 'specimensBonus') ? ' +1 with Resurrectionist Contacts.' : ''}`;
-    case 'hire': return `Pay ${fr(def.cost)}: hire an Igor who can work at once (max ${cfg.maxIgors} Igors${has(cfg, 'igorLimit') ? ', +1 with Loyal Retainers' : ''}).`;
+    case 'medicine': return `Gain ${fr(def.gain)}`;
+    case 'research': return `Pay ${fr(def.cost)}: take any science card from the market.`;
+    case 'specimens': return `Pay ${fr(def.cost)}: draw ${def.draw} body parts, keep one, discard the rest.`;
+    case 'hire': return `Pay ${fr(def.cost)}: hire an Igor who can work at once (max ${cfg.maxIgors} Igors).`;
     case 'charity': return (def.maxUnits || 1) > 1
-      ? `Pay ${fr(def.cost)} per unit, up to ${def.maxUnits} units: suspicion −${def.reduction} per unit${has(cfg, 'charityBonus') ? ', −1 more with Parish Benefactor' : ''}.`
-      : `Pay ${fr(def.cost)}: suspicion −${def.reduction}.${has(cfg, 'charityBonus') ? ' −1 more with Parish Benefactor.' : ''}`;
+      ? `Pay ${fr(def.cost)} per unit, up to ${def.maxUnits} units: suspicion −${def.reduction} per unit.`
+      : `Pay ${fr(def.cost)}: suspicion −${def.reduction}.`;
     case 'garrison': return 'Until dawn, try to disperse mobs or subdue monsters, including your own.';
     case 'graves': return `Draw ${def.parts} body parts.${plusSuspicion(def)}`;
-    case 'sell': return `Discard ${def.parts} parts: gain ${fr(def.gain)}.${plusSuspicion(def)}`;
+    case 'sell': return `Discard ${def.parts} parts: gain ${fr(def.gain)}${plusSuspicion(def)}`;
     case 'prepare': return `Lay out a full set with Vitality ${cfg.resurrection.thresholds.vitality}+; resurrect after night.`;
     case 'experiment': return `Discard ${def.parts} parts: draw ${def.cards} science cards and keep them.${plusSuspicion(def)}`;
     case 'transmute': return `Discard ${def.parts} part${def.parts === 1 ? '' : 's'}: draw ${def.draw} new one${def.draw === 1 ? '' : 's'} at random.${plusSuspicion(def)}`;
