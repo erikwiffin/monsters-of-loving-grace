@@ -371,3 +371,50 @@ The heuristic Prometheus ignores rivals' preparations, so it keeps its
 normal bar after a rival has prepared, when it loses anyway if that rival
 stabilizes alone. Lowering the bar then, as the behaviour-tree Prometheus
 does, would also make double successes more common. Not yet tested.
+
+# Retuning for one roll per Igor
+
+After four rule changes (the science market resets at dawn and doesn't
+refill; one Control roll per garrisoned Igor, against mobs and monsters;
+Neural Conditioning is one extra roll against your own monster; letting a
+monster pass with rolls left adds 2 suspicion), every role was retuned. Each
+candidate played the same seeds as the current default, over 3 to 6 players,
+as one seat (a best response) and, where it mattered, as every seat of the
+role. Search and confirmation used different seeds. Intervals are 95%.
+
+| Change adopted | Win rate, points |
+|---|---|
+| All: hire much more readily (`hireValue` 0.35 → 1.5) | Prometheus +10.7 ±3.8 (every seat +5.8 ±2.5), Unleasher +7.3 ±4.5, Visionary +4.4 ±4.2 |
+| Inquisitor: fill the watch within four steps of the mob (`sealWatch` 12, `sealReach` 4) | switching it off −7.8 ±3.7, −5.0 ±3.6, −4.0 ±2.6 |
+| Unleasher: fill the watch with a likely monster (`sealWatch` 12) | switching it off −2.1 ±2.0 |
+| Prometheus, 4–6 players: value science by what it does for this hand (`dynamicScience` 1) | +11.0 ±4.8, every seat +6.3 ±3.3; at 3 players every seat lost 13, so not there |
+| Prometheus: keep fewer Igors for the night (`igorReserve` 0.4) | +5.8 ±4.6, +3.7 ±4.7; every seat +0.8 ±2.7 |
+| Visionary: pay down less suspicion (`dangerScale` 0.25) | +10.0 ±5.5, +3.0 ±5.1 |
+| Visionary: finish the set first (`missingPart` 9) | +4.9 ±4.8, +9.1 ±4.8; switching it off −8.8 ±4.5 |
+| Unleasher: tuned set (`missingPart` 9, `charityScale` 0.5, `suspicionCost` 0.05 and others) | +3.4 ±3.2, +1.4 ±3.2, +5.5 ±3.3; switching the rounded set off −2.6 ±3.1, every seat −3.2 ±3.1 |
+
+| Not adopted | Why |
+|---|---|
+| Prometheus: the tuner's best response (`missingPart` 9, `charityScale` 1.8 and others) | One seat +16.4 ±4.4, every seat −8.7 ±2.6 |
+| Unleasher blocking the watch without a likely monster (`blockGarrison` 4 or 5) | Within noise |
+| Joining a staffed watch for less, or posting more Igors | Prometheus, every seat: −5.6 ±2.5, and no change |
+| Denying market cards (`denyScale` 1) | Inquisitor −5.0 ±2.9, others within noise |
+| Behaviour-tree Prometheus parameters (seven variants) | None beat its current ones |
+
+**A volunteer's dilemma.** Defence is still a public good. A lone Prometheus
+gains a lot by building and leaving the watch and charity to others, but a
+role that does so loses. The defaults keep to what holds for the whole role,
+so Prometheus is deliberately not a best response: the tuned set above and,
+less so, the behaviour tree (+4.0, −0.3 to 8.3; every seat −8.5) exploit it.
+
+`node bin/balance.mjs 300 base`, before (the new rules with the old AI) → after:
+
+| Players | Fair | Prometheus | Visionary | Inquisitor | Unleasher | No winner | Median rounds |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 3 | .25 | .27 → .30 | – | .43 → .33 | .24 → .26 | .09 → .11 | 7.5 → 7 |
+| 4 | .20 | .34 → .31 | .13 → .19 | .22 → .13 | .19 → .22 | .02 → .07 | 10 → 6 |
+| 5 | .17 | .24 → .19 | .11 → .17 | .23 → .22 | .13 → .18 | .02 → .05 | 9 → 6 |
+| 6 | .14 | .22 → .16 | .09 → .26 | .20 → .15 | .17 → .21 | .02 → .04 | 8 → 6 |
+
+RMS from fair .097 → .076. Games are shorter, at 4 to 6 players below the
+7 to 10 rounds that spec 016 aims for.

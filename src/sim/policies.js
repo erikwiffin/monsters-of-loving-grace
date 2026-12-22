@@ -70,7 +70,9 @@ export const DEFAULT_WEIGHTS = {
   vitalityScience: 1, // multiplies what Vitality cards are worth
   humanityScience: 1, // multiplies what Humanity cards are worth
   denyScale: 0, // what keeping a market card from rivals is worth, per unit of its harm
-  hireValue: 0.35, // a new Igor, per round of medicine it can work
+  // A new Igor, per round of medicine it can work. High, as each Igor is also
+  // a roll on watch: early hiring gained for every role that builds a body.
+  hireValue: 1.5,
   expectedRounds: EXPECTED_ROUNDS,
   igorReserve: 0.8, // share of tonight's job a day Igor gives up
   // Without vespers, charity is the only real relief, so the table pays
@@ -89,8 +91,6 @@ export const DEFAULT_WEIGHTS = {
   // within sealReach of the mob, so that nobody can roll against the win.
   sealWatch: 0,
   sealReach: 2,
-  garrisonCrowd: 0, // how strongly rolls already on watch reduce what joining it is worth
-  garrisonExtra: 0, // a further Igor of mine on watch, as a share of the first's value
   blockCharity: 1.2, // the Inquisitor taking the last charity slot, per point of suspicion it keeps rivals from paying down
   prepareValue: 12,
   attemptMinStable: 0.2, // least stable chance for an attempt...
@@ -132,9 +132,15 @@ export const OBJECTIVE_WEIGHTS = {
   // (control threshold 14, vespers capped). After transmutation replaced
   // vespers, the Unleasher gained most by leaving charity to the others: it
   // waits for the mob's last steps and pays down only what it must.
-  prometheus: { ...BUILDER_WEIGHTS, dangerScale: 0.5 },
-  visionary: { ...BUILDER_WEIGHTS },
-  unleasher: { dangerScale: 0.5, dangerMargin: 0, charityScale: 1 },
+  // Retuned after the market stopped refilling and each Igor on watch got its
+  // own roll (experiments/README.md, "Retuning for one roll per Igor").
+  prometheus: { ...BUILDER_WEIGHTS, dangerScale: 0.5, dynamicScience: 1, igorReserve: 0.4 },
+  visionary: { ...BUILDER_WEIGHTS, dangerScale: 0.25, missingPart: 9 },
+  unleasher: {
+    dangerScale: 0.5, dangerMargin: 0, charityScale: 0.5, suspicionCost: 0.05, sealWatch: 12, unleasherMaxStable: 0.2,
+    missingPart: 9, vitalityPoint: 1.8, stablePoint: 19, prepareValue: 14.5,
+  },
+  inquisitor: { sealWatch: 12, sealReach: 4 },
 };
 
 /**
@@ -146,7 +152,7 @@ export const OBJECTIVE_WEIGHTS = {
  * down only fed Prometheus.
  */
 export const PLAYER_COUNT_WEIGHTS = {
-  3: { prometheus: { dangerScale: 1, dangerMargin: 6 } },
+  3: { prometheus: { dangerScale: 1, dangerMargin: 6, dynamicScience: 0 } },
 };
 
 /** The default weights for an objective at a player count. */
@@ -512,18 +518,20 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
             const threatened = view.suspicionMax - view.suspicion <= Math.max(3, recentRise);
             const watch = threatened && !wantsSuspicion ? W.mobWatchValue * me.controlChance * breakthrough : 0;
             // Holding the slots when a finishing blow is near leaves rivals no rolls to stop it.
+            // With the watch empty and nobody left to join it, the Inquisitor's Igors
+            // are worth more raising the mob tonight than sealing the watch.
+            const undefended = rivals.every((p) => !p.garrisoned && (p.passed || !p.workers.some((w) => w.kind === 'igor' && w.availableNow)));
+            const steps = view.suspicionMax - view.suspicion;
             const finishing = (wantsMonster && plan && plan.ok && plan.pStable <= 0.5)
-              || (wantsSuspicion && view.suspicionMax - view.suspicion <= W.sealReach);
+              || (wantsSuspicion && steps <= W.sealReach && !(undefended && freeIgors + 1 >= steps));
             if (finishing && W.sealWatch) return Math.max(watch, W.sealWatch);
             if (wantsMonster) return watch || (rivalsNearlyReady || iMayAttempt ? W.blockGarrison : -0.2);
             if (!rivalsNearlyReady && !iMayAttempt) return watch || -0.2;
-            if (me.garrisoned && (wantsSuspicion || !W.garrisonExtra)) return watch || -0.2;
-            // A roll matters only if every other roll misses, so a staffed watch
-            // (or Neural Conditioning) makes joining it worth less.
-            const escape = pUnleashed();
-            if (me.garrisoned) return Math.max(watch, W.garrisonExtra * W.garrisonValue * escape);
+            // Further Igors add rolls, and joining a staffed watch is worth less, but
+            // valuing either changed nothing or lost (experiments/README.md).
+            if (me.garrisoned) return watch || -0.2;
             const gLeft = capOf('garrison') - ((view.occupancy.day || {}).garrison || []).length;
-            return Math.max(watch, W.garrisonValue * escape ** W.garrisonCrowd + (gLeft <= 1 ? 1 : 0));
+            return Math.max(watch, W.garrisonValue + (gLeft <= 1 ? 1 : 0));
           }
           case 'prepare': {
             if (visionaryWaiting) return -5;
