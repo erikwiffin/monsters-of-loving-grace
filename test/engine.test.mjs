@@ -361,18 +361,19 @@ test('transmutation discards before drawing: with the deck empty, the discard is
   assert.ok(s.events.some((e) => e.type === 'PARTS_DECK_RESHUFFLED'));
 });
 
-test('conduct research: pay 2, take any market card (even a duplicate), refill; Public Lectures calms', () => {
+test('conduct research: pay 2, take any market card (even a duplicate), no refill; Public Lectures calms', () => {
   let s = createGame({ playerCount: 3, startingMoney: 10 }, 'research');
   const pid = s.activePlayerId;
   const card = s.market[1];
-  const next = s.deck[0];
+  const rest = s.market.filter((c) => c.id !== card.id);
+  const deckBefore = s.deck.length;
   giveScience(s, pid, card.type, 'lectures');
   s.suspicion = 3;
   s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'research', choices: { researchCardId: card.id } });
   assert.equal(player(s, pid).money, 8);
   assert.equal(scienceCount(s, pid, card.type), card.type === 'lectures' ? 3 : 2, 'a second copy of a type is allowed');
-  assert.equal(s.market.length, 4);
-  assert.equal(s.market[3].id, next.id, 'the market refills from the deck');
+  assert.deepEqual(s.market, rest, 'the taken card is not replaced');
+  assert.equal(s.deck.length, deckBefore);
   assert.equal(s.suspicion, 2, 'Public Lectures: −1');
   assert.equal(s.activePlayerId, pid, 'the researcher decides whether to publish');
   s = ok(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: [] });
@@ -382,6 +383,56 @@ test('conduct research: pay 2, take any market card (even a duplicate), refill; 
   const t = createGame({ playerCount: 3 }, 'research-empty');
   t.market = [];
   assert.equal(dispatch(t, { type: 'PLACE_MEEPLE', playerId: t.activePlayerId, workerId: sci(t.activePlayerId), actionId: 'research', choices: { researchCardId: 'card-1' } }).error.code, 'MARKET_EMPTY');
+});
+
+test('the science market resets at dawn: untaken cards are discarded and new ones dealt', () => {
+  let s = createGame({ playerCount: 3, startingMoney: 10 }, 'market-reset');
+  const pid = s.activePlayerId;
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'research', choices: { researchCardId: s.market[0].id } });
+  s = ok(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: [] });
+  const left = s.market;
+  const next = s.deck.slice(0, 4);
+  s = passAllUntil(s, (x) => x.phase === 'night');
+  assert.deepEqual(s.market, left, 'nothing changes before dawn');
+  s = passAllUntil(s, (x) => x.round === 2);
+  assert.deepEqual(s.market, next);
+  assert.deepEqual(s.scienceDiscard, left);
+  assert.deepEqual(getPublicView(s).scienceDiscard, left, 'the discard pile is public');
+  const e = s.events.find((x) => x.type === 'MARKET_RESET');
+  assert.deepEqual([e.discarded, e.cards], [left, next]);
+  assert.equal(serialize(deserialize(serialize(s))), serialize(s));
+});
+
+test('the science deck reshuffles its discard pile mid-deal and mid-experiment; short supply leaves a short market', () => {
+  // One card left in the deck: it is dealt first, then the discard pile is reshuffled.
+  let s = createGame({ playerCount: 3 }, 'science-reshuffle');
+  s.deck = s.deck.slice(0, 1);
+  const [last] = s.deck;
+  const old = s.market.map((c) => c.id);
+  s = passAllUntil(s, (x) => x.round === 2);
+  assert.equal(s.market[0].id, last.id);
+  assert.equal(s.market.length, 4);
+  assert.ok(s.market.slice(1).every((c) => old.includes(c.id)));
+  assert.equal(s.deck.length, 1);
+  assert.deepEqual(s.scienceDiscard, []);
+  assert.ok(s.events.some((e) => e.type === 'SCIENCE_DECK_RESHUFFLED' && e.deckSize === 4));
+  // Nothing left but two market cards: they come straight back.
+  let t = createGame({ playerCount: 3 }, 'science-short');
+  t.deck = [];
+  t.market = t.market.slice(0, 2);
+  t = passAllUntil(t, (x) => x.round === 2);
+  assert.equal(t.market.length, 2);
+  // Experiments draw across a reshuffle too.
+  let u = createGame({ playerCount: 3 }, 'experiment-reshuffle');
+  u = passAllUntil(u, (x) => x.phase === 'night');
+  const pid = u.activePlayerId;
+  u.scienceDiscard = u.deck.slice(1, 3);
+  u.deck = u.deck.slice(0, 1);
+  const partIds = give(u, pid, ['ordinary_arm', 'ordinary_leg']);
+  u = ok(u, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'experiment', choices: { partIds } });
+  assert.equal(player(u, pid).science.length, 2);
+  assert.equal(u.deck.length, 1);
+  assert.deepEqual(u.scienceDiscard, []);
 });
 
 test('publishing: new science from research or experiments may be published, and then applies to every player', () => {

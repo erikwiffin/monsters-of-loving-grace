@@ -59,7 +59,7 @@ Apply configured `suspicion` (non-negative integer, default 1 for risky actions)
 
 **Sell.** Discard before collecting payment.
 
-**Experiment.** Discard first. The deck must contain science. Draw publicly, taking just one if only one remains (spec 023).
+**Experiment.** Discard first. The science deck or its discard pile must contain a card. Draw publicly, reshuffling the discard pile if the deck runs out, and taking just one if only one remains (spec 023).
 
 **Charity.** An action buys 1 to a configured maximum of units, default 1, each at the configured price and reduction; never more than the player can afford or than it takes to reach 0. With a maximum above 1, the player chooses `units` (spec 011).
 

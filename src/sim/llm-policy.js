@@ -55,7 +55,7 @@ export function summarizeView(view, recent = []) {
   const me = view.players.find((p) => p.id === view.viewerId);
   const lines = [];
   lines.push(`Round ${view.round}, ${view.phase}. You are ${me.id}; your secret objective is ${view.private.objective}.`);
-  lines.push(`Suspicion ${view.suspicion}/${view.suspicionMax}. Initiative: ${(view.initiative || []).join(', ')}. Science deck: ${view.deckCount} cards. Body-part deck: ${view.partsDeckCount} cards; discard pile: ${view.partsDiscard.length}.`);
+  lines.push(`Suspicion ${view.suspicion}/${view.suspicionMax}. Initiative: ${(view.initiative || []).join(', ')}. Science deck: ${view.deckCount} cards; science discard pile: ${view.scienceDiscard.length}. Body-part deck: ${view.partsDeckCount} cards; discard pile: ${view.partsDiscard.length}.`);
   lines.push(`Market: ${view.market.map((k) => `${k.id} ${cfg.science[k.type] ? cfg.science[k.type].name : k.type}`).join('; ') || 'empty'}.`);
   lines.push(`Published science (applies to every player): ${(view.published || []).map((k) => cfg.science[k.type].name).join(', ') || 'none'}.`);
   const player = (p, self) => {

@@ -35,7 +35,7 @@ Behaviour is specified in [`specs/`](specs/000-specs.md), a set of short specs t
 
 The in-game **Rules** button shows the same summary.
 
-- **Setup:** each player starts with 3 Francs, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (31 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
+- **Setup:** each player starts with 3 Francs, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (37 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
 - **Objectives:**
   - *Prometheus*: be the only player whose Creature becomes stable in a round; win at dawn.
   - *Visionary*: two or more Creatures become stable in the same round.
@@ -56,6 +56,7 @@ The in-game **Rules** button shows the same summary.
 
   Spec 022 has the details; every number is a configuration value meant for tuning (spec 016).
 - **Body parts:** one shuffled 60-card deck with a public discard pile that is reshuffled when the deck runs out. Each part may carry a fixed Vitality number and a Humanity die; the deck is biased towards negative values.
+- **Science market:** four cards a round. A card taken by research is not replaced; at dawn the rest are discarded and four new ones dealt. When the deck runs out, the discard pile is reshuffled into it.
 - **Science:** permanent, and personal unless published: after research or experiments, the player may publish any of the new cards, which then apply to every player (`publishScience`, spec 023). Vitality cards (fixed +), Humanity cards (+dice) and control cards (fixed + or +dice) come in several copies; other cards (Medical Expertise, Public Lectures, Parish Benefactor, Neural Conditioning) are singletons. Every card held applies, duplicates included.
 - **Resurrection:**
   - *Prepare* (Scientist, night): lay out a full set from your hand (two arms, two legs, a chest, a head) whose Vitality, with Vitality science, is at least 10. The parts are committed at once.

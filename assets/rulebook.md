@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: fbf4d1bd -->
+<!-- rules-fingerprint: b4769ce6 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -16,7 +16,7 @@ Along the way, you will face such challenges as suspicious villagers, unreliable
 The print view prints everything except the dice and Francs.
 
 - **Rulebook** (this document).
-- **Village board**: the suspicion track (0–10), spaces for the science deck, the four-card market and published science, and spaces for the body-part deck and its discard pile.
+- **Village board**: the suspicion track (0–10), spaces for the science deck, its discard pile, the four-card market and published science, and spaces for the body-part deck and its discard pile.
 - **Action board**: one page with the 6 day spaces and the 8 night spaces. Two night spaces carry a padlock: cut them off and set them aside (see *Setup*).
 - **6 player sheets**, one per colour, each with six body slots and a summary of the rules.
 - **7 objective cards**: 3 Prometheus, 1 Visionary, 1 Inquisitor, 2 Unleashers.
@@ -101,7 +101,7 @@ An action needs its full cost and every prerequisite. Francs never go below 0.
 | Space | Location | Effect |
 |---|---|---|
 | **Practice medicine** | Hospital | Gain 3 fr., plus 1 fr. if you hold Medical Expertise. |
-| **Conduct research** | University | Pay 2 fr. Take any science card from the market. Refill the market from the deck at once. You may publish the card. |
+| **Conduct research** | University | Pay 2 fr. Take any science card from the market; it is not replaced until dawn. Not possible while the market is empty. You may publish the card. |
 | **Buy specimens** | Anatomical supplier | Pay 2 fr. Draw 3 body parts and keep one. Discard the rest. |
 | **Donate to charity** | Town hall | Pay 3 fr. Suspicion −2, to a minimum of 0. Only allowed while suspicion is above 0. |
 | **Hire an Igor** | Tavern | Pay 4 fr. Take one of your reserve Igors; it can act this round. At most 3 Igors each. |
@@ -146,7 +146,11 @@ You can't publish a card later, and a published card is never taken back.
 
 ### The market
 
-The market holds 4 face-up cards. Refill it from the top of the deck as soon as a card is taken. There is no reshuffle. When the deck is empty, the market shrinks.
+Each round has its own market of 4 face-up cards. When a card is taken, **its slot stays empty** for the rest of the round. If all 4 are taken, nobody else can conduct research until the next round.
+
+At dawn, put any untaken cards face up on the **science discard pile** and deal 4 new cards from the top of the deck.
+
+Whenever you need to draw a science card, for the market or for experiments, and the deck is empty, shuffle the science discard pile to form a new deck. Cards that players hold or have published stay where they are.
 
 ## Resurrection
 
@@ -201,7 +205,8 @@ If a Creature became stable, the game ends. Otherwise:
 
 1. The player who rested becomes the first player. If nobody rested, the first player marker moves one seat clockwise.
 2. Every worker returns to its owner.
-3. Begin a new day.
+3. Discard the untaken market cards and deal 4 new science cards into the market.
+4. Begin a new day.
 
 ## End of the game
 

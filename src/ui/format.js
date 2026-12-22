@@ -90,8 +90,8 @@ export function describeEvent(e, ctx) {
     case 'SCIENCE_ACQUIRED': return `${n(e.playerId)} gains <b>${esc(scienceName(cfg, e.scienceType))}</b>.`;
     case 'SCIENCE_PUBLISHED': return `${n(e.playerId)} publishes <b>${e.cards.map((k) => esc(scienceName(cfg, k.type))).join(', ')}</b>: it now applies to every player.`;
     case 'SCIENCE_KEPT': return `${n(e.playerId)} keeps their new science to themselves.`;
-    case 'MARKET_REFILLED': return `New science in the market: ${esc(scienceName(cfg, e.scienceType))} (${e.deckRemaining} left in deck).`;
-    case 'MARKET_DECK_EMPTY': return 'The science deck is exhausted.';
+    case 'MARKET_RESET': return `New science market: ${e.cards.map((c) => esc(scienceName(cfg, c.type))).join(', ') || 'empty'} (${e.deckRemaining} left in deck).${e.discarded.length ? ` Discarded: ${e.discarded.map((c) => esc(scienceName(cfg, c.type))).join(', ')}.` : ''}`;
+    case 'SCIENCE_DECK_RESHUFFLED': return `The science discard pile is shuffled into a new deck (${e.deckSize} cards).`;
     case 'IGOR_HIRED': return `${n(e.playerId)} hires an Igor for ${fr(e.cost)}.`;
     case 'SUSPICION_CHANGED': return `Suspicion ${e.delta >= 0 ? 'rises' : 'falls'} ${e.delta >= 0 ? '+' : '−'}${Math.abs(e.delta)} → <b>${e.value}/${e.max}</b> (${REASONS[e.reason] || e.reason}${e.playerId ? `, ${n(e.playerId)}` : ''}).`;
     case 'RESURRECTIONS_ANNOUNCED': return e.playerIds.length ? `Attempting resurrection: ${e.playerIds.map(n).join(', ')}.` : null;

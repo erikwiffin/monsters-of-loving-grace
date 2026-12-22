@@ -42,9 +42,11 @@ The deck holds 37 cards. Effects are defined as data (spec 010), not scripts, an
 
 ## Market and deck
 
-Shuffle the science deck at setup and deal four face-up market cards. Research immediately refills an empty slot from the top while cards remain. The market then shrinks. There is no reshuffle or market cycling.
+Shuffle the science deck at setup and deal four face-up market cards. **Ruling:** a card taken by research is not replaced: its slot stays empty until dawn. At every dawn that doesn't end the game, discard the untaken market cards, then deal four new ones.
 
-Experiments draw from the top of the deck instead of the market, and the player keeps every card drawn (spec 022). The deck order is hidden; only its size is public.
+Whenever a card must be drawn, for the market or for experiments, and the deck is empty, shuffle the discard pile into a new deck and continue. If both run out, the market is short. Held and published cards never return to the deck.
+
+Experiments draw from the top of the deck instead of the market, and the player keeps every card drawn (spec 022). The deck order is hidden; its size and the discard pile are public.
 
 The research action may take any card in the market, and is unavailable only when the market is empty.
 

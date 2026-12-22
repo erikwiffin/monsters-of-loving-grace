@@ -119,6 +119,7 @@ test('all action spaces fit on one page; the village board has no round track or
   assert.match(board, /Body-part deck/);
   assert.match(board, /Discard pile/);
   assert.match(board, /Published science/);
+  assert.match(board, /Science discard/);
   const ids = componentIds(sections);
   assert.ok(!ids.includes('marker:round'));
   assert.ok(paginate(sections, all).flatMap((p) => p.blocks).every((b) => !b.items.some((h) => h.includes('pp-back'))), 'no card backs');

@@ -225,9 +225,11 @@ function playerPanel(view, p) {
 function marketPanel(view) {
   const cfg = view.config;
   const cards = view.market.map((c) => `<div class="rcard r-${c.type} k-${esc(cfg.science[c.type].kind)}"><b>${esc(cfg.science[c.type].name)}</b><span>${esc(cfg.science[c.type].text)}</span></div>`).join('');
-  const published = Object.entries((view.published || []).reduce((a, c) => ({ ...a, [c.type]: (a[c.type] || 0) + 1 }), {})).sort()
+  const chips = (list) => Object.entries((list || []).reduce((a, c) => ({ ...a, [c.type]: (a[c.type] || 0) + 1 }), {})).sort()
     .map(([t, n]) => `<span class="rchip k-${esc(cfg.science[t].kind)}" title="${esc(cfg.science[t].text)}">${esc(cfg.science[t].name)}${n > 1 ? ` ×${n}` : ''}</span>`).join('');
-  return `<section class="panel market"><h2>Science market <small>${view.deckCount} in deck</small></h2><div class="rcards">${cards || '<span class="muted">Market empty.</span>'}</div>
+  const published = chips(view.published);
+  return `<section class="panel market"><h2>Science market <small>${view.deckCount} in deck · new cards at dawn</small></h2><div class="rcards">${cards || '<span class="muted">Market empty until dawn.</span>'}</div>
+    <h3>Science discard <small>${view.scienceDiscard.length} discarded</small></h3><div class="row">${chips(view.scienceDiscard) || '<span class="muted">Discard pile empty.</span>'}</div>
     <h3>Published science <small>applies to every player</small></h3><div class="row">${published || '<span class="muted">Nothing published yet.</span>'}</div>
     <h3>Body parts <small>${view.partsDeckCount} in deck · ${view.partsDiscard.length} discarded</small></h3><div class="row">${view.partsDiscard.length ? partChips(cfg, view.partsDiscard) : '<span class="muted">Discard pile empty.</span>'}</div></section>`;
 }

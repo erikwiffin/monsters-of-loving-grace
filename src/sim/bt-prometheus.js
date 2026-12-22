@@ -171,7 +171,7 @@ function buyCmd(bb, kind) {
 const spareIds = (bb, n) => (bb.spares.length >= n ? bb.spares.slice(0, n).map((p) => p.id) : null);
 function experimentCmd(bb, kind) {
   const ex = bb.cfg.actions.experiment;
-  const ids = ex && bb.view.deckCount > 0 && spareIds(bb, ex.parts);
+  const ids = ex && bb.view.deckCount + bb.view.scienceDiscard.length > 0 && spareIds(bb, ex.parts);
   return ids ? bb.place('experiment', kind, { partIds: ids }) : null;
 }
 function sellCmd(bb, kind) {

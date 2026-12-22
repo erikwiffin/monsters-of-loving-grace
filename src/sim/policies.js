@@ -428,7 +428,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         const sl = cfg.actions.sell;
         if (sl && me.hand.length >= sl.parts) jobs.push(sl.gain * moneyValue - sl.parts * spare - riskCost(sl));
         const ex = cfg.actions.experiment;
-        if (ex && me.hand.length >= ex.parts && view.deckCount > 0) jobs.push(ex.cards * randomCardValue - ex.parts * spare - riskCost(ex));
+        if (ex && me.hand.length >= ex.parts && view.deckCount + view.scienceDiscard.length > 0) jobs.push(ex.cards * randomCardValue - ex.parts * spare - riskCost(ex));
         const tm = cfg.actions.transmute;
         if (tm) for (let i = 0; i < slots('transmute'); i++) jobs.push(bestTransmute() - riskCost(tm));
         if (myBestOdds && shouldAttempt(myBestOdds)) jobs.push(W.prepareValue);
@@ -458,7 +458,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
             return w - def.cost * moneyValue * W.spendFactor - sciTax;
           }
           case 'experiment': {
-            const n = Math.min(def.cards, view.deckCount);
+            const n = Math.min(def.cards, view.deckCount + view.scienceDiscard.length);
             return n * randomCardValue + feed(c.choices.partIds) - lossValue(c.choices.partIds) - susCost - sciTax;
           }
           case 'specimens': {

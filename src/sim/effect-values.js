@@ -188,12 +188,17 @@ export function scienceWorthExcept(cfg, type, objective, skipKinds) {
   return scienceWorth({ ...cfg, science: { [type]: { ...def, effects: def.effects.filter((e) => !skipKinds.includes(e.kind)) } } }, type, objective);
 }
 
-/** The science deck's remaining mix, by type, from the catalogue minus every card seen in play. */
+/**
+ * The science deck's remaining mix, by type, from the catalogue minus every
+ * card seen in play or discarded. With the deck empty, the next draw comes from
+ * the reshuffled discard pile, so its cards count.
+ */
 export function deckMix(view) {
   const cfg = view.config;
   const left = {};
   for (const [t, d] of Object.entries(cfg.science)) left[t] = d.copies;
   for (const c of view.market || []) left[c.type] = (left[c.type] || 0) - 1;
+  if (view.deckCount > 0) for (const c of view.scienceDiscard || []) left[c.type] = (left[c.type] || 0) - 1;
   for (const p of view.players) for (const c of p.science) left[c.type] = (left[c.type] || 0) - 1;
   for (const c of view.published || []) left[c.type] = (left[c.type] || 0) - 1;
   const total = Object.values(left).reduce((a, b) => a + Math.max(0, b), 0);

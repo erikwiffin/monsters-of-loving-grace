@@ -404,13 +404,33 @@ function takeMarketScience(s, p, cardId) {
   const idx = s.market.findIndex((c) => c.id === cardId);
   const [card] = s.market.splice(idx, 1);
   gainScience(s, p, [card], 'research');
-  if (s.deck.length > 0) {
-    const next = s.deck.shift();
-    s.market.push(next);
-    emit(s, 'MARKET_REFILLED', { cardId: next.id, scienceType: next.type, deckRemaining: s.deck.length });
-  } else {
-    emit(s, 'MARKET_DECK_EMPTY', { marketSize: s.market.length });
+}
+
+/** Science cards still available to draw: the deck plus the discard pile, which is reshuffled into it. */
+function scienceAvailable(s) {
+  return s.deck.length + s.scienceDiscard.length;
+}
+
+/** Draws up to n science cards, shuffling the discard pile into a new deck whenever a draw finds the deck empty. */
+function drawScience(s, n) {
+  const out = [];
+  while (out.length < n && scienceAvailable(s)) {
+    if (!s.deck.length) {
+      s.deck = shuffle(s.rng, s.scienceDiscard);
+      s.scienceDiscard = [];
+      emit(s, 'SCIENCE_DECK_RESHUFFLED', { deckSize: s.deck.length });
+    }
+    out.push(s.deck.shift());
   }
+  return out;
+}
+
+/** At dawn the untaken market cards are discarded and a new market is dealt (spec 023). */
+function resetMarket(s) {
+  const discarded = s.market;
+  s.scienceDiscard.push(...discarded);
+  s.market = drawScience(s, s.config.marketSize);
+  emit(s, 'MARKET_RESET', { discarded: clone(discarded), cards: clone(s.market), deckRemaining: s.deck.length });
 }
 
 /**
@@ -639,13 +659,13 @@ export const HANDLERS = {
     positive: ['parts', 'cards'],
     prereq(s, p, w, def) {
       if (p.hand.length < def.parts) return err('INSUFFICIENT_PARTS', `Requires ${def.parts} parts in hand.`);
-      return s.deck.length ? null : err('DECK_EMPTY', 'The science deck is empty.');
+      return scienceAvailable(s) ? null : err('DECK_EMPTY', 'The science deck and discard pile are empty.');
     },
     checkChoices: (s, p, w, def, c) => checkHandParts(p, c.partIds, def.parts, def.parts),
     constraints: (s, p, w, def) => ({ partIds: { type: 'subset', min: def.parts, max: def.parts, values: p.hand.map((x) => x.id) } }),
     apply(s, p, w, def, c) {
       discardParts(s, p, takeFromHand(p, c.partIds), 'experiment');
-      const cards = s.deck.splice(0, def.cards);
+      const cards = drawScience(s, def.cards);
       emit(s, 'SCIENCE_DRAWN', { playerId: p.id, cards: clone(cards), deckRemaining: s.deck.length });
       gainScience(s, p, cards, 'experiment');
       actionSuspicion(s, p, def, 'experiment');
@@ -815,6 +835,7 @@ export function createGame(config = {}, seed) {
     suspicionHistory: [],
     deck: [],
     market: [],
+    scienceDiscard: [],
     published: [],
     partsDeck: [],
     partsDiscard: [],
@@ -976,6 +997,7 @@ function dawn(s) {
   s.occupancy = { day: {}, night: {} };
   s.stableTransitions = [];
   s.resolution = null;
+  resetMarket(s);
   endPhase(s);
   // The player who rested goes first; otherwise the first player moves one seat to the left.
   if (s.restedBy) s.firstPlayerIndex = getPlayer(s, s.restedBy).seat;
@@ -1796,6 +1818,7 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     market: clone(s.market),
     published: clone(s.published),
     deckCount: s.deck.length,
+    scienceDiscard: clone(s.scienceDiscard),
     partsDeckCount: s.partsDeck.length,
     partsDiscard: clone(s.partsDiscard),
     occupancy: clone(s.occupancy),
