@@ -770,9 +770,9 @@ export function garrisoned(s, pid) {
   return garrisonSize(s, pid) > 0;
 }
 
-/** A player's Control rolls against a monster made by `creatorId`: one per garrisoned Igor, and at least one for their own with Neural Conditioning. */
+/** A player's Control rolls against a monster made by `creatorId`: one per garrisoned Igor, plus one for their own with Neural Conditioning. */
 export function subdueRolls(s, pid, creatorId) {
-  return Math.max(garrisonSize(s, pid), pid === creatorId && hasAbility(s, pid, 'subdueOwn') ? 1 : 0);
+  return garrisonSize(s, pid) + (pid === creatorId && hasAbility(s, pid, 'subdueOwn') ? 1 : 0);
 }
 
 /** Whether a player may try to subdue a monster made by `creatorId`. */

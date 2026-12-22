@@ -30,7 +30,7 @@ The deck contains four kinds of science.
 | medicine | Medical Expertise | Other | 1 | +1 fr. from Practice medicine, for any of the holder's workers |
 | lectures | Public Lectures | Other | 1 | When the holder conducts research, suspicion falls by 1, to a minimum of 0, after the card is taken |
 | benefactor | Parish Benefactor | Other | 1 | Each charity unit the holder buys removes 1 more suspicion |
-| neurology | Neural Conditioning | Other | 1 | The holder may try to subdue their *own* monster without a garrisoned Igor (spec 025) |
+| neurology | Neural Conditioning | Other | 1 | The holder gets one extra try to subdue their *own* monster, even without a garrisoned Igor (spec 025) |
 | retainers | Loyal Retainers | Other | 1 | The holder may employ one more Igor: four by default (spec 021) |
 | purloined | Purloined Letters | Other | 1 | Unlocks Steal letters for the holder (spec 022) |
 | spark | Second Spark | Other | 1 | When the holder's Humanity roll fails, they may reroll any of its dice once (spec 025) |
@@ -66,7 +66,7 @@ A player may hold any number of cards, including several copies of the same type
 - With two Moral Philosophy, the player adds two separate d6 to the Humanity roll.
 - With Restraining Apparatus and Mesmerism, each control roll is d20 + 3 + d6.
 - Holding one Moral Philosophy, with two more published, the player adds three d6 to the Humanity roll.
-- With Neural Conditioning published, every player may subdue their own monster without a garrison.
+- With Neural Conditioning published, every player gets one extra try at their own monster.
 - With Willing Subject published, every player may sacrifice an Igor.
 
 Cards of the Other kind are singletons, so no player holds two of them. Every card a player holds is public, kept face up beside their player sheet, and shown for every player. Published cards are public too, face up on the village board.

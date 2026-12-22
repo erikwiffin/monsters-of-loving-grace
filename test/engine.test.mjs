@@ -1304,11 +1304,14 @@ test('against a monster a player tries once per garrisoned Igor; letting it pass
   assert.equal(act(s, false).suspicion, 2, 'declining adds 2 once, not per Igor');
   // The first success ends the chain.
   assert.equal(act(start(-100), true).resurrections[0].subduedBy, 'p1');
-  // Neural Conditioning guarantees one try without a garrison, and adds none to a garrison.
+  // Neural Conditioning counts as an extra Igor against your own monster, with or without a garrison.
   const own = start(100, (st) => { st.occupancy.day.garrison = []; giveScience(st, 'p1', 'neurology'); });
   assert.equal(getPublicView(own).control.rollsLeft, 1);
   assert.equal(act(own, true).result.reason, 'unleashed');
-  assert.equal(getPublicView(start(100, (st) => giveScience(st, 'p1', 'neurology'))).control.rollsLeft, 2);
+  assert.equal(getPublicView(start(100, (st) => giveScience(st, 'p1', 'neurology'))).control.rollsLeft, 3);
+  const other = act(start(100, (st) => giveScience(st, 'p2', 'neurology')), false);
+  assert.equal(other.activePlayerId, 'p2');
+  assert.equal(getPublicView(other).control.rollsLeft, 1, 'nothing extra against someone else\'s monster');
   // Steady Nerve applies to each roll.
   let n = start(100, (st) => giveScience(st, 'p1', 'nerve'));
   for (let i = 0; i < 2; i++) n = ok(act(n, true), { type: 'REROLL_DICE', playerId: 'p1', dice: [0] });

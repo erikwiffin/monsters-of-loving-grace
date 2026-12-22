@@ -2,7 +2,7 @@
 // Everything here is copied into the game state's `config` at creation, so
 // experiments can override any value via createGame(configOverrides, seed).
 
-export const ENGINE_VERSION = '0.21.0';
+export const ENGINE_VERSION = '0.22.0';
 export const SCHEMA_VERSION = 15;
 
 export const SLOT_ORDER = ['arm1', 'arm2', 'leg1', 'leg2', 'chest', 'head'];
@@ -146,7 +146,7 @@ export const DEFAULT_CONFIG = {
   // Kinds: resurrection (Vitality fixed or Humanity die), control (a die or
   // fixed amount added to control rolls), medicineBonus, researchCalm
   // (suspicion lowered when the holder conducts research), charityBonus
-  // (extra reduction per charity unit), subdueOwn (subdue your own monster
+  // (extra reduction per charity unit), subdueOwn (one extra try at your own monster, even
   // without a garrison), specimensBonus (more parts drawn when buying
   // specimens), igorLimit (more Igors the holder may employ),
   // unlockAction (the holder may use an action space marked `unlock`),
@@ -164,7 +164,7 @@ export const DEFAULT_CONFIG = {
     medicine: { name: 'Medical Expertise', kind: 'other', copies: 1, text: '+1 fr. from Practice medicine.', effects: [{ kind: 'medicineBonus', amount: 1 }] },
     lectures: { name: 'Public Lectures', kind: 'other', copies: 1, text: 'When you conduct research, suspicion −1.', effects: [{ kind: 'researchCalm', amount: 1 }] },
     benefactor: { name: 'Parish Benefactor', kind: 'other', copies: 1, text: 'Your charity removes 1 more suspicion per unit.', effects: [{ kind: 'charityBonus', amount: 1 }] },
-    neurology: { name: 'Neural Conditioning', kind: 'other', copies: 1, text: 'You may subdue your own monster without a garrison.', effects: [{ kind: 'subdueOwn' }] },
+    neurology: { name: 'Neural Conditioning', kind: 'other', copies: 1, text: 'One extra try to subdue your own monster, even without a garrison.', effects: [{ kind: 'subdueOwn' }] },
     retainers: { name: 'Loyal Retainers', kind: 'other', copies: 1, text: 'You may employ 1 more Igor.', effects: [{ kind: 'igorLimit', amount: 1 }] },
     nerve: { name: 'Steady Nerve', kind: 'other', copies: 1, text: 'When your control roll fails, you may reroll any of its dice, once.', effects: [{ kind: 'rerollControl' }] },
     subject: { name: 'Willing Subject', kind: 'other', copies: 1, text: 'You may use Sacrifice an Igor: the Igor is destroyed and you draw 4 body parts.', effects: [{ kind: 'unlockAction', action: 'sacrifice' }] },

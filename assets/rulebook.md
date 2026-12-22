@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: d3c574cd -->
+<!-- rules-fingerprint: 4d8a4f6f -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -140,7 +140,7 @@ Every science effect is additive. For example, two Galvanic Mastery and a Compar
 
 Whenever you gain science by **conducting research** or **conducting experiments**, you may **publish** any of the cards you just gained: none, some or all. Decide at once, before the next player's turn. Place published cards face up on the *published science* space of the village board.
 
-A published card belongs to no one and **applies to every player**, you included, for the rest of the game, exactly as if each player held it. Published cards add to the cards you hold: holding one Moral Philosophy with two more published, you add three d6 to your Humanity roll. A published Neural Conditioning lets everyone subdue their own monster without an Igor in the garrison.
+A published card belongs to no one and **applies to every player**, you included, for the rest of the game, exactly as if each player held it. Published cards add to the cards you hold: holding one Moral Philosophy with two more published, you add three d6 to your Humanity roll. A published Neural Conditioning gives everyone one extra try at subduing their own monster, even without an Igor in the garrison.
 
 You can't publish a card later, and a published card is never taken back.
 
@@ -177,7 +177,7 @@ Either way, discard the six parts. Then:
 
 When a monster is created, a **control chain** begins with its creator and goes clockwise, giving each player one turn at it:
 
-- You may try **once per Igor you have on Garrison the watch** this round. If you created the monster and have Neural Conditioning, you may try once even with no Igor on watch. Anyone who can't try is skipped.
+- You may try **once per Igor you have on Garrison the watch** this round. If you created the monster and have Neural Conditioning, it counts as one more Igor: you get one extra try, even with no Igor on watch. Anyone who can't try is skipped.
 - On your turn, choose openly before each try:
   - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. With **Steady Nerve**, if your control roll fails you may roll any of its dice once more, keeping the rest; the new total stands. Then suspicion +1, and the chain ends. A failed roll adds no suspicion. If you have tries left, choose again; otherwise the chain moves on.
   - **Let it pass.** Give up any tries you have left, even after a miss. Suspicion +2, and the chain moves on.

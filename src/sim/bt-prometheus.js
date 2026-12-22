@@ -90,7 +90,7 @@ function buildBlackboard(view, legal, P) {
   bb.randomCardValue = deckMix(view).reduce((a, x) => a + x.weight * bb.scienceValue(x.type), 0);
 
   // Monsters: chance nobody subdues mine.
-  bb.pEscape = () => view.players.reduce((a, p) => a * (p.garrisoned || (p.id === me.id && p.subdueOwn) ? (1 - 0.8 * p.controlChance) ** Math.max(1, p.garrisonSize) : 1), 1);
+  bb.pEscape = () => view.players.reduce((a, p) => a * (1 - 0.8 * p.controlChance) ** (p.garrisonSize + (p.id === me.id && p.subdueOwn ? 1 : 0)), 1);
   bb.prepared = view.prepared || [];
   bb.iPrepared = bb.prepared.includes(me.id);
   bb.rivalsNear = rivals.filter((p) => (p.bestVitality ?? -Infinity) >= bb.T - P.garrisonGap).length;

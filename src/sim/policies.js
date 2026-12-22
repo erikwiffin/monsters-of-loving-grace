@@ -362,7 +362,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const canTry = (p) => (p.garrisoned || (p.id === me.id && p.subdueOwn)) && known[p.id] !== 'unleasher';
       const pUnleashed = () => {
         let escape = 1;
-        for (const p of view.players) if (canTry(p)) escape *= (1 - (p.id === me.id && wantsMonster ? 0 : 0.8) * p.controlChance) ** Math.max(1, p.garrisonSize); // one roll per Igor
+        for (const p of view.players) if (canTry(p)) escape *= (1 - (p.id === me.id && wantsMonster ? 0 : 0.8) * p.controlChance) ** (p.garrisonSize + (p.id === me.id && p.subdueOwn ? 1 : 0)); // one roll per Igor, plus Neural Conditioning
         return escape;
       };
       const preparedRivals = rivals.filter((p) => (view.prepared || []).includes(p.id));

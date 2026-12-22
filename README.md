@@ -61,7 +61,7 @@ The in-game **Rules** button shows the same summary.
 - **Resurrection:**
   - *Prepare* (Scientist, night): lay out a full set from your hand (two arms, two legs, a chest, a head) whose Vitality, with Vitality science, is at least 10. The parts are committed at once.
   - At resolution, roll d20 plus every Humanity die from the parts and science: 20+ is a stable Creature, anything less a monster. The parts are discarded either way.
-  - A monster's control chain runs from its creator clockwise. Each player may try once per Igor in the garrison, the creator included (Neural Conditioning guarantees one try at one's own monster). A try rolls d20 + control science and needs 14+: success destroys the monster and adds 1 suspicion; failure adds nothing, and the monster passes on when the player's tries are spent. A player who lets it pass with tries left adds 2 suspicion. If nobody subdues it, it is unleashed.
+  - A monster's control chain runs from its creator clockwise. Each player may try once per Igor in the garrison, the creator included (Neural Conditioning adds one try at one's own monster, garrison or not). A try rolls d20 + control science and needs 14+: success destroys the monster and adds 1 suspicion; failure adds nothing, and the monster passes on when the player's tries are spent. A player who lets it pass with tries left adds 2 suspicion. If nobody subdues it, it is unleashed.
 - **Suspicion** comes only from graves, sell and experiments (+1 each), subdued monsters (+1) and monsters let pass (+2 per decline). Charity (−2, plus 1 with Parish Benefactor) and research with Public Lectures (−1) lower it; transmutation leaves it alone.
 
 ### Designer rulings (clarifications to spec v0.3)

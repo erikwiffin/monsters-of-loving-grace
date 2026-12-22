@@ -208,7 +208,7 @@ function playerPanel(view, p) {
   const workers = p.workers.map((w) => `<span class="wchip ${w.kind} ${w.active ? '' : 'pending'} ${(view.phase === 'day' || view.phase === 'night') && !w.availableNow && w.active ? 'used' : ''}" title="${w.active ? '' : 'Available next round'}">${workerLabel(w)}</span>`).join('');
   const T = cfg.resurrection.thresholds.vitality;
   const best = p.bestVitality == null ? 'no full set' : `best body: Vitality ${p.bestVitality}/${T}${p.bestVitality >= T ? ' ✓' : ''}`;
-  const canSub = p.garrisoned ? `<b>garrisoned${p.garrisonSize > 1 ? ` ×${p.garrisonSize}` : ''}</b>` : p.subdueOwn ? 'own monster only' : 'not garrisoned';
+  const canSub = p.garrisoned ? `<b>garrisoned${p.garrisonSize > 1 ? ` ×${p.garrisonSize}` : ''}</b>${p.subdueOwn ? ' (+1 for own monster)' : ''}` : p.subdueOwn ? 'own monster only' : 'not garrisoned';
   const creatures = view.creatures.filter((c) => c.ownerId === p.id && c.status === 'stable').length;
   return `<section class="player seat-${p.seat} ${active ? 'active' : ''} ${p.passed && (view.phase === 'day' || view.phase === 'night') ? 'passed' : ''}">
     <header><span class="pname pc pc-${p.seat}">${esc(p.name)}</span>${aiKind(p.id) ? `<span class="badge ai" title="${esc(AI_KINDS[aiKind(p.id)])}">AI</span>` : ''}${first ? '<span class="badge" title="Has initiative this round">1st</span>' : ''}${p.passed && (view.phase === 'day' || view.phase === 'night') ? '<span class="badge muted">passed</span>' : ''}<span class="money" title="Francs">${fr(p.money)}</span></header>
