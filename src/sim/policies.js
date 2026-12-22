@@ -85,6 +85,12 @@ export const DEFAULT_WEIGHTS = {
   // The Unleasher filling a garrison slot so rivals can't: a best response
   // found its Igor worth more elsewhere (experiments/README.md).
   blockGarrison: -1,
+  // Each slot taken, by the Unleasher with a likely monster or the Inquisitor
+  // within sealReach of the mob, so that nobody can roll against the win.
+  sealWatch: 0,
+  sealReach: 2,
+  garrisonCrowd: 0, // how strongly rolls already on watch reduce what joining it is worth
+  garrisonExtra: 0, // a further Igor of mine on watch, as a share of the first's value
   blockCharity: 1.2, // the Inquisitor taking the last charity slot, per point of suspicion it keeps rivals from paying down
   prepareValue: 12,
   attemptMinStable: 0.2, // least stable chance for an attempt...
@@ -505,13 +511,19 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
             // A mob can arrive even when nobody has a viable body.
             const threatened = view.suspicionMax - view.suspicion <= Math.max(3, recentRise);
             const watch = threatened && !wantsSuspicion ? W.mobWatchValue * me.controlChance * breakthrough : 0;
-            // Further Igors add rolls (specs 020 and 025), but bots so rarely have two
-            // to spare by day that valuing them against monsters changed no results.
-            if (me.garrisoned) return watch || -0.2;
+            // Holding the slots when a finishing blow is near leaves rivals no rolls to stop it.
+            const finishing = (wantsMonster && plan && plan.ok && plan.pStable <= 0.5)
+              || (wantsSuspicion && view.suspicionMax - view.suspicion <= W.sealReach);
+            if (finishing && W.sealWatch) return Math.max(watch, W.sealWatch);
+            if (wantsMonster) return watch || (rivalsNearlyReady || iMayAttempt ? W.blockGarrison : -0.2);
             if (!rivalsNearlyReady && !iMayAttempt) return watch || -0.2;
-            if (wantsMonster) return watch || W.blockGarrison;
+            if (me.garrisoned && (wantsSuspicion || !W.garrisonExtra)) return watch || -0.2;
+            // A roll matters only if every other roll misses, so a staffed watch
+            // (or Neural Conditioning) makes joining it worth less.
+            const escape = pUnleashed();
+            if (me.garrisoned) return Math.max(watch, W.garrisonExtra * W.garrisonValue * escape);
             const gLeft = capOf('garrison') - ((view.occupancy.day || {}).garrison || []).length;
-            return Math.max(watch, W.garrisonValue + (gLeft <= 1 ? 1 : 0));
+            return Math.max(watch, W.garrisonValue * escape ** W.garrisonCrowd + (gLeft <= 1 ? 1 : 0));
           }
           case 'prepare': {
             if (visionaryWaiting) return -5;
