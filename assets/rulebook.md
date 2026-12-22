@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: 4b7b69a1 -->
+<!-- rules-fingerprint: d3c574cd -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -175,12 +175,12 @@ Either way, discard the six parts. Then:
 
 ## Control: subduing monsters
 
-When a monster is created, a **control chain** begins with its creator and goes clockwise, giving each player exactly one chance at it:
+When a monster is created, a **control chain** begins with its creator and goes clockwise, giving each player one turn at it:
 
-- Only players with an **Igor on Garrison the watch** this round may try, unless the player who created the monster holds the Neural Conditioning science card. Anyone else is skipped.
-- Every player who may try chooses, openly:
-  - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. With **Steady Nerve**, if your control roll fails you may roll any of its dice once more, keeping the rest; the new total stands. Then suspicion +1, and the chain ends. A failed roll adds nothing, and the chain moves on.
-  - **Let it pass.** Suspicion +2, and the chain moves on.
+- You may try **once per Igor you have on Garrison the watch** this round. If you created the monster and have Neural Conditioning, you may try once even with no Igor on watch. Anyone who can't try is skipped.
+- On your turn, choose openly before each try:
+  - **Try to subdue.** Make a control roll: **d20**, plus your control science (+3 for each Restraining Apparatus, +d6 for each Mesmerism). **14 or more** succeeds: the monster is destroyed and its parts stay discarded. With **Steady Nerve**, if your control roll fails you may roll any of its dice once more, keeping the rest; the new total stands. Then suspicion +1, and the chain ends. A failed roll adds no suspicion. If you have tries left, choose again; otherwise the chain moves on.
+  - **Let it pass.** Give up any tries you have left, even after a miss. Suspicion +2, and the chain moves on.
 
 You may try to subdue any number of monsters over a game. Body parts never affect control rolls. If available control attempts are exhausted without anyone subduing the monster, it is **unleashed** and the game ends at once.
 
@@ -190,7 +190,7 @@ Suspicion is one shared track from 0 to 10. It rises for:
 
 - robbing graves, selling parts or experimenting (+1 each);
 - subduing a monster (+1);
-- letting a monster pass when you could have tried (+2).
+- letting a monster pass while you still have a try left (+2).
 
 **At 10 suspicion, pause play.** If a monster is still loose, it is unleashed immediately. If you just subdued it, it is already gone and the watch can act.
 

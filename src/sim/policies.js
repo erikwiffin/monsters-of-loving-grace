@@ -362,7 +362,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const canTry = (p) => (p.garrisoned || (p.id === me.id && p.subdueOwn)) && known[p.id] !== 'unleasher';
       const pUnleashed = () => {
         let escape = 1;
-        for (const p of view.players) if (canTry(p)) escape *= 1 - (p.id === me.id && wantsMonster ? 0 : 0.8) * p.controlChance;
+        for (const p of view.players) if (canTry(p)) escape *= (1 - (p.id === me.id && wantsMonster ? 0 : 0.8) * p.controlChance) ** Math.max(1, p.garrisonSize); // one roll per Igor
         return escape;
       };
       const preparedRivals = rivals.filter((p) => (view.prepared || []).includes(p.id));
@@ -505,7 +505,8 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
             // A mob can arrive even when nobody has a viable body.
             const threatened = view.suspicionMax - view.suspicion <= Math.max(3, recentRise);
             const watch = threatened && !wantsSuspicion ? W.mobWatchValue * me.controlChance * breakthrough : 0;
-            // Further Igors add mob rolls, but no more tries at a monster.
+            // Further Igors add rolls (specs 020 and 025), but bots so rarely have two
+            // to spare by day that valuing them against monsters changed no results.
             if (me.garrisoned) return watch || -0.2;
             if (!rivalsNearlyReady && !iMayAttempt) return watch || -0.2;
             if (wantsMonster) return watch || W.blockGarrison;

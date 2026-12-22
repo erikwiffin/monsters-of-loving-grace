@@ -445,11 +445,13 @@ function subdueFlow() {
   const own = k.creatorId === me.id;
   const later = k.upcoming;
   const inc = view.config.control.declineSuspicion;
+  const rolls = k.rollsLeft;
+  const next = later.length ? `the monster passes to ${later.map((pid) => esc(c.name(pid))).join(', then ')}` : '<b>nobody else can stop it: it will be unleashed</b>';
   return modal('⚡ A monster is loose',
     `<p>${own ? 'Your' : `<span class="pc pc-${c.seat(k.creatorId)}">${esc(c.name(k.creatorId))}</span>'s`} Creature lives, but its Humanity failed.</p>
-    <p><span class="pc pc-${me.seat}">${esc(me.name)}</span>, trying rolls d20 + your control science: you need ${view.config.control.threshold}+, a <b>${pct(me.controlChance)}</b> chance. Success destroys the monster and adds ${view.config.control.subdueSuspicion} suspicion. Failure adds nothing and passes the monster on.</p>
-    <p class="small muted">If you don't, suspicion rises by ${inc} (now ${view.suspicion}/${view.suspicionMax}) and ${later.length ? `the monster passes to ${later.map((pid) => esc(c.name(pid))).join(', then ')}` : '<b>nobody else can stop it: it will be unleashed</b>'}. If the mob forms, it cannot stop the monster either.</p>`,
-    `<button class="big" data-act="subdue" data-v="1">Try to subdue (${pct(me.controlChance)})</button><button class="big ghost danger-outline" data-act="subdue" data-v="0">Let it pass</button>`);
+    <p><span class="pc pc-${me.seat}">${esc(me.name)}</span>, you have <b>${rolls} Control roll${rolls === 1 ? '' : 's'}</b> left. Each rolls d20 + your control science: you need ${view.config.control.threshold}+, a <b>${pct(me.controlChance)}</b> chance. Success destroys the monster and adds ${view.config.control.subdueSuspicion} suspicion. Failure adds no suspicion${rolls > 1 ? ', and you may roll again' : `, and ${next}`}.</p>
+    <p class="small muted">If you let it pass${rolls > 1 ? ', giving up your remaining rolls' : ''}, suspicion rises by ${inc} (now ${view.suspicion}/${view.suspicionMax}) and ${next}. If the mob forms, it cannot stop the monster either.</p>`,
+    `<button class="big" data-act="subdue" data-v="1">Try to subdue (${pct(me.controlChance)} per roll)</button><button class="big ghost danger-outline" data-act="subdue" data-v="0">Let it pass</button>`);
 }
 
 function reportOverlay(rep) {

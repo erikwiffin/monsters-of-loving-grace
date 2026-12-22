@@ -760,7 +760,7 @@ export const HANDLERS = {
   },
 };
 
-/** How many Igors a player has in the garrison this round: their Control rolls against a mob. */
+/** How many Igors a player has in the garrison this round: their Control rolls against a mob or a monster. */
 export function garrisonSize(s, pid) {
   return (s.occupancy.day.garrison || []).filter((wid) => s.workers[wid] && s.workers[wid].ownerId === pid).length;
 }
@@ -770,9 +770,14 @@ export function garrisoned(s, pid) {
   return garrisonSize(s, pid) > 0;
 }
 
-/** Whether a player may try to subdue a monster made by `creatorId`: a garrison, or Neural Conditioning for their own. */
+/** A player's Control rolls against a monster made by `creatorId`: one per garrisoned Igor, and at least one for their own with Neural Conditioning. */
+export function subdueRolls(s, pid, creatorId) {
+  return Math.max(garrisonSize(s, pid), pid === creatorId && hasAbility(s, pid, 'subdueOwn') ? 1 : 0);
+}
+
+/** Whether a player may try to subdue a monster made by `creatorId`. */
 export function canSubdue(s, pid, creatorId) {
-  return garrisoned(s, pid) || (pid === creatorId && hasAbility(s, pid, 'subdueOwn'));
+  return subdueRolls(s, pid, creatorId) > 0;
 }
 
 /** Prerequisite check for placing a worker on an action, ignoring choices. */
@@ -1170,7 +1175,7 @@ function finishResurrection(s, pid, vitality, dice, consumed) {
   record.controlDecisions = [];
   const n = s.players.length;
   const chain = Array.from({ length: n }, (_, i) => s.players[(p.seat + i) % n].id);
-  s.control = { creatorId: pid, creatureId: cid, chain, position: 0, record };
+  s.control = { creatorId: pid, creatureId: cid, chain, position: 0, rollsUsed: 0, record };
   emit(s, 'MONSTER_CREATED', { playerId: pid, creatureId: cid, chain: [...chain] });
 }
 
@@ -1258,8 +1263,14 @@ function finishControl(s, pid, acc) {
   emit(s, 'CONTROL_ROLLED', { playerId: pid, creatureId: k.creatureId, dice: clone(acc.dice), fixed: clone(acc.fixed), threshold, score, success });
   k.record.controlDecisions.push({ playerId: pid, subdue: true, score, threshold, success });
   if (success) { subdue(s, pid); return; }
-  // A failed attempt adds no suspicion; the monster passes on.
+  // A failed attempt adds no suspicion. The monster passes on once the player's rolls are spent.
+  k.rollsUsed += 1;
+  if (k.rollsUsed >= subdueRolls(s, pid, k.creatorId)) passMonster(k);
+}
+
+function passMonster(k) {
   k.position += 1;
+  k.rollsUsed = 0;
 }
 
 function subdue(s, pid) {
@@ -1281,7 +1292,7 @@ function subdue(s, pid) {
 function declineSubdue(s, pid) {
   const k = s.control;
   k.record.controlDecisions.push({ playerId: pid, subdue: false });
-  k.position += 1;
+  passMonster(k); // with any rolls left unused
   emit(s, 'SUBDUE_DECLINED', { playerId: pid, creatureId: k.creatureId });
   // The mob cannot stop a monster: if it forms now, the monster is unleashed.
   changeSuspicion(s, s.config.control.declineSuspicion, 'monster_not_subdued', pid, mobCannotStopMonster);
@@ -1846,6 +1857,7 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     control: s.control ? {
       creatorId: s.control.creatorId, creatureId: s.control.creatureId, chain: [...s.control.chain], position: s.control.position,
       deciderId: s.control.chain[s.control.position] || null, decisions: clone(s.control.record.controlDecisions),
+      rollsLeft: s.control.position < s.control.chain.length ? subdueRolls(s, s.control.chain[s.control.position], s.control.creatorId) - s.control.rollsUsed : 0,
       // Players after the current decider who could still subdue this monster.
       upcoming: s.control.chain.slice(s.control.position + 1).filter((pid) => canSubdue(s, pid, s.control.creatorId)),
     } : null,

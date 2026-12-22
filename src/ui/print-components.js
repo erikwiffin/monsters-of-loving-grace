@@ -190,7 +190,7 @@ function playerSheet(cfg, seat) {
         <h4>Resurrection</h4>
         <p>Roll d${r.baseDie} plus every Humanity die from the six parts and your science. <b>${r.thresholds.humanity}+</b>: a stable Creature. Otherwise: a monster. Discard the six parts either way.</p>
         <h4>Control chain</h4>
-        <p>From the monster's creator, clockwise. Only players with an Igor in the garrison may try. Try: d${c.baseDie} + control science, ${c.threshold}+ destroys it (suspicion +${c.subdueSuspicion}); a miss passes it on. Decline: suspicion +${c.declineSuspicion}. Nobody subdues it: unleashed.</p>
+        <p>From the monster's creator, clockwise. Each player may try once per garrisoned Igor. Try: d${c.baseDie} + control science, ${c.threshold}+ destroys it (suspicion +${c.subdueSuspicion}); a miss adds nothing. Let it pass with tries left: suspicion +${c.declineSuspicion}. Nobody subdues it: unleashed.</p>
         <h4>Mob at ${cfg.suspicionMax}</h4>
         <p>Uncontrolled monster? Unleashed. Otherwise, clockwise from whoever raised suspicion, each player may roll Control once per garrisoned Igor. First success resets suspicion to ${cfg.mobReset}. Resume play. No success? The mob arrests everyone.</p>
       </div>

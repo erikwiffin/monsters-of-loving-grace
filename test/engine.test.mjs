@@ -1277,3 +1277,40 @@ test('against a mob a player rolls once per garrisoned Igor before the next play
   assert.equal(won.mob, null);
   assert.equal(won.suspicion, 5, 'the first success disperses the mob');
 });
+
+test('against a monster a player tries once per garrisoned Igor; letting it pass with tries left adds 2 once', () => {
+  const start = (threshold, setup = () => {}) => resurrectionGame({ ...MONSTERS, startingIgors: 2, control: { threshold } }, (st) => {
+    st.occupancy.day.garrison = ['igor-p1-1', 'igor-p2-1', 'igor-p1-2'];
+    giveBody(st, 'p1');
+    setup(st);
+  });
+  const act = (s, subdue) => ok(s, { type: 'SUBDUE_MONSTER', playerId: s.activePlayerId, subdue });
+  const s = start(100);
+  assert.equal(s.activePlayerId, 'p1');
+  assert.equal(getPublicView(s).control.rollsLeft, 2);
+  let t = act(s, true);
+  assert.equal(t.activePlayerId, 'p1', 'a miss leaves the second Igor');
+  assert.equal(getPublicView(t).control.rollsLeft, 1);
+  const stopped = act(t, false);
+  assert.equal(stopped.suspicion, 2, 'giving up after a miss still adds 2');
+  assert.equal(stopped.activePlayerId, 'p2');
+  assert.equal(getPublicView(stopped).control.rollsLeft, 1);
+  t = act(t, true);
+  assert.equal(t.suspicion, 0, 'misses add nothing');
+  assert.equal(t.activePlayerId, 'p2');
+  t = act(t, true);
+  assert.equal(t.result.reason, 'unleashed');
+  assert.equal(t.events.filter((e) => e.type === 'CONTROL_ROLLED').length, 3);
+  assert.equal(act(s, false).suspicion, 2, 'declining adds 2 once, not per Igor');
+  // The first success ends the chain.
+  assert.equal(act(start(-100), true).resurrections[0].subduedBy, 'p1');
+  // Neural Conditioning guarantees one try without a garrison, and adds none to a garrison.
+  const own = start(100, (st) => { st.occupancy.day.garrison = []; giveScience(st, 'p1', 'neurology'); });
+  assert.equal(getPublicView(own).control.rollsLeft, 1);
+  assert.equal(act(own, true).result.reason, 'unleashed');
+  assert.equal(getPublicView(start(100, (st) => giveScience(st, 'p1', 'neurology'))).control.rollsLeft, 2);
+  // Steady Nerve applies to each roll.
+  let n = start(100, (st) => giveScience(st, 'p1', 'nerve'));
+  for (let i = 0; i < 2; i++) n = ok(act(n, true), { type: 'REROLL_DICE', playerId: 'p1', dice: [0] });
+  assert.equal(n.activePlayerId, 'p2');
+});
