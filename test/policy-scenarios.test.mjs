@@ -234,3 +234,23 @@ test('a wealthy Inquisitor still sells for an immediate undefended win', () => {
   assert.equal(decision.actionId, 'sell');
   assert.equal(dispatch(s, decision).state.result.reason, 'mob');
 });
+
+test('an Unleasher with a likely monster fills the watch so nobody else can', () => {
+  const { s, pid } = scenario({ objective: 'unleasher', config: { startingIgors: 3 }, hand: POOR_HAND });
+  const { cmds } = playPhase(s, pid, 'heuristic');
+  assert.ok(placed(cmds, 'garrison').length >= 2);
+});
+
+test('an Inquisitor takes watch slots only when the mob is near', () => {
+  const near = scenario({ objective: 'inquisitor', config: { startingIgors: 3 }, suspicion: 7 });
+  assert.ok(placed(playPhase(near.s, near.pid, 'heuristic').cmds, 'garrison').length >= 1);
+  const far = scenario({ objective: 'inquisitor', config: { startingIgors: 3 }, suspicion: 0 });
+  assert.equal(placed(playPhase(far.s, far.pid, 'heuristic').cmds, 'garrison').length, 0);
+});
+
+test('every role hires early when it can afford an Igor', () => {
+  for (const objective of ['prometheus', 'visionary', 'inquisitor', 'unleasher']) {
+    const { s, pid } = scenario({ objective, money: 12 });
+    assert.ok(placed(playPhase(s, pid, 'heuristic').cmds, 'hire').length >= 1, objective);
+  }
+});

@@ -404,13 +404,33 @@ function takeMarketScience(s, p, cardId) {
   const idx = s.market.findIndex((c) => c.id === cardId);
   const [card] = s.market.splice(idx, 1);
   gainScience(s, p, [card], 'research');
-  if (s.deck.length > 0) {
-    const next = s.deck.shift();
-    s.market.push(next);
-    emit(s, 'MARKET_REFILLED', { cardId: next.id, scienceType: next.type, deckRemaining: s.deck.length });
-  } else {
-    emit(s, 'MARKET_DECK_EMPTY', { marketSize: s.market.length });
+}
+
+/** Science cards still available to draw: the deck plus the discard pile, which is reshuffled into it. */
+function scienceAvailable(s) {
+  return s.deck.length + s.scienceDiscard.length;
+}
+
+/** Draws up to n science cards, shuffling the discard pile into a new deck whenever a draw finds the deck empty. */
+function drawScience(s, n) {
+  const out = [];
+  while (out.length < n && scienceAvailable(s)) {
+    if (!s.deck.length) {
+      s.deck = shuffle(s.rng, s.scienceDiscard);
+      s.scienceDiscard = [];
+      emit(s, 'SCIENCE_DECK_RESHUFFLED', { deckSize: s.deck.length });
+    }
+    out.push(s.deck.shift());
   }
+  return out;
+}
+
+/** At dawn the untaken market cards are discarded and a new market is dealt (spec 023). */
+function resetMarket(s) {
+  const discarded = s.market;
+  s.scienceDiscard.push(...discarded);
+  s.market = drawScience(s, s.config.marketSize);
+  emit(s, 'MARKET_RESET', { discarded: clone(discarded), cards: clone(s.market), deckRemaining: s.deck.length });
 }
 
 /**
@@ -639,13 +659,13 @@ export const HANDLERS = {
     positive: ['parts', 'cards'],
     prereq(s, p, w, def) {
       if (p.hand.length < def.parts) return err('INSUFFICIENT_PARTS', `Requires ${def.parts} parts in hand.`);
-      return s.deck.length ? null : err('DECK_EMPTY', 'The science deck is empty.');
+      return scienceAvailable(s) ? null : err('DECK_EMPTY', 'The science deck and discard pile are empty.');
     },
     checkChoices: (s, p, w, def, c) => checkHandParts(p, c.partIds, def.parts, def.parts),
     constraints: (s, p, w, def) => ({ partIds: { type: 'subset', min: def.parts, max: def.parts, values: p.hand.map((x) => x.id) } }),
     apply(s, p, w, def, c) {
       discardParts(s, p, takeFromHand(p, c.partIds), 'experiment');
-      const cards = s.deck.splice(0, def.cards);
+      const cards = drawScience(s, def.cards);
       emit(s, 'SCIENCE_DRAWN', { playerId: p.id, cards: clone(cards), deckRemaining: s.deck.length });
       gainScience(s, p, cards, 'experiment');
       actionSuspicion(s, p, def, 'experiment');
@@ -740,14 +760,24 @@ export const HANDLERS = {
   },
 };
 
-/** Whether a player has an Igor in the garrison this round. */
-export function garrisoned(s, pid) {
-  return (s.occupancy.day.garrison || []).some((wid) => s.workers[wid] && s.workers[wid].ownerId === pid);
+/** How many Igors a player has in the garrison this round: their Control rolls against a mob or a monster. */
+export function garrisonSize(s, pid) {
+  return (s.occupancy.day.garrison || []).filter((wid) => s.workers[wid] && s.workers[wid].ownerId === pid).length;
 }
 
-/** Whether a player may try to subdue a monster made by `creatorId`: a garrison, or Neural Conditioning for their own. */
+/** Whether a player has an Igor in the garrison this round. */
+export function garrisoned(s, pid) {
+  return garrisonSize(s, pid) > 0;
+}
+
+/** A player's Control rolls against a monster made by `creatorId`: one per garrisoned Igor, plus one for their own with Neural Conditioning. */
+export function subdueRolls(s, pid, creatorId) {
+  return garrisonSize(s, pid) + (pid === creatorId && hasAbility(s, pid, 'subdueOwn') ? 1 : 0);
+}
+
+/** Whether a player may try to subdue a monster made by `creatorId`. */
 export function canSubdue(s, pid, creatorId) {
-  return garrisoned(s, pid) || (pid === creatorId && hasAbility(s, pid, 'subdueOwn'));
+  return subdueRolls(s, pid, creatorId) > 0;
 }
 
 /** Prerequisite check for placing a worker on an action, ignoring choices. */
@@ -815,6 +845,7 @@ export function createGame(config = {}, seed) {
     suspicionHistory: [],
     deck: [],
     market: [],
+    scienceDiscard: [],
     published: [],
     partsDeck: [],
     partsDiscard: [],
@@ -976,6 +1007,7 @@ function dawn(s) {
   s.occupancy = { day: {}, night: {} };
   s.stableTransitions = [];
   s.resolution = null;
+  resetMarket(s);
   endPhase(s);
   // The player who rested goes first; otherwise the first player moves one seat to the left.
   if (s.restedBy) s.firstPlayerIndex = getPlayer(s, s.restedBy).seat;
@@ -1143,7 +1175,7 @@ function finishResurrection(s, pid, vitality, dice, consumed) {
   record.controlDecisions = [];
   const n = s.players.length;
   const chain = Array.from({ length: n }, (_, i) => s.players[(p.seat + i) % n].id);
-  s.control = { creatorId: pid, creatureId: cid, chain, position: 0, record };
+  s.control = { creatorId: pid, creatureId: cid, chain, position: 0, rollsUsed: 0, record };
   emit(s, 'MONSTER_CREATED', { playerId: pid, creatureId: cid, chain: [...chain] });
 }
 
@@ -1231,8 +1263,14 @@ function finishControl(s, pid, acc) {
   emit(s, 'CONTROL_ROLLED', { playerId: pid, creatureId: k.creatureId, dice: clone(acc.dice), fixed: clone(acc.fixed), threshold, score, success });
   k.record.controlDecisions.push({ playerId: pid, subdue: true, score, threshold, success });
   if (success) { subdue(s, pid); return; }
-  // A failed attempt adds no suspicion; the monster passes on.
+  // A failed attempt adds no suspicion. The monster passes on once the player's rolls are spent.
+  k.rollsUsed += 1;
+  if (k.rollsUsed >= subdueRolls(s, pid, k.creatorId)) passMonster(k);
+}
+
+function passMonster(k) {
   k.position += 1;
+  k.rollsUsed = 0;
 }
 
 function subdue(s, pid) {
@@ -1254,7 +1292,7 @@ function subdue(s, pid) {
 function declineSubdue(s, pid) {
   const k = s.control;
   k.record.controlDecisions.push({ playerId: pid, subdue: false });
-  k.position += 1;
+  passMonster(k); // with any rolls left unused
   emit(s, 'SUBDUE_DECLINED', { playerId: pid, creatureId: k.creatureId });
   // The mob cannot stop a monster: if it forms now, the monster is unleashed.
   changeSuspicion(s, s.config.control.declineSuspicion, 'monster_not_subdued', pid, mobCannotStopMonster);
@@ -1371,17 +1409,20 @@ function rerollChance(effects, threshold) {
 // Game end
 // ---------------------------------------------------------------------------
 
+/** Starts a mob challenge. `s.mob` lists the rolls still available, in order: a player appears once per garrisoned Igor. */
 function challengeMob(s, pid) {
   const seat = getPlayer(s, pid).seat;
   const eligible = [...s.players.slice(seat), ...s.players.slice(0, seat)]
-    .map((p) => p.id).filter((id) => garrisoned(s, id));
+    .flatMap((p) => Array(garrisonSize(s, p.id)).fill(p.id));
   if (!eligible.length) return formMob(s);
   s.mob = eligible;
-  emit(s, 'MOB_THREATENED', { playerId: pid, defenders: [...eligible] });
+  emit(s, 'MOB_THREATENED', { playerId: pid, defenders: [...new Set(eligible)] });
 }
 
-function passMob(s) {
-  s.mob.shift();
+/** Moves on after a miss (one roll spent) or, if the player stands aside, past all their remaining rolls. */
+function passMob(s, standAside = false) {
+  const pid = s.mob.shift();
+  if (standAside) s.mob = s.mob.filter((id) => id !== pid);
   if (!s.mob.length) {
     s.mob = null;
     s.pendingPublish = null;
@@ -1531,7 +1572,7 @@ function applyCommand(s, cmd) {
     if (cmd.attempt) attemptControl(s, p.id);
     else {
       emit(s, 'MOB_DECLINED', { playerId: p.id });
-      passMob(s);
+      passMob(s, true);
     }
   } else if (cmd.type === 'SUBDUE_MONSTER') {
     if (cmd.subdue) attemptControl(s, p.id);
@@ -1774,6 +1815,7 @@ function publicPlayer(s, p) {
     bestVitality: bestVitality(s, p.id),
     controlChance: estimateControl(s, p.id),
     garrisoned: garrisoned(s, p.id),
+    garrisonSize: garrisonSize(s, p.id),
     subdueOwn: hasAbility(s, p.id, 'subdueOwn'),
     resurrectionOdds: estimateResurrection(s, p.id),
     workers: playerWorkers(s, p.id).map((w) => ({ ...clone(w), availableNow: (s.phase === 'day' || s.phase === 'night') ? workerAvailable(s, w) : false })),
@@ -1796,6 +1838,7 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     market: clone(s.market),
     published: clone(s.published),
     deckCount: s.deck.length,
+    scienceDiscard: clone(s.scienceDiscard),
     partsDeckCount: s.partsDeck.length,
     partsDiscard: clone(s.partsDiscard),
     occupancy: clone(s.occupancy),
@@ -1814,6 +1857,7 @@ export function getPublicView(s, { includeEvents = true } = {}) {
     control: s.control ? {
       creatorId: s.control.creatorId, creatureId: s.control.creatureId, chain: [...s.control.chain], position: s.control.position,
       deciderId: s.control.chain[s.control.position] || null, decisions: clone(s.control.record.controlDecisions),
+      rollsLeft: s.control.position < s.control.chain.length ? subdueRolls(s, s.control.chain[s.control.position], s.control.creatorId) - s.control.rollsUsed : 0,
       // Players after the current decider who could still subdue this monster.
       upcoming: s.control.chain.slice(s.control.position + 1).filter((pid) => canSubdue(s, pid, s.control.creatorId)),
     } : null,

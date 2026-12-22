@@ -54,13 +54,13 @@ Only these things raise suspicion:
 
 - robbing graves, selling parts or conducting experiments, which each add exactly 1 (spec 022);
 - subduing a monster (+1 per subdue);
-- declining to subdue a monster when able to (+2 per player who declines).
+- declining to subdue a monster with a try left (+2 per player who declines).
 
 Dispersing a mob lowers suspicion, as do donating to charity and conducting research with Public Lectures (specs 022 and 023). **Ruling:** there is no free night action that lowers suspicion; transmutation and the spaces science unlocks leave it unchanged.
 
 **Ruling:** a stable Creature adds no suspicion. A subdue destroys the monster before its +1 is added, so the watch may disperse the resulting mob (spec 025).
 
-At the threshold, unless a monster is loose, pause play before any pending publication. Starting with whoever raised suspicion and proceeding clockwise, each player with at least one garrisoned Igor may make one public Control roll (including science and Steady Nerve, spec 025). Passing or missing adds nothing. On the first success, set suspicion to 5 and resume play. The watch remains available for later threats. If no one succeeds, including when the watch is empty, the scientists are arrested immediately. The configured reset (`mobReset`) must be an integer from 0 to one below `suspicionMax`.
+At the threshold, unless a monster is loose, pause play before any pending publication. Starting with whoever raised suspicion and proceeding clockwise, each player may make one public Control roll per garrisoned Igor (including science and Steady Nerve, spec 025), one at a time, before the next player. After a miss the player may use their next roll; standing aside gives up all their remaining rolls. Neither adds suspicion. On the first success, set suspicion to 5 and resume play. The watch remains available for later threats. If no one succeeds, including when the watch is empty, the scientists are arrested immediately. The configured reset (`mobReset`) must be an integer from 0 to one below `suspicionMax`.
 
 Specs 022 and 025 give the details. Suspicion never rises automatically, at dawn or over time, and dawn does not change it.
 

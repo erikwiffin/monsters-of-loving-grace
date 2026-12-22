@@ -90,7 +90,7 @@ function buildBlackboard(view, legal, P) {
   bb.randomCardValue = deckMix(view).reduce((a, x) => a + x.weight * bb.scienceValue(x.type), 0);
 
   // Monsters: chance nobody subdues mine.
-  bb.pEscape = () => view.players.reduce((a, p) => a * (p.garrisoned || (p.id === me.id && p.subdueOwn) ? 1 - 0.8 * p.controlChance : 1), 1);
+  bb.pEscape = () => view.players.reduce((a, p) => a * (1 - 0.8 * p.controlChance) ** (p.garrisonSize + (p.id === me.id && p.subdueOwn ? 1 : 0)), 1);
   bb.prepared = view.prepared || [];
   bb.iPrepared = bb.prepared.includes(me.id);
   bb.rivalsNear = rivals.filter((p) => (p.bestVitality ?? -Infinity) >= bb.T - P.garrisonGap).length;
@@ -171,7 +171,7 @@ function buyCmd(bb, kind) {
 const spareIds = (bb, n) => (bb.spares.length >= n ? bb.spares.slice(0, n).map((p) => p.id) : null);
 function experimentCmd(bb, kind) {
   const ex = bb.cfg.actions.experiment;
-  const ids = ex && bb.view.deckCount > 0 && spareIds(bb, ex.parts);
+  const ids = ex && bb.view.deckCount + bb.view.scienceDiscard.length > 0 && spareIds(bb, ex.parts);
   return ids ? bb.place('experiment', kind, { partIds: ids }) : null;
 }
 function sellCmd(bb, kind) {

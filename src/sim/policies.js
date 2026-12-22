@@ -70,7 +70,9 @@ export const DEFAULT_WEIGHTS = {
   vitalityScience: 1, // multiplies what Vitality cards are worth
   humanityScience: 1, // multiplies what Humanity cards are worth
   denyScale: 0, // what keeping a market card from rivals is worth, per unit of its harm
-  hireValue: 0.35, // a new Igor, per round of medicine it can work
+  // A new Igor, per round of medicine it can work. High, as each Igor is also
+  // a roll on watch: early hiring gained for every role that builds a body.
+  hireValue: 1.5,
   expectedRounds: EXPECTED_ROUNDS,
   igorReserve: 0.8, // share of tonight's job a day Igor gives up
   // Without vespers, charity is the only real relief, so the table pays
@@ -85,6 +87,10 @@ export const DEFAULT_WEIGHTS = {
   // The Unleasher filling a garrison slot so rivals can't: a best response
   // found its Igor worth more elsewhere (experiments/README.md).
   blockGarrison: -1,
+  // Each slot taken, by the Unleasher with a likely monster or the Inquisitor
+  // within sealReach of the mob, so that nobody can roll against the win.
+  sealWatch: 0,
+  sealReach: 2,
   blockCharity: 1.2, // the Inquisitor taking the last charity slot, per point of suspicion it keeps rivals from paying down
   prepareValue: 12,
   attemptMinStable: 0.2, // least stable chance for an attempt...
@@ -126,9 +132,15 @@ export const OBJECTIVE_WEIGHTS = {
   // (control threshold 14, vespers capped). After transmutation replaced
   // vespers, the Unleasher gained most by leaving charity to the others: it
   // waits for the mob's last steps and pays down only what it must.
-  prometheus: { ...BUILDER_WEIGHTS, dangerScale: 0.5 },
-  visionary: { ...BUILDER_WEIGHTS },
-  unleasher: { dangerScale: 0.5, dangerMargin: 0, charityScale: 1 },
+  // Retuned after the market stopped refilling and each Igor on watch got its
+  // own roll (experiments/README.md, "Retuning for one roll per Igor").
+  prometheus: { ...BUILDER_WEIGHTS, dangerScale: 0.5, dynamicScience: 1, igorReserve: 0.4 },
+  visionary: { ...BUILDER_WEIGHTS, dangerScale: 0.25, missingPart: 9 },
+  unleasher: {
+    dangerScale: 0.5, dangerMargin: 0, charityScale: 0.5, suspicionCost: 0.05, sealWatch: 12, unleasherMaxStable: 0.2,
+    missingPart: 9, vitalityPoint: 1.8, stablePoint: 19, prepareValue: 14.5,
+  },
+  inquisitor: { sealWatch: 12, sealReach: 4 },
 };
 
 /**
@@ -140,7 +152,7 @@ export const OBJECTIVE_WEIGHTS = {
  * down only fed Prometheus.
  */
 export const PLAYER_COUNT_WEIGHTS = {
-  3: { prometheus: { dangerScale: 1, dangerMargin: 6 } },
+  3: { prometheus: { dangerScale: 1, dangerMargin: 6, dynamicScience: 0 } },
 };
 
 /** The default weights for an objective at a player count. */
@@ -317,7 +329,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // Estimate the chance a mob will get through. Never use secret roles.
       const breakthrough = view.players.reduce((p, defender) => {
         if (!defender.garrisoned || known[defender.id] === 'inquisitor' || (wantsSuspicion && defender.id === me.id)) return p;
-        return p * (1 - defender.controlChance);
+        return p * (1 - defender.controlChance) ** defender.garrisonSize; // one roll per Igor
       }, 1);
       const suspicionPrice = wantsSuspicion ? -4 : breakthrough * st.suspicionCost * W.suspicionCost * (1 + W.suspicionCurve * susp * susp + W.suspicionPace * pace);
       // Paying suspicion down near the mob is priced apart from taking risks:
@@ -362,7 +374,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       const canTry = (p) => (p.garrisoned || (p.id === me.id && p.subdueOwn)) && known[p.id] !== 'unleasher';
       const pUnleashed = () => {
         let escape = 1;
-        for (const p of view.players) if (canTry(p)) escape *= 1 - (p.id === me.id && wantsMonster ? 0 : 0.8) * p.controlChance;
+        for (const p of view.players) if (canTry(p)) escape *= (1 - (p.id === me.id && wantsMonster ? 0 : 0.8) * p.controlChance) ** (p.garrisonSize + (p.id === me.id && p.subdueOwn ? 1 : 0)); // one roll per Igor, plus Neural Conditioning
         return escape;
       };
       const preparedRivals = rivals.filter((p) => (view.prepared || []).includes(p.id));
@@ -428,7 +440,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
         const sl = cfg.actions.sell;
         if (sl && me.hand.length >= sl.parts) jobs.push(sl.gain * moneyValue - sl.parts * spare - riskCost(sl));
         const ex = cfg.actions.experiment;
-        if (ex && me.hand.length >= ex.parts && view.deckCount > 0) jobs.push(ex.cards * randomCardValue - ex.parts * spare - riskCost(ex));
+        if (ex && me.hand.length >= ex.parts && view.deckCount + view.scienceDiscard.length > 0) jobs.push(ex.cards * randomCardValue - ex.parts * spare - riskCost(ex));
         const tm = cfg.actions.transmute;
         if (tm) for (let i = 0; i < slots('transmute'); i++) jobs.push(bestTransmute() - riskCost(tm));
         if (myBestOdds && shouldAttempt(myBestOdds)) jobs.push(W.prepareValue);
@@ -458,7 +470,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
             return w - def.cost * moneyValue * W.spendFactor - sciTax;
           }
           case 'experiment': {
-            const n = Math.min(def.cards, view.deckCount);
+            const n = Math.min(def.cards, view.deckCount + view.scienceDiscard.length);
             return n * randomCardValue + feed(c.choices.partIds) - lossValue(c.choices.partIds) - susCost - sciTax;
           }
           case 'specimens': {
@@ -502,12 +514,22 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           case 'transmute':
             return transmuteValue(c.choices.partIds) + feed(c.choices.partIds) - susCost - sciTax;
           case 'garrison': {
-            if (me.garrisoned) return -0.2;
             // A mob can arrive even when nobody has a viable body.
             const threatened = view.suspicionMax - view.suspicion <= Math.max(3, recentRise);
             const watch = threatened && !wantsSuspicion ? W.mobWatchValue * me.controlChance * breakthrough : 0;
+            // Holding the slots when a finishing blow is near leaves rivals no rolls to stop it.
+            // With the watch empty and nobody left to join it, the Inquisitor's Igors
+            // are worth more raising the mob tonight than sealing the watch.
+            const undefended = rivals.every((p) => !p.garrisoned && (p.passed || !p.workers.some((w) => w.kind === 'igor' && w.availableNow)));
+            const steps = view.suspicionMax - view.suspicion;
+            const finishing = (wantsMonster && plan && plan.ok && plan.pStable <= 0.5)
+              || (wantsSuspicion && steps <= W.sealReach && !(undefended && freeIgors + 1 >= steps));
+            if (finishing && W.sealWatch) return Math.max(watch, W.sealWatch);
+            if (wantsMonster) return watch || (rivalsNearlyReady || iMayAttempt ? W.blockGarrison : -0.2);
             if (!rivalsNearlyReady && !iMayAttempt) return watch || -0.2;
-            if (wantsMonster) return watch || W.blockGarrison;
+            // Further Igors add rolls, and joining a staffed watch is worth less, but
+            // valuing either changed nothing or lost (experiments/README.md).
+            if (me.garrisoned) return watch || -0.2;
             const gLeft = capOf('garrison') - ((view.occupancy.day || {}).garrison || []).length;
             return Math.max(watch, W.garrisonValue + (gLeft <= 1 ? 1 : 0));
           }

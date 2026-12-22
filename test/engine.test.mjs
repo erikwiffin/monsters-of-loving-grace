@@ -361,18 +361,19 @@ test('transmutation discards before drawing: with the deck empty, the discard is
   assert.ok(s.events.some((e) => e.type === 'PARTS_DECK_RESHUFFLED'));
 });
 
-test('conduct research: pay 2, take any market card (even a duplicate), refill; Public Lectures calms', () => {
+test('conduct research: pay 2, take any market card (even a duplicate), no refill; Public Lectures calms', () => {
   let s = createGame({ playerCount: 3, startingMoney: 10 }, 'research');
   const pid = s.activePlayerId;
   const card = s.market[1];
-  const next = s.deck[0];
+  const rest = s.market.filter((c) => c.id !== card.id);
+  const deckBefore = s.deck.length;
   giveScience(s, pid, card.type, 'lectures');
   s.suspicion = 3;
   s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'research', choices: { researchCardId: card.id } });
   assert.equal(player(s, pid).money, 8);
   assert.equal(scienceCount(s, pid, card.type), card.type === 'lectures' ? 3 : 2, 'a second copy of a type is allowed');
-  assert.equal(s.market.length, 4);
-  assert.equal(s.market[3].id, next.id, 'the market refills from the deck');
+  assert.deepEqual(s.market, rest, 'the taken card is not replaced');
+  assert.equal(s.deck.length, deckBefore);
   assert.equal(s.suspicion, 2, 'Public Lectures: −1');
   assert.equal(s.activePlayerId, pid, 'the researcher decides whether to publish');
   s = ok(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: [] });
@@ -382,6 +383,56 @@ test('conduct research: pay 2, take any market card (even a duplicate), refill; 
   const t = createGame({ playerCount: 3 }, 'research-empty');
   t.market = [];
   assert.equal(dispatch(t, { type: 'PLACE_MEEPLE', playerId: t.activePlayerId, workerId: sci(t.activePlayerId), actionId: 'research', choices: { researchCardId: 'card-1' } }).error.code, 'MARKET_EMPTY');
+});
+
+test('the science market resets at dawn: untaken cards are discarded and new ones dealt', () => {
+  let s = createGame({ playerCount: 3, startingMoney: 10 }, 'market-reset');
+  const pid = s.activePlayerId;
+  s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'research', choices: { researchCardId: s.market[0].id } });
+  s = ok(s, { type: 'PUBLISH_SCIENCE', playerId: pid, cardIds: [] });
+  const left = s.market;
+  const next = s.deck.slice(0, 4);
+  s = passAllUntil(s, (x) => x.phase === 'night');
+  assert.deepEqual(s.market, left, 'nothing changes before dawn');
+  s = passAllUntil(s, (x) => x.round === 2);
+  assert.deepEqual(s.market, next);
+  assert.deepEqual(s.scienceDiscard, left);
+  assert.deepEqual(getPublicView(s).scienceDiscard, left, 'the discard pile is public');
+  const e = s.events.find((x) => x.type === 'MARKET_RESET');
+  assert.deepEqual([e.discarded, e.cards], [left, next]);
+  assert.equal(serialize(deserialize(serialize(s))), serialize(s));
+});
+
+test('the science deck reshuffles its discard pile mid-deal and mid-experiment; short supply leaves a short market', () => {
+  // One card left in the deck: it is dealt first, then the discard pile is reshuffled.
+  let s = createGame({ playerCount: 3 }, 'science-reshuffle');
+  s.deck = s.deck.slice(0, 1);
+  const [last] = s.deck;
+  const old = s.market.map((c) => c.id);
+  s = passAllUntil(s, (x) => x.round === 2);
+  assert.equal(s.market[0].id, last.id);
+  assert.equal(s.market.length, 4);
+  assert.ok(s.market.slice(1).every((c) => old.includes(c.id)));
+  assert.equal(s.deck.length, 1);
+  assert.deepEqual(s.scienceDiscard, []);
+  assert.ok(s.events.some((e) => e.type === 'SCIENCE_DECK_RESHUFFLED' && e.deckSize === 4));
+  // Nothing left but two market cards: they come straight back.
+  let t = createGame({ playerCount: 3 }, 'science-short');
+  t.deck = [];
+  t.market = t.market.slice(0, 2);
+  t = passAllUntil(t, (x) => x.round === 2);
+  assert.equal(t.market.length, 2);
+  // Experiments draw across a reshuffle too.
+  let u = createGame({ playerCount: 3 }, 'experiment-reshuffle');
+  u = passAllUntil(u, (x) => x.phase === 'night');
+  const pid = u.activePlayerId;
+  u.scienceDiscard = u.deck.slice(1, 3);
+  u.deck = u.deck.slice(0, 1);
+  const partIds = give(u, pid, ['ordinary_arm', 'ordinary_leg']);
+  u = ok(u, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'experiment', choices: { partIds } });
+  assert.equal(player(u, pid).science.length, 2);
+  assert.equal(u.deck.length, 1);
+  assert.deepEqual(u.scienceDiscard, []);
 });
 
 test('publishing: new science from research or experiments may be published, and then applies to every player', () => {
@@ -1170,7 +1221,7 @@ test('a mob interrupts experiments before publication and the same watch can def
   assert.equal(ok(s, keep).pendingPublish, null);
 });
 
-test('two garrisoned Igors give one decision, only their owner can roll and Control science applies', () => {
+test('each garrisoned Igor gives a mob roll, only their owner can roll and Control science applies', () => {
   let s = createGame({ playerCount: 3, startingIgors: 2, control: { threshold: 1 }, mobReset: 4 }, 'double-watch');
   s = passAllUntil(s, (x) => x.phase === 'night');
   const pid = s.activePlayerId;
@@ -1180,7 +1231,7 @@ test('two garrisoned Igors give one decision, only their owner can roll and Cont
   giveScience(s, pid, 'restraint', 'mesmerism');
   s.suspicion = 9;
   s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'graves' });
-  assert.deepEqual(s.mob, [pid]);
+  assert.deepEqual(s.mob, [pid, pid]);
   assert.deepEqual(getLegalCommands(s, other), []);
   const legal = enumerateLegalCommands(s, pid);
   for (const objective of ['inquisitor', 'unleasher', 'visionary', 'prometheus']) {
@@ -1192,4 +1243,77 @@ test('two garrisoned Igors give one decision, only their owner can roll and Cont
   assert.equal(roll.fixed[0].amount, 3);
   assert.deepEqual(roll.dice.map((d) => d.die), [20, 6]);
   assert.equal(s.suspicion, 4);
+});
+
+test('against a mob a player rolls once per garrisoned Igor before the next player; standing aside gives up the rest', () => {
+  const start = (threshold) => {
+    let s = createGame({ playerCount: 3, startingIgors: 2, control: { threshold }, actions: { graves: { suspicion: 10 } } }, 'igor-rolls');
+    const pid = s.activePlayerId;
+    const next = s.players[(s.players.findIndex((p) => p.id === pid) + 1) % 3].id;
+    // Interleaved on the space, but grouped by player when rolling.
+    for (const [owner, k] of [[pid, 1], [next, 1], [null], [pid, 2]]) {
+      if (owner) s = ok(s, { type: 'PLACE_MEEPLE', playerId: owner, workerId: `igor-${owner}-${k}`, actionId: 'garrison' });
+      else s = ok(s, { type: 'PASS_TURN', playerId: s.activePlayerId });
+    }
+    s = passAllUntil(s, (x) => x.phase === 'night');
+    s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'graves' });
+    assert.deepEqual(s.mob, [pid, pid, next]);
+    assert.equal(getPublicView(s).players.find((p) => p.id === pid).garrisonSize, 2);
+    return { s, pid, next };
+  };
+  const roll = (s, attempt = true) => ok(s, { type: 'DISPERSE_MOB', playerId: s.activePlayerId, attempt });
+  const { s, pid, next } = start(100);
+  let t = roll(s);
+  assert.equal(t.activePlayerId, pid, 'a miss leaves the second Igor');
+  assert.equal(roll(t, false).activePlayerId, next, 'standing aside after a miss');
+  t = roll(t);
+  assert.equal(t.activePlayerId, next);
+  t = roll(t);
+  assert.equal(t.result.reason, 'mob');
+  assert.equal(t.events.filter((e) => e.type === 'MOB_CONTROL_ROLLED').length, 3);
+  assert.equal(serialize(replay(getReplayRecord(t))), serialize(t));
+  assert.equal(roll(s, false).activePlayerId, next, 'standing aside gives up both rolls');
+  const won = roll(start(1).s);
+  assert.equal(won.mob, null);
+  assert.equal(won.suspicion, 5, 'the first success disperses the mob');
+});
+
+test('against a monster a player tries once per garrisoned Igor; letting it pass with tries left adds 2 once', () => {
+  const start = (threshold, setup = () => {}) => resurrectionGame({ ...MONSTERS, startingIgors: 2, control: { threshold } }, (st) => {
+    st.occupancy.day.garrison = ['igor-p1-1', 'igor-p2-1', 'igor-p1-2'];
+    giveBody(st, 'p1');
+    setup(st);
+  });
+  const act = (s, subdue) => ok(s, { type: 'SUBDUE_MONSTER', playerId: s.activePlayerId, subdue });
+  const s = start(100);
+  assert.equal(s.activePlayerId, 'p1');
+  assert.equal(getPublicView(s).control.rollsLeft, 2);
+  let t = act(s, true);
+  assert.equal(t.activePlayerId, 'p1', 'a miss leaves the second Igor');
+  assert.equal(getPublicView(t).control.rollsLeft, 1);
+  const stopped = act(t, false);
+  assert.equal(stopped.suspicion, 2, 'giving up after a miss still adds 2');
+  assert.equal(stopped.activePlayerId, 'p2');
+  assert.equal(getPublicView(stopped).control.rollsLeft, 1);
+  t = act(t, true);
+  assert.equal(t.suspicion, 0, 'misses add nothing');
+  assert.equal(t.activePlayerId, 'p2');
+  t = act(t, true);
+  assert.equal(t.result.reason, 'unleashed');
+  assert.equal(t.events.filter((e) => e.type === 'CONTROL_ROLLED').length, 3);
+  assert.equal(act(s, false).suspicion, 2, 'declining adds 2 once, not per Igor');
+  // The first success ends the chain.
+  assert.equal(act(start(-100), true).resurrections[0].subduedBy, 'p1');
+  // Neural Conditioning counts as an extra Igor against your own monster, with or without a garrison.
+  const own = start(100, (st) => { st.occupancy.day.garrison = []; giveScience(st, 'p1', 'neurology'); });
+  assert.equal(getPublicView(own).control.rollsLeft, 1);
+  assert.equal(act(own, true).result.reason, 'unleashed');
+  assert.equal(getPublicView(start(100, (st) => giveScience(st, 'p1', 'neurology'))).control.rollsLeft, 3);
+  const other = act(start(100, (st) => giveScience(st, 'p2', 'neurology')), false);
+  assert.equal(other.activePlayerId, 'p2');
+  assert.equal(getPublicView(other).control.rollsLeft, 1, 'nothing extra against someone else\'s monster');
+  // Steady Nerve applies to each roll.
+  let n = start(100, (st) => giveScience(st, 'p1', 'nerve'));
+  for (let i = 0; i < 2; i++) n = ok(act(n, true), { type: 'REROLL_DICE', playerId: 'p1', dice: [0] });
+  assert.equal(n.activePlayerId, 'p2');
 });

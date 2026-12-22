@@ -119,6 +119,7 @@ test('all action spaces fit on one page; the village board has no round track or
   assert.match(board, /Body-part deck/);
   assert.match(board, /Discard pile/);
   assert.match(board, /Published science/);
+  assert.match(board, /Science discard/);
   const ids = componentIds(sections);
   assert.ok(!ids.includes('marker:round'));
   assert.ok(paginate(sections, all).flatMap((p) => p.blocks).every((b) => !b.items.some((h) => h.includes('pp-back'))), 'no card backs');
@@ -143,7 +144,7 @@ test('two player sheets per page; all workers on one page; seats have distinct s
   assert.match(board, /pp-track pp-track-line/);
   const sheet = sections.find((s) => s.id === 'players').components[0].render(0);
   assert.match(sheet, /Preparing a resurrection/);
-  assert.match(sheet, /each garrisoned player may roll Control once.*resets suspicion to 5/);
+  assert.match(sheet, /each player may roll Control once per garrisoned Igor.*resets suspicion to 5/);
   assert.doesNotMatch(sheet, /Control attempts|Random body part|loose/i);
 });
 

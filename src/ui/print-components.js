@@ -122,12 +122,13 @@ function villageBoard(cfg) {
     <h2>${brand}<span>The village</span></h2>
     <section><h3>Suspicion <small>starts at 0 · at ${cfg.suspicionMax} the watch may roll Control · success resets to ${cfg.mobReset}</small></h3><div class="pp-track pp-track-line">${track}</div></section>
     <section class="pp-market">
-      <div class="pp-cardslot pp-deck"><b>Science deck</b><small>${deckSize} cards, face down. Experiments draw from the top.</small><small>When a market card is taken, refill its slot from the top of the deck at once. When the deck runs out, the market shrinks.</small></div>
+      <div class="pp-cardslot pp-deck"><b>Science deck</b><small>${deckSize} cards, face down. Experiments draw from the top.</small><small>Taken market cards are not replaced. At dawn, discard the rest and deal ${cfg.marketSize} new ones.</small><small>When the deck runs out, shuffle the science discard to form a new deck.</small></div>
       ${market}
     </section>
     <section class="pp-market pp-parts">
       <div class="pp-cardslot pp-deck"><b>Body-part deck</b><small>${partDeckSize(cfg)} cards, face down.</small></div>
       <div class="pp-cardslot pp-deck"><b>Discard pile</b><small>Face up. When the deck runs out, shuffle this pile to form a new deck.</small></div>
+      <div class="pp-cardslot pp-deck"><b>Science discard</b><small>Untaken market cards, face up, sideways.</small></div>
     </section>
   </div>`;
 }
@@ -183,15 +184,15 @@ function playerSheet(cfg, seat) {
         <ol><li><b>Day</b>: in turn, place a worker and resolve it, or pass.</li>
           <li><b>Night</b>: the same. Scientists refresh; Igors used by day stay used.</li>
           <li><b>Resolution</b>: prepared resurrections, in turn order.</li>
-          <li><b>Dawn</b>: any stable Creature ends the game. Otherwise the rester goes first, or initiative passes left.</li></ol>
+          <li><b>Dawn</b>: any stable Creature ends the game. Otherwise a new science market is dealt, and the rester goes first, or initiative passes left.</li></ol>
         <h4>Preparing a resurrection</h4>
         <p>Choose two arms, two legs, a chest and a head from your hand and lay them on these slots. Add up their Vitality, plus your Vitality science: you may prepare only if the total is <b>${r.thresholds.vitality} or more</b>. The parts stay here until resolution; they can't be sold, discarded or changed.</p>
         <h4>Resurrection</h4>
         <p>Roll d${r.baseDie} plus every Humanity die from the six parts and your science. <b>${r.thresholds.humanity}+</b>: a stable Creature. Otherwise: a monster. Discard the six parts either way.</p>
         <h4>Control chain</h4>
-        <p>From the monster's creator, clockwise. Only players with an Igor in the garrison may try. Try: d${c.baseDie} + control science, ${c.threshold}+ destroys it (suspicion +${c.subdueSuspicion}); a miss passes it on. Decline: suspicion +${c.declineSuspicion}. Nobody subdues it: unleashed.</p>
+        <p>From the monster's creator, clockwise. Each player may try once per garrisoned Igor. Try: d${c.baseDie} + control science, ${c.threshold}+ destroys it (suspicion +${c.subdueSuspicion}); a miss adds nothing. Let it pass with tries left: suspicion +${c.declineSuspicion}. Nobody subdues it: unleashed.</p>
         <h4>Mob at ${cfg.suspicionMax}</h4>
-        <p>Uncontrolled monster? Unleashed. Otherwise, clockwise from whoever raised suspicion, each garrisoned player may roll Control once. First success resets suspicion to ${cfg.mobReset}. Resume play. No success? The mob arrests everyone.</p>
+        <p>Uncontrolled monster? Unleashed. Otherwise, clockwise from whoever raised suspicion, each player may roll Control once per garrisoned Igor. First success resets suspicion to ${cfg.mobReset}. Resume play. No success? The mob arrests everyone.</p>
       </div>
     </div>
   </div>`;

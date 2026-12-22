@@ -38,6 +38,7 @@ At dawn, Prometheus and Visionary are checked together (spec 020). If any Creatu
 - the player who rested becomes the first player, or, if nobody rested, the first player rotates one seat;
 - all action-space occupancy and worker-used flags are cleared;
 - the round's stable transitions are cleared;
+- the science market is discarded and dealt afresh (spec 023);
 - the round number increases, and a new day begins.
 
 Dawn never changes suspicion.

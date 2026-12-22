@@ -208,7 +208,7 @@ function playerPanel(view, p) {
   const workers = p.workers.map((w) => `<span class="wchip ${w.kind} ${w.active ? '' : 'pending'} ${(view.phase === 'day' || view.phase === 'night') && !w.availableNow && w.active ? 'used' : ''}" title="${w.active ? '' : 'Available next round'}">${workerLabel(w)}</span>`).join('');
   const T = cfg.resurrection.thresholds.vitality;
   const best = p.bestVitality == null ? 'no full set' : `best body: Vitality ${p.bestVitality}/${T}${p.bestVitality >= T ? ' ✓' : ''}`;
-  const canSub = p.garrisoned ? '<b>garrisoned</b>' : p.subdueOwn ? 'own monster only' : 'not garrisoned';
+  const canSub = p.garrisoned ? `<b>garrisoned${p.garrisonSize > 1 ? ` ×${p.garrisonSize}` : ''}</b>${p.subdueOwn ? ' (+1 for own monster)' : ''}` : p.subdueOwn ? 'own monster only' : 'not garrisoned';
   const creatures = view.creatures.filter((c) => c.ownerId === p.id && c.status === 'stable').length;
   return `<section class="player seat-${p.seat} ${active ? 'active' : ''} ${p.passed && (view.phase === 'day' || view.phase === 'night') ? 'passed' : ''}">
     <header><span class="pname pc pc-${p.seat}">${esc(p.name)}</span>${aiKind(p.id) ? `<span class="badge ai" title="${esc(AI_KINDS[aiKind(p.id)])}">AI</span>` : ''}${first ? '<span class="badge" title="Has initiative this round">1st</span>' : ''}${p.passed && (view.phase === 'day' || view.phase === 'night') ? '<span class="badge muted">passed</span>' : ''}<span class="money" title="Francs">${fr(p.money)}</span></header>
@@ -225,9 +225,11 @@ function playerPanel(view, p) {
 function marketPanel(view) {
   const cfg = view.config;
   const cards = view.market.map((c) => `<div class="rcard r-${c.type} k-${esc(cfg.science[c.type].kind)}"><b>${esc(cfg.science[c.type].name)}</b><span>${esc(cfg.science[c.type].text)}</span></div>`).join('');
-  const published = Object.entries((view.published || []).reduce((a, c) => ({ ...a, [c.type]: (a[c.type] || 0) + 1 }), {})).sort()
+  const chips = (list) => Object.entries((list || []).reduce((a, c) => ({ ...a, [c.type]: (a[c.type] || 0) + 1 }), {})).sort()
     .map(([t, n]) => `<span class="rchip k-${esc(cfg.science[t].kind)}" title="${esc(cfg.science[t].text)}">${esc(cfg.science[t].name)}${n > 1 ? ` ×${n}` : ''}</span>`).join('');
-  return `<section class="panel market"><h2>Science market <small>${view.deckCount} in deck</small></h2><div class="rcards">${cards || '<span class="muted">Market empty.</span>'}</div>
+  const published = chips(view.published);
+  return `<section class="panel market"><h2>Science market <small>${view.deckCount} in deck · new cards at dawn</small></h2><div class="rcards">${cards || '<span class="muted">Market empty until dawn.</span>'}</div>
+    <h3>Science discard <small>${view.scienceDiscard.length} discarded</small></h3><div class="row">${chips(view.scienceDiscard) || '<span class="muted">Discard pile empty.</span>'}</div>
     <h3>Published science <small>applies to every player</small></h3><div class="row">${published || '<span class="muted">Nothing published yet.</span>'}</div>
     <h3>Body parts <small>${view.partsDeckCount} in deck · ${view.partsDiscard.length} discarded</small></h3><div class="row">${view.partsDiscard.length ? partChips(cfg, view.partsDiscard) : '<span class="muted">Discard pile empty.</span>'}</div></section>`;
 }
@@ -425,12 +427,14 @@ function rerollFlow() {
 function mobFlow() {
   const view = E.getPublicView(ui.state, { includeEvents: false });
   const me = view.players.find((p) => p.id === view.activePlayerId);
-  const later = view.mob.slice(1).map((id) => esc(ctx().name(id)));
+  const rolls = view.mob.filter((id) => id === me.id).length;
+  const later = [...new Set(view.mob)].filter((id) => id !== me.id).map((id) => esc(ctx().name(id)));
+  const next = later.length ? `the watch turns to ${later.join(', then ')}` : 'the mob arrests everyone and the Inquisitor wins if dealt';
   const { control, mobReset } = view.config;
   return modal('The mob is gathering',
-    `<p><b>${esc(me.name)}</b>, your Igor is on watch. Roll d${control.baseDie} plus Control science. On ${control.threshold}+, suspicion falls to ${mobReset} and play resumes.</p>
-    <p>Pass or miss and ${later.length ? 'the watch turns to ' + later.join(', then ') : 'the mob arrests everyone and the Inquisitor wins if dealt'}.</p>`,
-    `<button class="big" data-act="mob" data-v="1">Disperse mob (${pct(me.controlChance)})</button><button class="big ghost" data-act="mob" data-v="0">Stand aside</button>`);
+    `<p><b>${esc(me.name)}</b>, you have <b>${rolls} Control roll${rolls === 1 ? '' : 's'}</b> left from your Igors on watch. Roll d${control.baseDie} plus Control science. On ${control.threshold}+, suspicion falls to ${mobReset} and play resumes.</p>
+    <p>${rolls > 1 ? `Miss and you may roll again. Stand aside, giving up your remaining rolls, and ${next}` : `Stand aside or miss and ${next}`}.</p>`,
+    `<button class="big" data-act="mob" data-v="1">Disperse mob (${pct(me.controlChance)} per roll)</button><button class="big ghost" data-act="mob" data-v="0">Stand aside</button>`);
 }
 
 function subdueFlow() {
@@ -441,11 +445,13 @@ function subdueFlow() {
   const own = k.creatorId === me.id;
   const later = k.upcoming;
   const inc = view.config.control.declineSuspicion;
+  const rolls = k.rollsLeft;
+  const next = later.length ? `the monster passes to ${later.map((pid) => esc(c.name(pid))).join(', then ')}` : '<b>nobody else can stop it: it will be unleashed</b>';
   return modal('⚡ A monster is loose',
     `<p>${own ? 'Your' : `<span class="pc pc-${c.seat(k.creatorId)}">${esc(c.name(k.creatorId))}</span>'s`} Creature lives, but its Humanity failed.</p>
-    <p><span class="pc pc-${me.seat}">${esc(me.name)}</span>, trying rolls d20 + your control science: you need ${view.config.control.threshold}+, a <b>${pct(me.controlChance)}</b> chance. Success destroys the monster and adds ${view.config.control.subdueSuspicion} suspicion. Failure adds nothing and passes the monster on.</p>
-    <p class="small muted">If you don't, suspicion rises by ${inc} (now ${view.suspicion}/${view.suspicionMax}) and ${later.length ? `the monster passes to ${later.map((pid) => esc(c.name(pid))).join(', then ')}` : '<b>nobody else can stop it: it will be unleashed</b>'}. If the mob forms, it cannot stop the monster either.</p>`,
-    `<button class="big" data-act="subdue" data-v="1">Try to subdue (${pct(me.controlChance)})</button><button class="big ghost danger-outline" data-act="subdue" data-v="0">Let it pass</button>`);
+    <p><span class="pc pc-${me.seat}">${esc(me.name)}</span>, you have <b>${rolls} Control roll${rolls === 1 ? '' : 's'}</b> left. Each rolls d20 + your control science: you need ${view.config.control.threshold}+, a <b>${pct(me.controlChance)}</b> chance. Success destroys the monster and adds ${view.config.control.subdueSuspicion} suspicion. Failure adds no suspicion${rolls > 1 ? ', and you may roll again' : `, and ${next}`}.</p>
+    <p class="small muted">If you let it pass${rolls > 1 ? ', giving up your remaining rolls' : ''}, suspicion rises by ${inc} (now ${view.suspicion}/${view.suspicionMax}) and ${next}. If the mob forms, it cannot stop the monster either.</p>`,
+    `<button class="big" data-act="subdue" data-v="1">Try to subdue (${pct(me.controlChance)} per roll)</button><button class="big ghost danger-outline" data-act="subdue" data-v="0">Let it pass</button>`);
 }
 
 function reportOverlay(rep) {

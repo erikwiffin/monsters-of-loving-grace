@@ -26,7 +26,7 @@ The shared board always shows only public information:
 - the round and phase, and a plain suspicion meter showing value and maximum;
 - a turn bar showing the active player, a selector for their available workers (an Igor is selected first, when one is available), and the pass button;
 - every day and night action space, with its location, cost and effect text (including any suspicion it adds), its capacity at this player count, any worker restriction ("No Scientist" or "No Igor", left blank when any worker may go there) and the workers occupying it. On a human's turn, spaces in the current phase that the selected worker cannot legally take are hatched out, and the rest are outlined. When a space is unavailable, it explains why;
-- the science market and deck count, published science, and the body-part deck count and discard pile;
+- the science market, deck count and discard pile, published science, and the body-part deck count and discard pile;
 - one panel per player in initiative order, showing Francs (written as "2 fr."), workers (used, pending, Scientist or Igor), science cards held (with counts), their hand of body parts, a body diagram while a resurrection is prepared with its Vitality total and Humanity odds, their control chance and whether they can subdue this round, and Creatures;
 - the Chronicle, a readable log of public events.
 
@@ -49,7 +49,7 @@ After resolution, a resurrection report shows who attempted and, for every attem
 
 ## Subduing monsters
 
-Control decisions are public. No privacy screen intervenes. Against a mob (spec 020), the dialog names the defender, shows their odds and the suspicion reset, and explains what happens if they pass or miss. Against a monster (spec 025), it names the creator, gives the defender's odds and the consequences of success or declining, including added suspicion, and identifies any remaining defenders. It offers Try to subdue and Let it pass. Player panels show Control odds and eligibility. The turn bar names the decision maker.
+Control decisions are public. No privacy screen intervenes. Against a mob (spec 020), the dialog names the defender, shows their remaining rolls, odds and the suspicion reset, and explains what happens if they pass or miss. Against a monster (spec 025), it names the creator, gives the defender's remaining tries, odds and the consequences of success or declining, including added suspicion, and identifies any remaining defenders. It offers Try to subdue and Let it pass. Player panels show Control odds and eligibility. The turn bar names the decision maker.
 
 ## Game controls
 

@@ -16,8 +16,8 @@ Every command has a `type` and the acting `playerId`. It may also carry an optio
 - Only the specimen buyer may issue `PICK_PART` with a drawn `partId`. They must choose one (spec 022).
 - After research or experiments and any mob defence, only the recipient may act. They must send `PUBLISH_SCIENCE` with `cardIds` listing any subset of new cards (spec 023).
 - `REROLL_DICE` with `dice`, a list of die indices, possibly empty, is legal only for a player whose roll just failed and who may reroll it (spec 025), and is then their only legal command.
-- `DISPERSE_MOB` with `attempt: true | false` is the only decision for the next garrisoned player facing a mob (spec 020), except during a reroll.
-- `SUBDUE_MONSTER` with `subdue: true | false` is legal only for the player currently deciding in a monster's control chain during resolution (spec 025).
+- `DISPERSE_MOB` with `attempt: true | false` is the only decision for the next garrisoned player facing a mob, except during a reroll. It is repeated for each garrisoned Igor until the player succeeds or stands aside (spec 020).
+- `SUBDUE_MONSTER` with `subdue: true | false` is legal only for the player currently deciding in a monster's control chain during resolution, and is repeated while they have tries left (spec 025).
 - `PLACE_MEEPLE` names a `workerId`, an `actionId` and a `choices` object. `choices` may be omitted for actions that need no choices. The choices required by each action are:
 
 | Action | Choices |

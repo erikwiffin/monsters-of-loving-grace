@@ -35,7 +35,7 @@ Behaviour is specified in [`specs/`](specs/000-specs.md), a set of short specs t
 
 The in-game **Rules** button shows the same summary.
 
-- **Setup:** each player starts with 3 Francs, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (31 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
+- **Setup:** each player starts with 3 Francs, 1 Scientist and 1 Igor. Suspicion starts at 0 and the starting player is random. The science deck (37 cards) and the body-part deck (60 cards) are shuffled. Objective cards (N+1) are one each of Inquisitor and Unleasher, one Visionary with 4+ players, and Prometheus for the rest. They are dealt secretly through a pass-the-device screen, and one card stays unseen.
 - **Objectives:**
   - *Prometheus*: be the only player whose Creature becomes stable in a round; win at dawn.
   - *Visionary*: two or more Creatures become stable in the same round.
@@ -46,7 +46,7 @@ The in-game **Rules** button shows the same summary.
 - **Workers:**
   - The Scientist acts once by day and once by night.
   - Everyone starts with one Igor. More cost a flat 4 (maximum 3 in all), can be hired by any worker and can act as soon as they're hired. Each Igor acts once per round in either phase. Igors may take every action except *Prepare resurrection*; only Igors may garrison.
-- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). At 10 suspicion, unless a monster is loose, each garrisoned player clockwise from the instigator may roll Control once. First success resets suspicion to 5 and play resumes. Otherwise the mob wins.
+- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). At 10 suspicion, unless a monster is loose, each player clockwise from the instigator may roll Control once per garrisoned Igor. First success resets suspicion to 5 and play resumes. Otherwise the mob wins.
 - **Actions** (capacity "2/3" means 2 slots with 3–4 players, 3 with 5–6):
 
   | Phase | Actions |
@@ -56,11 +56,12 @@ The in-game **Rules** button shows the same summary.
 
   Spec 022 has the details; every number is a configuration value meant for tuning (spec 016).
 - **Body parts:** one shuffled 60-card deck with a public discard pile that is reshuffled when the deck runs out. Each part may carry a fixed Vitality number and a Humanity die; the deck is biased towards negative values.
+- **Science market:** four cards a round. A card taken by research is not replaced; at dawn the rest are discarded and four new ones dealt. When the deck runs out, the discard pile is reshuffled into it.
 - **Science:** permanent, and personal unless published: after research or experiments, the player may publish any of the new cards, which then apply to every player (`publishScience`, spec 023). Vitality cards (fixed +), Humanity cards (+dice) and control cards (fixed + or +dice) come in several copies; other cards (Medical Expertise, Public Lectures, Parish Benefactor, Neural Conditioning) are singletons. Every card held applies, duplicates included.
 - **Resurrection:**
   - *Prepare* (Scientist, night): lay out a full set from your hand (two arms, two legs, a chest, a head) whose Vitality, with Vitality science, is at least 10. The parts are committed at once.
   - At resolution, roll d20 plus every Humanity die from the parts and science: 20+ is a stable Creature, anything less a monster. The parts are discarded either way.
-  - A monster's control chain runs from its creator clockwise. Only players with an Igor in the garrison may try, the creator included (Neural Conditioning waives this for one's own monster). A try rolls d20 + control science and needs 14+: success destroys the monster and adds 1 suspicion; failure adds nothing and passes it on. Each player who could try but declines adds 2 suspicion. If nobody subdues it, it is unleashed.
+  - A monster's control chain runs from its creator clockwise. Each player may try once per Igor in the garrison, the creator included (Neural Conditioning adds one try at one's own monster, garrison or not). A try rolls d20 + control science and needs 14+: success destroys the monster and adds 1 suspicion; failure adds nothing, and the monster passes on when the player's tries are spent. A player who lets it pass with tries left adds 2 suspicion. If nobody subdues it, it is unleashed.
 - **Suspicion** comes only from graves, sell and experiments (+1 each), subdued monsters (+1) and monsters let pass (+2 per decline). Charity (−2, plus 1 with Parish Benefactor) and research with Public Lectures (−1) lower it; transmutation leaves it alone.
 
 ### Designer rulings (clarifications to spec v0.3)

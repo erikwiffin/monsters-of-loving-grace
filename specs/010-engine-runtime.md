@@ -22,14 +22,15 @@ All randomness comes from a seeded pseudo-random generator whose complete state 
 Randomness is consumed in a fixed, documented order, so replays are stable:
 
 - At setup: choose the starting player, then shuffle the objective deck, then the science deck, then the body-part deck.
-- During day and night, apart from mob Control rolls (spec 020), randomness is used only to shuffle the body-part discard pile into a new deck when a draw finds the deck empty (spec 024). No action rolls dice.
+- During day and night, apart from mob Control rolls (spec 020), randomness is used only to shuffle the body-part discard pile into a new deck when a draw finds the deck empty (spec 024), and likewise the science discard pile (spec 023). No action rolls dice.
+- At dawn: the science discard pile is shuffled only if dealing the new market finds the science deck empty (spec 023).
 - Humanity and control rolls: see spec 025.
 
 Random draws use unbiased rejection sampling, and shuffles use Fisher–Yates.
 
 ## State
 
-Game state is a single plain object containing only JSON-compatible data: no class instances, functions, `Infinity` or `undefined`-dependent semantics. Unlimited capacity, for example, is represented as `null`. The state includes the resolved configuration, the seed, the RNG state, all players, workers, science cards, the body-part deck and discard pile, part instances and Creatures, the occupancy of action spaces, the full event history, the log of accepted commands, and the result once the game is over. Stable string IDs identify players (`p1`…`p5`), workers, science cards (`card-N`), part instances (`part-N`) and Creatures (`creature-N`).
+Game state is a single plain object containing only JSON-compatible data: no class instances, functions, `Infinity` or `undefined`-dependent semantics. Unlimited capacity, for example, is represented as `null`. The state includes the resolved configuration, the seed, the RNG state, all players, workers, science cards, the science and body-part decks and their discard piles, part instances and Creatures, the occupancy of action spaces, the full event history, the log of accepted commands, and the result once the game is over. Stable string IDs identify players (`p1`…`p5`), workers, science cards (`card-N`), part instances (`part-N`) and Creatures (`creature-N`).
 
 Dispatch never mutates the state it was given; it returns a new state. Emitted events are immutable, so a new state may share the event list structurally with the old one.
 
