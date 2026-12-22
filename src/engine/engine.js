@@ -760,9 +760,14 @@ export const HANDLERS = {
   },
 };
 
+/** How many Igors a player has in the garrison this round: their Control rolls against a mob. */
+export function garrisonSize(s, pid) {
+  return (s.occupancy.day.garrison || []).filter((wid) => s.workers[wid] && s.workers[wid].ownerId === pid).length;
+}
+
 /** Whether a player has an Igor in the garrison this round. */
 export function garrisoned(s, pid) {
-  return (s.occupancy.day.garrison || []).some((wid) => s.workers[wid] && s.workers[wid].ownerId === pid);
+  return garrisonSize(s, pid) > 0;
 }
 
 /** Whether a player may try to subdue a monster made by `creatorId`: a garrison, or Neural Conditioning for their own. */
@@ -1393,17 +1398,20 @@ function rerollChance(effects, threshold) {
 // Game end
 // ---------------------------------------------------------------------------
 
+/** Starts a mob challenge. `s.mob` lists the rolls still available, in order: a player appears once per garrisoned Igor. */
 function challengeMob(s, pid) {
   const seat = getPlayer(s, pid).seat;
   const eligible = [...s.players.slice(seat), ...s.players.slice(0, seat)]
-    .map((p) => p.id).filter((id) => garrisoned(s, id));
+    .flatMap((p) => Array(garrisonSize(s, p.id)).fill(p.id));
   if (!eligible.length) return formMob(s);
   s.mob = eligible;
-  emit(s, 'MOB_THREATENED', { playerId: pid, defenders: [...eligible] });
+  emit(s, 'MOB_THREATENED', { playerId: pid, defenders: [...new Set(eligible)] });
 }
 
-function passMob(s) {
-  s.mob.shift();
+/** Moves on after a miss (one roll spent) or, if the player stands aside, past all their remaining rolls. */
+function passMob(s, standAside = false) {
+  const pid = s.mob.shift();
+  if (standAside) s.mob = s.mob.filter((id) => id !== pid);
   if (!s.mob.length) {
     s.mob = null;
     s.pendingPublish = null;
@@ -1553,7 +1561,7 @@ function applyCommand(s, cmd) {
     if (cmd.attempt) attemptControl(s, p.id);
     else {
       emit(s, 'MOB_DECLINED', { playerId: p.id });
-      passMob(s);
+      passMob(s, true);
     }
   } else if (cmd.type === 'SUBDUE_MONSTER') {
     if (cmd.subdue) attemptControl(s, p.id);
@@ -1796,6 +1804,7 @@ function publicPlayer(s, p) {
     bestVitality: bestVitality(s, p.id),
     controlChance: estimateControl(s, p.id),
     garrisoned: garrisoned(s, p.id),
+    garrisonSize: garrisonSize(s, p.id),
     subdueOwn: hasAbility(s, p.id, 'subdueOwn'),
     resurrectionOdds: estimateResurrection(s, p.id),
     workers: playerWorkers(s, p.id).map((w) => ({ ...clone(w), availableNow: (s.phase === 'day' || s.phase === 'night') ? workerAvailable(s, w) : false })),

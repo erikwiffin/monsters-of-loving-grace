@@ -1,4 +1,4 @@
-<!-- rules-fingerprint: b4769ce6 -->
+<!-- rules-fingerprint: 4b7b69a1 -->
 <!-- This rulebook describes the physical game. It is maintained by hand (spec 032): every change to gameplay — the 02x specs or the default configuration — updates it in the same commit, together with the fingerprint above. `npm test` prints the new fingerprint when it is out of date. -->
 
 ![Monsters of Loving Grace logo: a stitched heart struck by lightning](logo.png)
@@ -194,7 +194,7 @@ Suspicion is one shared track from 0 to 10. It rises for:
 
 **At 10 suspicion, pause play.** If a monster is still loose, it is unleashed immediately. If you just subdued it, it is already gone and the watch can act.
 
-Start with the player who raised suspicion and go clockwise. Each player with one or more Igors on **Garrison the watch** may make **one Control roll per Igor** (d20 plus Control science, 14+ succeeds, Steady Nerve applies). Passing or missing adds no suspicion. Neural Conditioning alone cannot defend against a mob.
+Start with the player who raised suspicion and go clockwise. Each player with one or more Igors on **Garrison the watch** may make **one Control roll per Igor** (d20 plus Control science, 14+ succeeds, Steady Nerve applies). Finish your own rolls before the next player starts: after a miss you may use your next Igor's roll, or stand aside and give up the rest. Neither adds suspicion. Neural Conditioning alone cannot defend against a mob.
 
 - **First success** — disperse the mob, set suspicion to **5** and resume where you stopped, including any decision to publish science. The same watch can defend again until dawn.
 - **No success** — if nobody succeeds or nobody is on watch, the mob arrests everyone immediately.

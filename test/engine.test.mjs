@@ -1221,7 +1221,7 @@ test('a mob interrupts experiments before publication and the same watch can def
   assert.equal(ok(s, keep).pendingPublish, null);
 });
 
-test('two garrisoned Igors give one decision, only their owner can roll and Control science applies', () => {
+test('each garrisoned Igor gives a mob roll, only their owner can roll and Control science applies', () => {
   let s = createGame({ playerCount: 3, startingIgors: 2, control: { threshold: 1 }, mobReset: 4 }, 'double-watch');
   s = passAllUntil(s, (x) => x.phase === 'night');
   const pid = s.activePlayerId;
@@ -1231,7 +1231,7 @@ test('two garrisoned Igors give one decision, only their owner can roll and Cont
   giveScience(s, pid, 'restraint', 'mesmerism');
   s.suspicion = 9;
   s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'graves' });
-  assert.deepEqual(s.mob, [pid]);
+  assert.deepEqual(s.mob, [pid, pid]);
   assert.deepEqual(getLegalCommands(s, other), []);
   const legal = enumerateLegalCommands(s, pid);
   for (const objective of ['inquisitor', 'unleasher', 'visionary', 'prometheus']) {
@@ -1243,4 +1243,37 @@ test('two garrisoned Igors give one decision, only their owner can roll and Cont
   assert.equal(roll.fixed[0].amount, 3);
   assert.deepEqual(roll.dice.map((d) => d.die), [20, 6]);
   assert.equal(s.suspicion, 4);
+});
+
+test('against a mob a player rolls once per garrisoned Igor before the next player; standing aside gives up the rest', () => {
+  const start = (threshold) => {
+    let s = createGame({ playerCount: 3, startingIgors: 2, control: { threshold }, actions: { graves: { suspicion: 10 } } }, 'igor-rolls');
+    const pid = s.activePlayerId;
+    const next = s.players[(s.players.findIndex((p) => p.id === pid) + 1) % 3].id;
+    // Interleaved on the space, but grouped by player when rolling.
+    for (const [owner, k] of [[pid, 1], [next, 1], [null], [pid, 2]]) {
+      if (owner) s = ok(s, { type: 'PLACE_MEEPLE', playerId: owner, workerId: `igor-${owner}-${k}`, actionId: 'garrison' });
+      else s = ok(s, { type: 'PASS_TURN', playerId: s.activePlayerId });
+    }
+    s = passAllUntil(s, (x) => x.phase === 'night');
+    s = ok(s, { type: 'PLACE_MEEPLE', playerId: pid, workerId: sci(pid), actionId: 'graves' });
+    assert.deepEqual(s.mob, [pid, pid, next]);
+    assert.equal(getPublicView(s).players.find((p) => p.id === pid).garrisonSize, 2);
+    return { s, pid, next };
+  };
+  const roll = (s, attempt = true) => ok(s, { type: 'DISPERSE_MOB', playerId: s.activePlayerId, attempt });
+  const { s, pid, next } = start(100);
+  let t = roll(s);
+  assert.equal(t.activePlayerId, pid, 'a miss leaves the second Igor');
+  assert.equal(roll(t, false).activePlayerId, next, 'standing aside after a miss');
+  t = roll(t);
+  assert.equal(t.activePlayerId, next);
+  t = roll(t);
+  assert.equal(t.result.reason, 'mob');
+  assert.equal(t.events.filter((e) => e.type === 'MOB_CONTROL_ROLLED').length, 3);
+  assert.equal(serialize(replay(getReplayRecord(t))), serialize(t));
+  assert.equal(roll(s, false).activePlayerId, next, 'standing aside gives up both rolls');
+  const won = roll(start(1).s);
+  assert.equal(won.mob, null);
+  assert.equal(won.suspicion, 5, 'the first success disperses the mob');
 });

@@ -46,7 +46,7 @@ The in-game **Rules** button shows the same summary.
 - **Workers:**
   - The Scientist acts once by day and once by night.
   - Everyone starts with one Igor. More cost a flat 4 (maximum 3 in all), can be hired by any worker and can act as soon as they're hired. Each Igor acts once per round in either phase. Igors may take every action except *Prepare resurrection*; only Igors may garrison.
-- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). At 10 suspicion, unless a monster is loose, each garrisoned player clockwise from the instigator may roll Control once. First success resets suspicion to 5 and play resumes. Otherwise the mob wins.
+- **Day and night:** day actions generally cost Francs and never raise suspicion, with medium value and low variance (you choose what you get). Night actions are generally free and each risky one adds exactly 1 suspicion, with slightly higher value and much higher variance (you take what the decks give). At 10 suspicion, unless a monster is loose, each player clockwise from the instigator may roll Control once per garrisoned Igor. First success resets suspicion to 5 and play resumes. Otherwise the mob wins.
 - **Actions** (capacity "2/3" means 2 slots with 3–4 players, 3 with 5–6):
 
   | Phase | Actions |

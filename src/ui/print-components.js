@@ -192,7 +192,7 @@ function playerSheet(cfg, seat) {
         <h4>Control chain</h4>
         <p>From the monster's creator, clockwise. Only players with an Igor in the garrison may try. Try: d${c.baseDie} + control science, ${c.threshold}+ destroys it (suspicion +${c.subdueSuspicion}); a miss passes it on. Decline: suspicion +${c.declineSuspicion}. Nobody subdues it: unleashed.</p>
         <h4>Mob at ${cfg.suspicionMax}</h4>
-        <p>Uncontrolled monster? Unleashed. Otherwise, clockwise from whoever raised suspicion, each garrisoned player may roll Control once. First success resets suspicion to ${cfg.mobReset}. Resume play. No success? The mob arrests everyone.</p>
+        <p>Uncontrolled monster? Unleashed. Otherwise, clockwise from whoever raised suspicion, each player may roll Control once per garrisoned Igor. First success resets suspicion to ${cfg.mobReset}. Resume play. No success? The mob arrests everyone.</p>
       </div>
     </div>
   </div>`;

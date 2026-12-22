@@ -317,7 +317,7 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
       // Estimate the chance a mob will get through. Never use secret roles.
       const breakthrough = view.players.reduce((p, defender) => {
         if (!defender.garrisoned || known[defender.id] === 'inquisitor' || (wantsSuspicion && defender.id === me.id)) return p;
-        return p * (1 - defender.controlChance);
+        return p * (1 - defender.controlChance) ** defender.garrisonSize; // one roll per Igor
       }, 1);
       const suspicionPrice = wantsSuspicion ? -4 : breakthrough * st.suspicionCost * W.suspicionCost * (1 + W.suspicionCurve * susp * susp + W.suspicionPace * pace);
       // Paying suspicion down near the mob is priced apart from taking risks:
@@ -502,10 +502,11 @@ export function heuristicPolicy(seed = 'heuristic', { noise = 0.75, style = 'sta
           case 'transmute':
             return transmuteValue(c.choices.partIds) + feed(c.choices.partIds) - susCost - sciTax;
           case 'garrison': {
-            if (me.garrisoned) return -0.2;
             // A mob can arrive even when nobody has a viable body.
             const threatened = view.suspicionMax - view.suspicion <= Math.max(3, recentRise);
             const watch = threatened && !wantsSuspicion ? W.mobWatchValue * me.controlChance * breakthrough : 0;
+            // Further Igors add mob rolls, but no more tries at a monster.
+            if (me.garrisoned) return watch || -0.2;
             if (!rivalsNearlyReady && !iMayAttempt) return watch || -0.2;
             if (wantsMonster) return watch || W.blockGarrison;
             const gLeft = capOf('garrison') - ((view.occupancy.day || {}).garrison || []).length;

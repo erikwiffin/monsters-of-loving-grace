@@ -208,7 +208,7 @@ function playerPanel(view, p) {
   const workers = p.workers.map((w) => `<span class="wchip ${w.kind} ${w.active ? '' : 'pending'} ${(view.phase === 'day' || view.phase === 'night') && !w.availableNow && w.active ? 'used' : ''}" title="${w.active ? '' : 'Available next round'}">${workerLabel(w)}</span>`).join('');
   const T = cfg.resurrection.thresholds.vitality;
   const best = p.bestVitality == null ? 'no full set' : `best body: Vitality ${p.bestVitality}/${T}${p.bestVitality >= T ? ' ✓' : ''}`;
-  const canSub = p.garrisoned ? '<b>garrisoned</b>' : p.subdueOwn ? 'own monster only' : 'not garrisoned';
+  const canSub = p.garrisoned ? `<b>garrisoned${p.garrisonSize > 1 ? ` ×${p.garrisonSize}` : ''}</b>` : p.subdueOwn ? 'own monster only' : 'not garrisoned';
   const creatures = view.creatures.filter((c) => c.ownerId === p.id && c.status === 'stable').length;
   return `<section class="player seat-${p.seat} ${active ? 'active' : ''} ${p.passed && (view.phase === 'day' || view.phase === 'night') ? 'passed' : ''}">
     <header><span class="pname pc pc-${p.seat}">${esc(p.name)}</span>${aiKind(p.id) ? `<span class="badge ai" title="${esc(AI_KINDS[aiKind(p.id)])}">AI</span>` : ''}${first ? '<span class="badge" title="Has initiative this round">1st</span>' : ''}${p.passed && (view.phase === 'day' || view.phase === 'night') ? '<span class="badge muted">passed</span>' : ''}<span class="money" title="Francs">${fr(p.money)}</span></header>
@@ -427,12 +427,14 @@ function rerollFlow() {
 function mobFlow() {
   const view = E.getPublicView(ui.state, { includeEvents: false });
   const me = view.players.find((p) => p.id === view.activePlayerId);
-  const later = view.mob.slice(1).map((id) => esc(ctx().name(id)));
+  const rolls = view.mob.filter((id) => id === me.id).length;
+  const later = [...new Set(view.mob)].filter((id) => id !== me.id).map((id) => esc(ctx().name(id)));
+  const next = later.length ? `the watch turns to ${later.join(', then ')}` : 'the mob arrests everyone and the Inquisitor wins if dealt';
   const { control, mobReset } = view.config;
   return modal('The mob is gathering',
-    `<p><b>${esc(me.name)}</b>, your Igor is on watch. Roll d${control.baseDie} plus Control science. On ${control.threshold}+, suspicion falls to ${mobReset} and play resumes.</p>
-    <p>Pass or miss and ${later.length ? 'the watch turns to ' + later.join(', then ') : 'the mob arrests everyone and the Inquisitor wins if dealt'}.</p>`,
-    `<button class="big" data-act="mob" data-v="1">Disperse mob (${pct(me.controlChance)})</button><button class="big ghost" data-act="mob" data-v="0">Stand aside</button>`);
+    `<p><b>${esc(me.name)}</b>, you have <b>${rolls} Control roll${rolls === 1 ? '' : 's'}</b> left from your Igors on watch. Roll d${control.baseDie} plus Control science. On ${control.threshold}+, suspicion falls to ${mobReset} and play resumes.</p>
+    <p>${rolls > 1 ? `Miss and you may roll again. Stand aside, giving up your remaining rolls, and ${next}` : `Stand aside or miss and ${next}`}.</p>`,
+    `<button class="big" data-act="mob" data-v="1">Disperse mob (${pct(me.controlChance)} per roll)</button><button class="big ghost" data-act="mob" data-v="0">Stand aside</button>`);
 }
 
 function subdueFlow() {
